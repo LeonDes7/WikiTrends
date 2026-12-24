@@ -48,13 +48,28 @@ class BronzeIndex:
             self.rows[key] = rows
         return self.rows[key]
 
+    def lookup(self, source: str, project: str | None, logical_key: str) -> IndexRow | None:
+        return self._load(source, project).get(logical_key)
+
+    def missing_final(self, source: str, project: str | None, logical_key: str) -> bool:
+        row = self._load(source, project).get(logical_key)
+        return row is not None and row.outcome == "no_data"
+
     def has(self, source: str, project: str | None, logical_key: str) -> bool:
         row = self._load(source, project).get(logical_key)
-        return row is not None and row.outcome == "stored"
+        return row is not None and row.outcome in ("stored", "no_data")
 
     def update(self, rows: list[IndexRow]) -> None:
         for row in rows:
-            if row.outcome == "stored":
+            if row.outcome == "stored" or (
+                row.source == "pageviews_api" and row.outcome == "no_data"
+            ):
+                previous = self._load(row.source, row.project).get(row.logical_key)
+                if previous and (
+                    previous.stored_at > row.stored_at
+                    or (previous.outcome == "stored" and row.outcome == "no_data")
+                ):
+                    continue
                 self._load(row.source, row.project)[row.logical_key] = row
                 self.dirty.add(index_key(row.source, row.project))
 

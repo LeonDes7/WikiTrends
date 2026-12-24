@@ -31,6 +31,27 @@ class BronzeWriter:
         self.written: list[str] = []
         self.new: set[str] = set()
         self.seq = 0
+        self.byte_limit = settings.batch_max_bytes
+        self.sizes: dict[str, int] = defaultdict(int)
+        self._recover()
+
+    def _recover(self) -> None:
+        """A release may have only the index restored. Reconcile available batches only."""
+        for key in self.lake.iter_keys("bronze/"):
+            if (
+                "/batch=" not in key
+                or not key.endswith(".ndjson.gz")
+                or key.startswith("bronze/rejected/")
+            ):
+                continue
+            with gzip.open(self.lake.path(key), "rb") as stream:
+                for n, line in enumerate(stream, 1):
+                    r = SourceRecord.model_validate_json(line)
+                    if not _final(r):
+                        continue
+                    old = self.index.lookup(r.source, r.project, r.logical_key)
+                    if old is None or old.stored_at < r.requested_at:
+                        self.index.update([_entry(r, key, n)])
 
     def _reserve(self, *keys: str) -> None:
         incoming = {k for k in keys if not self.lake.exists(k)}
@@ -44,8 +65,12 @@ class BronzeWriter:
             prefix = f"bronze/rejected/{record.source}/run={self.run_id}"
         elif record.project:
             prefix += f"/project={record.project}"
+        size = len(record.model_dump_json().encode()) + 1
+        if self.sizes[prefix] + size > self.byte_limit:
+            self._roll(prefix)
         self.pending[prefix].append(record)
-        if len(self.pending[prefix]) >= self.limit:
+        self.sizes[prefix] += size
+        if len(self.pending[prefix]) >= self.limit or self.sizes[prefix] >= self.byte_limit:
             self._roll(prefix)
 
     def _roll(self, prefix: str) -> None:
@@ -57,9 +82,7 @@ class BronzeWriter:
             key = f"{prefix}/batch={self.run_id}-{self.seq:06}.ndjson.gz"
             if not self.lake.exists(key):
                 break
-        self._reserve(
-            key, *(index_key(r.source, r.project) for r in records if r.outcome == "stored")
-        )
+        self._reserve(key, *(index_key(r.source, r.project) for r in records if _final(r)))
         body = gzip.compress(
             b"".join(r.model_dump_json().encode() + b"\n" for r in records), mtime=0
         )
@@ -72,11 +95,12 @@ class BronzeWriter:
                 r.source, r.project, r.logical_key, r.outcome, key, n, r.run_id, r.requested_at
             )
             for n, r in enumerate(records, 1)
-            if r.outcome == "stored"
+            if _final(r)
         ]
         self.index.update(rows)
         incr("keys_stored", len(rows))
         records.clear()
+        self.sizes[prefix] = 0
 
     def write_extract(
         self, project: str, day: date, parquet: Path, provenance: DumpProvenance
@@ -105,3 +129,11 @@ class BronzeWriter:
         self.index.save()
         result, self.written = self.written, []
         return result
+
+
+def _entry(r: SourceRecord, key: str, n: int) -> IndexRow:
+    return IndexRow(r.source, r.project, r.logical_key, r.outcome, key, n, r.run_id, r.requested_at)
+
+
+def _final(r: SourceRecord) -> bool:
+    return r.outcome == "stored" or (r.source == "pageviews_api" and r.outcome == "no_data")

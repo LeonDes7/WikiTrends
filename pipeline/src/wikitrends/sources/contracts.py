@@ -134,13 +134,20 @@ class Page(Payload):
     missing: bool | str = False
 
 
+class Normalization(Payload):
+    original: str = Field(alias="from")
+    to: str
+    fromencoded: bool = False
+
+
 class Query(Payload):
     pages: list[Page] | dict[str, Page]
-    normalized: list[dict[str, str]] = Field(default_factory=list)
+    normalized: list[Normalization] = Field(default_factory=list)
     redirects: list[dict[str, str]] = Field(default_factory=list)
 
 
 class ActionResponse(Payload):
+    batchcomplete: bool | str = False
     query: Query
     continuation: dict[str, str] | None = Field(default=None, alias="continue")
 
@@ -151,6 +158,7 @@ class Site(Payload):
 
 
 class SiteInfo(Payload):
+    batchcomplete: bool | str = False
     query: Site
 
 
@@ -162,6 +170,7 @@ class Entity(Payload):
 
 
 class Entities(Payload):
+    success: int = 1
     entities: dict[str, Entity]
 
 

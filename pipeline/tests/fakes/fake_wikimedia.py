@@ -54,35 +54,67 @@ class FakeWikimedia:
             return httpx.Response(
                 200,
                 json={
+                    "success": 1,
                     "entities": {
                         q: {
                             "id": q,
-                            "claims": {},
+                            "labels": {"en": {"language": "en", "value": "Meta Platforms"}},
+                            "claims": {
+                                "P31": [
+                                    {
+                                        "type": "statement",
+                                        "mainsnak": {
+                                            "snaktype": "value",
+                                            "property": "P31",
+                                            "datavalue": {
+                                                "type": "wikibase-entityid",
+                                                "value": {"id": "Q4830453"},
+                                            },
+                                        },
+                                    }
+                                ]
+                            },
                             "sitelinks": {"enwiki": {"title": "Meta_Platforms"}},
                         }
                         for q in params["ids"].split("|")
-                    }
+                    },
                 },
             )
         if params.get("meta") == "siteinfo":
             return httpx.Response(
                 200,
                 json={
+                    "batchcomplete": True,
                     "query": {
                         "namespaces": {
                             "0": {"id": 0, "name": "", "case": "first-letter"},
                             "1": {"id": 1, "name": "Talk"},
                         },
                         "namespacealiases": [{"id": 1, "alias": "Discussion"}],
-                    }
+                    },
                 },
             )
         if params.get("action") == "query":
             pages = [
-                {"pageid": i, "ns": 0, "title": t, "pageprops": {"wikibase_item": f"Q{i}"}}
+                {
+                    "pageid": i,
+                    "ns": 0,
+                    "title": t.replace("_", " "),
+                    "pageprops": {"wikibase_item": f"Q{i}"},
+                }
                 for i, t in enumerate(params.get("titles", "Meta_Platforms").split("|"), 1)
             ]
-            payload: dict[str, object] = {"query": {"pages": pages}}
+            payload: dict[str, object] = {
+                "batchcomplete": True,
+                "query": {
+                    "normalized": [
+                        {"from": t, "to": t.replace("_", " "), "fromencoded": False}
+                        for t in params.get("titles", "Meta_Platforms").split("|")
+                        if "_" in t
+                    ],
+                    "pages": pages,
+                },
+            }
             if "redirects" in params.get("prop", ""):
                 pages[0]["redirects"] = [
                     {"ns": 0, "title": "Facebook,_Inc." if "rdcontinue" not in params else "Meta"}

@@ -32,6 +32,7 @@ retention: # see docs/storage-lifecycle.md
 
 ingest:
   agent: user
+  batch_max_bytes: 16777216
   batch_max_records: 500
   rate_groups:
     wikimedia_api: [wikimedia.org, wikipedia.org, wikidata.org]

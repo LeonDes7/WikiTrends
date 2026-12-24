@@ -14,8 +14,13 @@ def write_table(path: Path, schema: str, rows: Sequence[tuple[object, ...]]) -> 
         with duckdb.connect() as db:
             db.execute("CREATE TABLE records (" + schema + ")")
             if rows:
-                placeholders = ",".join("?" for _ in rows[0])
-                db.executemany("INSERT INTO records VALUES (" + placeholders + ")", rows)  # noqa: S608 - placeholders only
+                # Bind whole columns in bounded blocks, including nullable columns.
+                columns = ",".join("unnest(?)" for _ in rows[0])
+                for begin in range(0, len(rows), 8192):
+                    arrays = [
+                        list(values) for values in zip(*rows[begin : begin + 8192], strict=True)
+                    ]
+                    db.execute("INSERT INTO records SELECT " + columns, arrays)
             db.table("records").write_parquet(str(target), compression="zstd")
         target.replace(path)
 

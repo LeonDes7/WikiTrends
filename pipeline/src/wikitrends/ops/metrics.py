@@ -20,7 +20,7 @@ from typing import Self
 import duckdb
 
 from wikitrends import __version__
-from wikitrends.errors import WikiTrendsError
+from wikitrends.errors import BudgetExhaustedError, WikiTrendsError
 from wikitrends.lake.local import TEMP_SUFFIX, LocalLake
 from wikitrends.runctx import utcnow
 
@@ -81,7 +81,9 @@ class RunRecorder:
     ) -> None:
         if self._token is not None:
             _current.reset(self._token)  # type: ignore[arg-type]
-        if exc is None:
+        if isinstance(exc, BudgetExhaustedError):
+            self.status, self.exit_code = "budget_exhausted", 0
+        elif exc is None:
             self.status, self.exit_code = "success", 0
         else:
             self.status = "failed"

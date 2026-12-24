@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from typing import Literal
 
 from wikitrends.bronze.writer import BronzeWriter
-from wikitrends.errors import UpstreamError
+from wikitrends.errors import BudgetExhaustedError, UpstreamError
 from wikitrends.http import WikimediaClient
 from wikitrends.runctx import utcnow
 from wikitrends.sources import contracts as c
@@ -35,6 +35,9 @@ def fetch(
     outcome: Outcome = "failed"
     try:
         result = client.get(url, logical_key=key, source=source, immutable=not refresh)
+    except BudgetExhaustedError:
+        writer.flush()
+        raise
     except UpstreamError:
         last = client.request_log[-1]
         status, attempts, latency = last.status or 0, last.attempt, last.latency_ms
@@ -90,6 +93,20 @@ def fetch_history(
     key = f"pageviews_api|{project}|{agent}|{title}|{start:%Y%m%d}|{last:%Y%m%d}"
     url = f"{BASE}/per-article/{project}/all-access/{agent}/"
     url += f"{encode_path_title(title)}/daily/{start:%Y%m%d}/{last:%Y%m%d}"
+    if not refresh and writer.index.missing_final("pageviews_api", project, key):
+        return c.SourceRecord(
+            source="pageviews_api",
+            logical_key=key,
+            project=project,
+            url=url,
+            status=404,
+            outcome="no_data",
+            requested_at=utcnow(),
+            attempts=0,
+            latency_ms=0,
+            run_id=writer.run_id,
+            body=None,
+        )
     return fetch(
         client,
         writer,

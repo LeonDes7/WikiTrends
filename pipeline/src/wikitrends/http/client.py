@@ -22,7 +22,11 @@ from urllib.parse import urlsplit
 import httpx
 
 from wikitrends.config import Settings
-from wikitrends.errors import ConfigError, UpstreamError, WikiTrendsError
+from wikitrends.errors import (
+    BudgetExhaustedError,
+    ConfigError,
+    UpstreamError,
+)
 from wikitrends.http.attempt import RequestLogRow, cacheable
 from wikitrends.http.cache import ResponseCache
 from wikitrends.http.limiter import HostLimiter
@@ -32,14 +36,14 @@ from wikitrends.ops.metrics import incr
 from wikitrends.runctx import new_run_id, utcnow
 
 _log = get_logger("http")
+__all__ = ["BudgetExhaustedError", "Download", "DownloadNotFoundError", "Result", "WikimediaClient"]
+
 _MAX_RESUMES = 3
 _PENALTY_S = 600.0
 
 
-class BudgetExhaustedError(WikiTrendsError):
-    """The run's request budget is used up. Callers persist progress and stop cleanly."""
-
-    exit_code = 0  # type: ignore[assignment]  # not a failure (Requirement 1.7)
+class DownloadNotFoundError(UpstreamError):
+    """The requested dump is not yet published."""
 
 
 @dataclass(frozen=True)
@@ -272,6 +276,15 @@ class WikimediaClient:
                 dest, result.bytes, result.sha256, result.last_modified, result.content_length
             )
 
+    def _retry_download(self, resp: httpx.Response, limiter: HostLimiter, attempt: int) -> bool:
+        if resp.status_code == httpx.codes.NOT_FOUND:
+            raise DownloadNotFoundError("not_available")
+        if resp.status_code != httpx.codes.TOO_MANY_REQUESTS and not resp.is_server_error:
+            return False
+        hold = parse_retry_after(resp.headers.get("retry-after"))
+        limiter.penalize(max(5.0, backoff_s(attempt, self._rng)) if hold is None else hold)
+        return True
+
     def _transfer(self, url: str, path: Path, key: str, resumes: int) -> Download:
         limiter = self.limiter(urlsplit(url).hostname or "")
         offset = 0
@@ -293,10 +306,8 @@ class WikimediaClient:
                 ):
                     row.status = resp.status_code
                     row.outcome = "incomplete_download"
-                    if resp.status_code in (429, 503):
+                    if self._retry_download(resp, limiter, attempt):
                         row.outcome = "retry"
-                        hold = parse_retry_after(resp.headers.get("retry-after"))
-                        limiter.penalize(5 if hold is None else hold)
                         continue
                     size = _response_length(resp)
                     if resp.status_code == httpx.codes.OK:
@@ -314,6 +325,7 @@ class WikimediaClient:
                             if offset + len(chunk) > total:
                                 raise UpstreamError("incomplete_download: excess bytes")
                             row.bytes += len(chunk)
+                            incr("dump_bytes_downloaded", len(chunk))
                             output.write(chunk)
                             digest.update(chunk)
                             offset += len(chunk)
@@ -323,6 +335,7 @@ class WikimediaClient:
             except httpx.TransportError as exc:
                 if attempt == resumes + 1:
                     raise UpstreamError("incomplete_download") from exc
+                self._sleep(max(5.0, backoff_s(attempt, self._rng)))
         raise UpstreamError("incomplete_download")
 
 

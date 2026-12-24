@@ -38,7 +38,11 @@ class ResponseCache:
         return CachedResponse(url=url, status=int(meta["status"]), body=meta["body"].encode())
 
     def put(self, url: str, status: int, body: bytes) -> None:
-        payload = {"url": url, "status": status, "body": body.decode("utf-8")}
+        try:
+            text = body.decode("utf-8")
+        except UnicodeDecodeError:
+            return
+        payload = {"url": url, "status": status, "body": text}
         atomic_write_bytes(self._path(url), json.dumps(payload).encode())
 
     def discard(self, url: str) -> None:

@@ -67,7 +67,9 @@ def test_invalid_download(tmp_path: Path, status: int, headers: dict[str, str]) 
     with downloader(lambda _: httpx.Response(status, content=b"x", headers=headers)) as client:
         with pytest.raises(UpstreamError):
             client.download(URL, tmp_path / "file", logical_key="dump")
-        assert client.request_log[0].error_class == "UpstreamError"
+        assert client.request_log[0].error_class == (
+            "DownloadNotFoundError" if status == 404 else "UpstreamError"
+        )
 
 
 def test_transport_failure(tmp_path: Path) -> None:

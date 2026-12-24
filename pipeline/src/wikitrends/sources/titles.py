@@ -11,7 +11,8 @@ def title_key(project: str, raw: str, case_rule: str) -> str:
         return title
     if case_rule != "first-letter":
         raise ValueError(f"unsupported case rule for {project}")
-    return normalize("NFC", title[:1].upper() + title[1:])
+    upper = title[:1].upper()
+    return normalize("NFC", upper + title[1:]) if len(upper) == 1 else title
 
 
 def encode_path_title(raw: str) -> str:

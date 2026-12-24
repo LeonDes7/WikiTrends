@@ -21,7 +21,7 @@ Grain: one row per pipeline command run.
 |---|---|---|
 | `run_id` | VARCHAR | `YYYYMMDDTHHMMSSZ-<6 hex>`; also the correlation id in logs. Unique |
 | `command` | VARCHAR | e.g. `snapshot.publish` |
-| `status` | VARCHAR | `success` or `failed` |
+| `status` | VARCHAR | `success`, `failed`, or `budget_exhausted` (resumable stop, exit 0) |
 | `exit_code` | INTEGER | 0 ok, 2 config, 3 upstream, 4 data quality, 5 storage, 1 unexpected |
 | `error_class` | VARCHAR | Exception class name when failed |
 | `git_sha` | VARCHAR | Commit that ran, or `unknown` |
