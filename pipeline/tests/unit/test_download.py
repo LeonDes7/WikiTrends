@@ -52,3 +52,38 @@ def test_attempts_and_cache() -> None:
         for _ in range(2):
             assert not client.get(URL, logical_key="2099-01-01", immutable=True).from_cache
         assert client.requests_sent == 5
+
+
+@pytest.mark.parametrize(
+    "status,headers",
+    [
+        (404, {}),
+        (206, {"content-range": "bytes 0-0/2"}),
+        (200, {"content-length": "bad"}),
+        (200, {"content-length": "0"}),
+    ],
+)
+def test_invalid_download(tmp_path: Path, status: int, headers: dict[str, str]) -> None:
+    with downloader(lambda _: httpx.Response(status, content=b"x", headers=headers)) as client:
+        with pytest.raises(UpstreamError):
+            client.download(URL, tmp_path / "file", logical_key="dump")
+        assert client.request_log[0].error_class == "UpstreamError"
+
+
+def test_transport_failure(tmp_path: Path) -> None:
+    def reset(_: httpx.Request) -> httpx.Response:
+        raise httpx.ReadError("reset")
+
+    with downloader(reset) as client:
+        with pytest.raises(UpstreamError):
+            client.download(URL, tmp_path / "file", logical_key="dump", max_resumes=1)
+        assert len(client.request_log) == 2
+        assert client.request_log[1].error_class == "ReadError"
+
+
+def test_hold_and_malformed_date(tmp_path: Path) -> None:
+    statuses = iter([503, 200, 200])
+    with downloader(lambda _: httpx.Response(next(statuses), content=b"x")) as client:
+        client.download(URL, tmp_path / "file", logical_key="dump")
+        assert client.request_log[0].outcome == "retry"
+        assert not client.get(URL, immutable=True, logical_key="metadata").from_cache

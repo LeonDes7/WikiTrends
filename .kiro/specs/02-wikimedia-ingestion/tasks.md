@@ -31,21 +31,21 @@ Rules for every task:
     - **Property 16: Carry-forward manifest**
     - **Validates: Requirements 17.1, 17.2, 17.3**
 
-- [ ] 2. Wikimedia client upgrades
-  - [ ] 2.1 Rate_Groups instead of per-host limiters
+- [x] 2. Wikimedia client upgrades
+  - [x] 2.1 Rate_Groups instead of per-host limiters
     - `ingest.rate_groups` config; host → group by suffix; unknown host raises `ConfigError`; `wikimedia_dumps` group allows at most 2 concurrent downloads
     - Log `BudgetExhaustedError` as info `budget_exhausted` in `cli.main` (finding R7)
     - _Requirements: 1.2, 1.4, 1.5_
-  - [ ] 2.2 Write property test for Rate_Group pacing
+  - [x] 2.2 Write property test for Rate_Group pacing
     - **Property 1: Rate_Group pacing bound**
     - **Validates: Requirements 1.2, 1.4**
-  - [ ] 2.3 Add `head()` and streaming `download()` with Range resume
+  - [x] 2.3 Add `head()` and streaming `download()` with Range resume
     - Write to temp file, SHA-256 while streaming, resume with `Range: bytes=n-` up to 3 times, verify byte count = `Content-Length`, return `Download` record
     - _Requirements: 1.8, 5.1, 5.4_
-  - [ ] 2.4 Write property test for resumed downloads
+  - [x] 2.4 Write property test for resumed downloads
     - **Property 2: Resumed download round trip**
     - **Validates: Requirements 1.8**
-  - [ ] 2.5 Request log buffer, immutable-cache rule, `.cache/` ignore
+  - [x] 2.5 Request log buffer, immutable-cache rule, `.cache/` ignore
     - Every attempt appends a `RequestLogRow` (fields in design "Ops tables"); `get()` takes `logical_key` and `source`
     - Cache only when the range ends before today − 2; never cache 404; cache root `.cache/http/`; add `.cache/` to `.gitignore` (finding R8)
     - _Requirements: 1.6, 2.1, 4.5_
