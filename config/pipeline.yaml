@@ -6,7 +6,7 @@ user_agent:
   client: WikiTrends
   # Public repository URL (contact method: GitHub issues). Set via WIKITRENDS_USER_AGENT__CONTACT
   # until the repository is public. Commands that call Wikimedia refuse to run while this is null.
-  contact: null
+  contact: https://github.com/LeonDes7/wikitrends
 
 http:
   requests_per_minute: 60 # documented limit is 200; 429s were observed at ~130 (DATA_SOURCES.md)
@@ -20,7 +20,7 @@ lake:
 snapshots:
   backend: local # local | github_release
   local_root: .snapshots # used by the local backend (git-ignored)
-  github_repo: null # owner/wikitrends, required for github_release
+  github_repo: LeonDes7/wikitrends-data # separate repo keeps lake-* releases off the code repo
   tag_prefix: lake-
 
 retention: # see docs/storage-lifecycle.md
