@@ -6,11 +6,11 @@
   - [ ] 1.3 Update this spec and Spec 03 if any hypothesis fails
   - _Requirements: 3.3, 5.2, 5.3; Completion criteria_
 
-- [ ] 2. HTTP client
-  - [ ] 2.1 Token-bucket limiter with injectable clock, global slowdown state; unit tests
-  - [ ] 2.2 Retry policy table and backoff with jitter; `Retry-After` parsing; unit tests
-  - [ ] 2.3 Client with UA, budget, plain-text error handling; respx tests for 200/404/429/503
-  - [ ] 2.4 Immutable-key disk cache; tests
+- [x] 2. HTTP client
+  - [x] 2.1 Token-bucket limiter with injectable clock, global slowdown state; unit tests
+  - [x] 2.2 Retry policy table and backoff with jitter; `Retry-After` parsing; unit tests
+  - [x] 2.3 Client with UA, budget, plain-text error handling; respx tests for 200/404/429/503
+  - [x] 2.4 Immutable-key disk cache; tests
   - _Requirements: 1.1–1.8_
 
 - [ ] 3. Ops tables
