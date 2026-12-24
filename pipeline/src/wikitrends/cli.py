@@ -19,6 +19,7 @@ import typer
 from wikitrends import __version__
 from wikitrends.config import Settings, load_settings
 from wikitrends.errors import ExitCode, NotImplementedYetError, WikiTrendsError
+from wikitrends.export import writer
 from wikitrends.http.client import BudgetExhaustedError
 from wikitrends.ingest import commands
 from wikitrends.ingest.compact import compact
@@ -33,8 +34,10 @@ from wikitrends.logs import (
     step,
 )
 from wikitrends.ops.metrics import RunRecorder
+from wikitrends.quality.gate import gate
 from wikitrends.runctx import git_sha, new_run_id, utcnow
 from wikitrends.snapshots import build_store
+from wikitrends.warehouse import build
 
 app = typer.Typer(
     name="wikitrends",
@@ -279,7 +282,7 @@ def status(ctx: typer.Context) -> None:
 # -- placeholders for later specs --------------------------------------------------------
 def _placeholder(name: str, spec: str, summary: str) -> None:
     def command() -> None:
-        raise NotImplementedYetError(f"'{name}' is implemented in {spec}")
+        raise NotImplementedYetError(f"'{name}' is reserved for {spec}")
 
     command.__doc__ = f"(Not implemented yet: {spec}.) {summary}"
     app.command(name)(command)
@@ -356,11 +359,37 @@ def ops_compact(ctx: typer.Context, month: str | None = None) -> None:
     _emit({"deleted": sorted(deleted)})
 
 
-_placeholder("transform", "Spec 03 (data warehouse)", "Build silver and gold with dbt.")
-_placeholder("rebuild", "Spec 03 (data warehouse)", "Re-derive selected partitions.")
-_placeholder("validate", "Spec 03 (data warehouse)", "Run the data-quality gate.")
-_placeholder("export", "Spec 05 (data publishing)", "Export JSON contracts for the site.")
-_placeholder("run", "Spec 12 (deployment and monitoring)", "Run the full daily pipeline.")
+@app.command()
+def transform(ctx: typer.Context, allow_shrink: bool = False) -> None:
+    """Build, test and promote silver and gold."""
+    st = _state(ctx)
+    with _recorded(ctx, "transform"):
+        _emit(build.transform(st.settings, st.run_id, allow_shrink=allow_shrink))
+
+
+@app.command()
+def validate(ctx: typer.Context, allow_shrink: bool = False) -> None:
+    """Check the working lake without modifying it."""
+    s = _state(ctx).settings
+    day, counts = gate(s, s.lake_root, allow_shrink=allow_shrink)
+    _emit({"as_of": day, **counts})
+
+
+_placeholder(
+    "rebuild", "a future Spec (use transform for full rebuilds)", "Re-derive selected partitions."
+)
+
+
+@app.command()
+def export(ctx: typer.Context, out: Path | None = None) -> None:
+    """Validate and publish the local data/v1 JSON directory."""
+    st = _state(ctx)
+    target = out or st.settings.resolve_path(Path(".export"))
+    writer.export(st.settings, target, st.run_id)
+    _emit({"out": target})
+
+
+_placeholder("run", "Spec 06 (deployment and monitoring)", "Run the full daily pipeline.")
 
 
 study_app = typer.Typer(no_args_is_help=True)

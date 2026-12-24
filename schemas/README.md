@@ -1,5 +1,5 @@
-# schemas/
+# Website contracts
 
-JSON Schemas for the published data contracts under `/data/v1/` (freshness, home, topics,
-rankings, leaderboards). Written in Spec 03; the pipeline validates exports against them with
-Pydantic and the web app uses TypeScript types generated from them. Empty until then.
+The four schemas describe the JSON under `data/v1/`. From `pipeline/`, run
+`uv run python -m wikitrends.export.contracts` after editing the Pydantic models.
+The fingerprint test checks the generated text against every committed schema.

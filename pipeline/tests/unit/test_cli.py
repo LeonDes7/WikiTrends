@@ -43,7 +43,7 @@ def test_help_lists_commands(capsys: pytest.CaptureFixture[str]) -> None:
         assert name in out
 
 
-@pytest.mark.parametrize("command", ["transform", "rebuild", "validate", "export", "run"])
+@pytest.mark.parametrize("command", ["rebuild", "run"])
 def test_placeholders_exit_not_implemented(
     capsys: pytest.CaptureFixture[str], command: str
 ) -> None:

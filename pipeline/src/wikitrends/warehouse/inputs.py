@@ -68,7 +68,10 @@ def prepare(settings: Settings, stage: Path) -> None:
         if not rows:
             raise ConfigError("seed the project before transform")
         existing = root / SLUGS
-        prior = {str(q): str(s) for q, s in read_table(existing)} if existing.exists() else {}
+        saved = read_table(existing) if existing.exists() else []
+        prior = {str(q): str(s) for q, s in saved}
+        if len(prior) != len(saved):
+            raise StorageError("duplicate persisted slug assignment")
         slugs = assign_slugs(prior, {str(r[2]): str(r[3]) for r in rows})
         topics = []
         for row in rows:

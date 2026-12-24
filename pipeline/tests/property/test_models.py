@@ -14,17 +14,22 @@ def sql(name: str) -> str:
 
 
 @settings(deadline=None)
-@given(st.lists(st.tuples(st.integers(1, 5), st.integers(1, 5), st.integers(0, 500)), min_size=1))
-def test_silver(records: list[tuple[int, int, int]]) -> None:
+@given(
+    st.lists(
+        st.tuples(st.integers(1, 5), st.integers(1, 5), st.integers(1, 4), st.integers(0, 500)),
+        min_size=1,
+    )
+)
+def test_silver(records: list[tuple[int, int, int, int]]) -> None:
     with duckdb.connect() as db:
         db.execute(
             """create table raw as select 'A' title, unnest(?) as date,
-             unnest(?) requested_at, unnest(?) as views, 'a' run_id""",
+             unnest(?) requested_at, unnest(?) as run_id, unnest(?) as views""",
             list(map(list, zip(*records, strict=True))),
         )
         query = re.sub("read_parquet.*", "raw", sql("stg_pageviews"))
         result = db.execute(query).fetchall()
-        assert sorted((d, t, v) for _, d, v, t, _ in result) == [
+        assert sorted((d, t, r, v) for _, d, v, t, r in result) == [
             max(x for x in records if x[0] == day) for day in sorted({x[0] for x in records})
         ]
 
@@ -114,10 +119,9 @@ def test_metrics(base: int, changes: dict[int, int | None]) -> None:
         for i, x in enumerate(series):
             day = end - timedelta(days=i)
             for k in [("week", day - timedelta(days=day.weekday())), ("month", day.replace(day=1))]:
+                bucket = groups[k]
                 if x is not None:
-                    groups[k].append(x)
-                else:
-                    groups[k] = groups[k]
+                    bucket.append(x)
         periods = db.execute(sql("agg_topic_period")).fetchall()
         assert len(groups) == len(periods)
         for _, g, d, v, complete in periods:

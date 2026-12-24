@@ -50,12 +50,12 @@ def test_restore_prefixes(tmp_path: Path) -> None:
     old = "bronze/dump_daily/project=p/date=2020-01-01/extract.parquet"
     current = f"bronze/dump_daily/project=p/date={utcnow().date()}/extract.parquet"
     batch = "bronze/top_api/project=p/batch=20200101T000000Z-000000-1.ndjson.gz"
-    for k in [old, current, batch, "ops/test"]:
+    for k in [old, current, batch, "ops/test", "state/slugs.parquet"]:
         lake.write_bytes(k, b"test")
     store.publish(lake, run_id=new_run_id(), git_sha="unknown")
     dest = LocalLake(tmp_path / "copy")
     assert commands.restore(cfg, store, dest, daily_run=True, seed_run=True) == {old}
-    assert dest.exists(current) and dest.exists(batch)
+    assert dest.exists(current) and dest.exists(batch) and dest.exists("state/slugs.parquet")
 
 
 def test_decision(tmp_path: Path) -> None:

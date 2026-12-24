@@ -1,5 +1,6 @@
 # Local data (never commit pipeline data)
 .lake/
+.export/
 .snapshots/
 *.duckdb
 *.duckdb.wal
