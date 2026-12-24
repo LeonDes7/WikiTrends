@@ -1,0 +1,40 @@
+# Install: cd pipeline && uv run pre-commit install --config ../.pre-commit-config.yaml
+# (run from the repository root: uv --project pipeline run pre-commit run --all-files)
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: check-yaml
+        # dbt YAML contains Jinja; pnpm 12 lockfiles are multi-document by design.
+        exclude: ^(warehouse/models/.*\.yml|web/pnpm-lock\.yaml)$
+      - id: check-toml
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv --project pipeline run ruff check --force-exclude
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv --project pipeline run ruff format --force-exclude
+        language: system
+        types: [python]
+      - id: actionlint
+        name: actionlint
+        entry: uv --project pipeline run actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks

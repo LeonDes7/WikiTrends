@@ -1,0 +1,31 @@
+# WikiTrends pipeline configuration.
+# Every key can be overridden with an environment variable: WIKITRENDS_<SECTION>__<KEY>
+# (e.g. WIKITRENDS_USER_AGENT__CONTACT). Secrets never go in this file.
+
+user_agent:
+  client: WikiTrends
+  # Public repository URL (contact method: GitHub issues). Set via WIKITRENDS_USER_AGENT__CONTACT
+  # until the repository is public. Commands that call Wikimedia refuse to run while this is null.
+  contact: null
+
+http:
+  requests_per_minute: 60 # documented limit is 200; 429s were observed at ~130 (DATA_SOURCES.md)
+  concurrency: 1
+  timeout_s: 30
+  max_retries: 6
+
+lake:
+  root: .lake # local working lake (git-ignored)
+
+snapshots:
+  backend: local # local | github_release
+  local_root: .snapshots # used by the local backend (git-ignored)
+  github_repo: null # owner/wikitrends, required for github_release
+  tag_prefix: lake-
+
+retention: # see docs/storage-lifecycle.md
+  keep_daily_days: 14
+  keep_monthly: 12
+  keep_yearly: true
+  min_valid: 3
+  stale_draft_days: 7

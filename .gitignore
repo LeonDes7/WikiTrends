@@ -1,0 +1,47 @@
+# Local data (never commit pipeline data)
+.lake/
+.snapshots/
+*.duckdb
+*.duckdb.wal
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+
+# dbt
+warehouse/target/
+warehouse/dbt_packages/
+warehouse/logs/
+logs/
+
+# Node / web
+node_modules/
+web/dist/
+web/.astro/
+web/coverage/
+web/test-results/
+web/playwright-report/
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Scratch
+*.tmp

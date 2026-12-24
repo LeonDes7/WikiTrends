@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: ops
+    description: >
+      Operational records written by the pipeline into the working lake
+      (WIKITRENDS_LAKE_ROOT). Read directly from Parquet; nothing is copied.
+    tables:
+      - name: runs
+        description: One row per pipeline command run (wikitrends.ops.metrics.RunRecorder).
+        config:
+          external_location: >-
+            read_parquet('{{ env_var("WIKITRENDS_LAKE_ROOT", "../.lake") }}/ops/runs/*.parquet',
+            union_by_name = true)

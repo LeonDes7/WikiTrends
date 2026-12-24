@@ -1,0 +1,8 @@
+# No credentials here: DuckDB runs in-process on a local file.
+wikitrends:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('WIKITRENDS_DUCKDB_PATH', 'target/wikitrends.duckdb') }}"
+      threads: 4

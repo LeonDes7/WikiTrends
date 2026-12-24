@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: fct_ops__run_counters
+    description: "Run counters in long format. Grain: (run_id, counter)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["run_id", "counter"]
+    columns:
+      - name: run_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ops__runs')
+                field: run_id
+      - name: counter
+        data_tests: [not_null]
+      - name: value
+        data_tests: [not_null, non_negative]

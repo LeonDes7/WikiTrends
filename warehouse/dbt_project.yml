@@ -1,0 +1,19 @@
+name: wikitrends
+version: "0.1.0"
+config-version: 2
+profile: wikitrends
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  wikitrends:
+    +materialized: table
+    staging:
+      +schema: staging
+    marts:
+      +schema: marts

@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: stg_ops__runs
+    description: "Pipeline run records. Grain: run_id."
+    columns:
+      - name: run_id
+        description: "YYYYMMDDTHHMMSSZ-<6 hex>; also the log correlation id."
+        data_tests: [unique, not_null]
+      - name: command
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["success", "failed"]
+      - name: duration_s
+        description: Wall-clock seconds.
+        data_tests: [not_null, non_negative]
+      - name: peak_rss_bytes
+        description: Peak resident memory of the process (bytes).
+        data_tests: [non_negative]
+      - name: counters
+        description: "MAP(VARCHAR, BIGINT) of named counters (requests, bytes, files, ...)."

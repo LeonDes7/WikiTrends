@@ -1,0 +1,17 @@
+WikiTrends
+Copyright 2026 WikiTrends contributors
+
+This product includes software developed by the WikiTrends contributors, licensed under the
+Apache License, Version 2.0 (see LICENSE).
+
+Data attribution
+----------------
+Pageview statistics are provided by the Wikimedia Foundation through the Wikimedia Analytics API
+and the Wikimedia pageview dumps, dedicated to the public domain under CC0 1.0.
+Structured entity data is provided by Wikidata under CC0 1.0.
+
+WikiTrends is not affiliated with, endorsed by, or sponsored by the Wikimedia Foundation.
+"Wikipedia" and "Wikidata" are trademarks of the Wikimedia Foundation.
+
+Third-party software dependencies are distributed under their own licenses, listed in
+pipeline/uv.lock and web/pnpm-lock.yaml.

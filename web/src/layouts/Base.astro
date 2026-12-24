@@ -1,0 +1,67 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Open-source analytics for Wikipedia pageviews." } = Astro.props;
+
+const nav = [
+  { href: "/", label: "Home" },
+  { href: "/trending/", label: "Trending" },
+  { href: "/rankings/", label: "Rankings" },
+  { href: "/categories/", label: "Categories" },
+  { href: "/compare/", label: "Compare" },
+  { href: "/time-machine/", label: "Time Machine" },
+  { href: "/watchlist/", label: "Watchlist" },
+  { href: "/methodology/", label: "Methodology" },
+  { href: "/about/", label: "About" },
+];
+// Only routes that exist are linked; the rest are listed as upcoming so no link is broken.
+const built = new Set(["/"]);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body class="min-h-screen">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:p-2">
+      Skip to content
+    </a>
+    <header class="border-b border-border bg-surface">
+      <nav
+        aria-label="Main"
+        class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"
+      >
+        <a href="/" class="mr-2 font-semibold text-accent">
+          WikiTrends
+        </a>
+        {nav.map((item) =>
+          built.has(item.href) ? (
+            <a href={item.href} class="text-text hover:text-accent">
+              {item.label}
+            </a>
+          ) : (
+            <span class="text-muted" title="Not built yet">
+              {item.label}
+            </span>
+          ),
+        )}
+      </nav>
+    </header>
+    <main id="main" class="mx-auto max-w-7xl px-4 py-4">
+      <slot />
+    </main>
+    <footer class="mx-auto max-w-7xl border-t border-border px-4 py-3 text-xs text-muted">
+      Pageview data: Wikimedia Foundation (CC0). Not affiliated with the Wikimedia Foundation. Code:
+      Apache-2.0.
+    </footer>
+  </body>
+</html>

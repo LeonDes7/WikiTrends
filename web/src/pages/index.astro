@@ -1,0 +1,18 @@
+---
+import DataStatus from "../components/DataStatus.tsx";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="WikiTrends">
+  <h1 class="text-lg font-semibold">WikiTrends</h1>
+  <p class="mt-1 max-w-3xl text-muted">
+    Rankings, trends and comparisons of public attention, measured by Wikipedia pageviews. Pageviews
+    count page loads, not unique visitors, and do not represent sales, players or customers.
+  </p>
+  <section aria-labelledby="status-heading" class="mt-4 border border-border bg-surface p-3">
+    <h2 id="status-heading" class="text-sm font-semibold">
+      Data status
+    </h2>
+    <DataStatus client:load />
+  </section>
+</Base>
