@@ -31,6 +31,7 @@ retention: # see docs/storage-lifecycle.md
   stale_draft_days: 7
 
 ingest:
+  batch_max_records: 500
   rate_groups:
     wikimedia_api: [wikimedia.org, wikipedia.org, wikidata.org]
     wikimedia_dumps: [dumps.wikimedia.org]

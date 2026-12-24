@@ -297,7 +297,8 @@ Sorted by `(title_key, access_method)` and written with zstd so reruns are byte-
 | `bronze/_index/<source>/project=<p>.parquet` | logical key     | logical_key, outcome, object_key, line, run_id, stored_at                                                       |
 
 Gap state fold: per `(dataset, project, date)` the last event wins; `persistent` when the count of
-`gap_attempt` ≥ 5 without a later `gap_closed`.
+failed requests (`gap_opened` plus `gap_attempt`) ≥ 5 without a later `gap_closed`,
+as required by 4.4 and Property 5. Counting retries alone would delay persistence by one request.
 
 ### Lake layout added by this spec
 

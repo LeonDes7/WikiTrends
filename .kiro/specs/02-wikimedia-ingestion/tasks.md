@@ -50,21 +50,21 @@ Rules for every task:
     - Cache only when the range ends before today − 2; never cache 404; cache root `.cache/http/`; add `.cache/` to `.gitignore` (finding R8)
     - _Requirements: 1.6, 2.1, 4.5_
 
-- [ ] 3. Titles and data contracts
-  - [ ] 3.1 Implement `sources/titles.py`
+- [x] 3. Titles and data contracts
+  - [x] 3.1 Implement `sources/titles.py`
     - `title_key(project, raw, case_rule)`, `encode_path_title(raw)`, `is_main_namespace(title, namespaces)`
     - _Requirements: 3.1, 7.4_
-  - [ ] 3.2 Write property test for title encoding
+  - [x] 3.2 Write property test for title encoding
     - **Property 3: Title encoding round trip**
     - **Validates: Requirements 3.1**
-  - [ ] 3.3 Write property test for title_key idempotence
+  - [x] 3.3 Write property test for title_key idempotence
     - **Property 10: title_key idempotence**
     - **Validates: Requirements 7.4**
-  - [ ] 3.4 Pydantic contracts and payload validators
+  - [x] 3.4 Pydantic contracts and payload validators
     - Models for per-article, top, aggregate, Action API query, siteinfo, wbgetentities payloads and for the bronze API record, extract row and `_source.json` (design "Data Models"); unknown fields allowed and counted
     - Validators for Req. 3.5, 14.4, 14.5; schema fingerprint test per bronze dataset (`tests/contracts/test_fingerprints.py` with committed expected fingerprints)
     - _Requirements: 3.2, 3.5, 11.4, 11.5, 14.4, 14.5_
-  - [ ] 3.5 Write property test for contract validation
+  - [x] 3.5 Write property test for contract validation
     - **Property 4: Contract validation rejects every mutated payload**
     - **Validates: Requirements 3.5, 14.4, 14.5**
 

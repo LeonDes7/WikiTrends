@@ -117,6 +117,7 @@ class RateGroups(_Section):
 
 
 class IngestSettings(_Section):
+    batch_max_records: int = Field(default=500, ge=1)
     rate_groups: RateGroups = RateGroups()
 
 
