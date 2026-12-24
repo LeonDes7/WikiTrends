@@ -26,13 +26,14 @@ class Metadata:
         args = {"action": "query", "format": "json", "formatversion": "2", **params}
         url = f"https://{project}.org/w/api.php?" + urlencode(args)
         model = c.SiteInfo if kind == "siteinfo" else c.ActionResponse
+        fingerprint = digest(params["titles"].split("|")) if kind == "resolve" else digest([url])
         record = fetch(
             self.client,
             self.writer,
             source="mediawiki",
             project=project,
             url=url,
-            key=f"mediawiki|{project}|{kind}|{digest([url])}",
+            key=f"mediawiki|{project}|{kind}|{fingerprint}",
             validate=model.model_validate,
         )
         if record.outcome != "stored":

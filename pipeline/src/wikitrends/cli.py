@@ -10,6 +10,7 @@ import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -19,6 +20,8 @@ from wikitrends import __version__
 from wikitrends.config import Settings, load_settings
 from wikitrends.errors import ExitCode, NotImplementedYetError, WikiTrendsError
 from wikitrends.http.client import BudgetExhaustedError
+from wikitrends.ingest import commands
+from wikitrends.ingest.compact import compact
 from wikitrends.lake.local import LocalLake
 from wikitrends.logs import (
     configure_logging,
@@ -29,7 +32,7 @@ from wikitrends.logs import (
     step,
 )
 from wikitrends.ops.metrics import RunRecorder
-from wikitrends.runctx import git_sha, new_run_id
+from wikitrends.runctx import git_sha, new_run_id, utcnow
 from wikitrends.snapshots import build_store
 
 app = typer.Typer(
@@ -281,8 +284,77 @@ def _placeholder(name: str, spec: str, summary: str) -> None:
     app.command(name)(command)
 
 
-_placeholder("ingest", "Spec 02 (Wikimedia ingestion)", "Ingest Wikimedia data into bronze.")
-_placeholder("backfill", "Spec 02 (Wikimedia ingestion)", "Resumable historical backfill.")
+ingest_app = typer.Typer(no_args_is_help=True)
+ops_app = typer.Typer(no_args_is_help=True)
+app.add_typer(ingest_app, name="ingest")
+app.add_typer(ops_app, name="ops")
+
+
+@ingest_app.command("daily")
+def ingest_daily(
+    ctx: typer.Context,
+    project: str | None = None,
+    final_attempt: bool = False,
+    budget: int | None = None,
+) -> None:
+    st = _state(ctx)
+    commands.run(
+        st.settings, st.run_id, "daily", _emit, project=project, final=final_attempt, budget=budget
+    )
+
+
+@ingest_app.command("seed")
+def ingest_seed(ctx: typer.Context, project: str | None = None) -> None:
+    st = _state(ctx)
+    commands.run(st.settings, st.run_id, "seed", _emit, project=project)
+
+
+@app.command("backfill")
+def run_backfill(
+    ctx: typer.Context,
+    *,
+    source: Annotated[str, typer.Option()],
+    start: Annotated[str, typer.Option("--from")] = "2015-07-01",
+    end: Annotated[str | None, typer.Option("--to")] = None,
+    topics: Path | None = None,
+    project: str | None = None,
+    refresh: bool = False,
+    budget: int | None = None,
+) -> None:
+    st = _state(ctx)
+    if source not in ("per_article", "top", "metadata"):
+        raise typer.BadParameter("expected per_article, top or metadata")
+    commands.run(
+        st.settings,
+        st.run_id,
+        "backfill",
+        _emit,
+        source=source,
+        start=date.fromisoformat(start),
+        end=date.fromisoformat(end) if end else None,
+        topics=topics,
+        project=project,
+        refresh=refresh,
+        budget=budget,
+    )
+
+
+@ops_app.command("compact")
+def ops_compact(ctx: typer.Context, month: str | None = None) -> None:
+    st = _state(ctx)
+    lake = LocalLake(st.settings.lake_root)
+    today = utcnow().date()
+    store = build_store(st.settings)
+    with _recorded(ctx, "ops.compact"):
+        deleted = commands.restore(st.settings, store, lake, daily_run=True)
+        deleted.update(compact(lake, today, st.settings.ingest.bronze_dump_retention_days, month))
+    if deleted:
+        store.publish(
+            lake, run_id=st.run_id, git_sha=git_sha(), carry_forward=True, delete_paths=deleted
+        )
+    _emit({"deleted": sorted(deleted)})
+
+
 _placeholder("transform", "Spec 03 (data warehouse)", "Build silver and gold with dbt.")
 _placeholder("rebuild", "Spec 03 (data warehouse)", "Re-derive selected partitions.")
 _placeholder("validate", "Spec 03 (data warehouse)", "Run the data-quality gate.")

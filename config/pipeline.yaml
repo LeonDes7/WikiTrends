@@ -31,6 +31,11 @@ retention: # see docs/storage-lifecycle.md
   stale_draft_days: 7
 
 ingest:
+  checkpoint_minutes: 30
+  max_runtime_minutes: 300
+  max_catchup_days: 14
+  bronze_dump_retention_days: 30
+  daily_request_budget: 6000
   redirect_share_min: 0.01
   volume_tolerance: 0.30
   single_title_share_flag: 0.05

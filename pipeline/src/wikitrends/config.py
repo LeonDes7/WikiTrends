@@ -117,6 +117,11 @@ class RateGroups(_Section):
 
 
 class IngestSettings(_Section):
+    checkpoint_minutes: int = Field(default=30, ge=1)
+    max_runtime_minutes: int = Field(default=300, ge=1, lt=360)
+    max_catchup_days: int = Field(default=14, ge=1, le=14)
+    bronze_dump_retention_days: int = Field(default=30, ge=7)
+    daily_request_budget: int = Field(default=6000, ge=1)
     redirect_share_min: float = Field(default=0.01, ge=0, le=1)
     volume_tolerance: float = Field(default=0.3, ge=0, le=1)
     single_title_share_flag: float = Field(default=0.05, ge=0, le=1)

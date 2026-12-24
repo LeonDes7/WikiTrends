@@ -131,17 +131,17 @@ Rules for every task:
     - One failing and one passing fixture per rule in `tests/integration/test_ingest_dq.py`, including a legitimate single-title spike that must pass with a flag
     - _Requirements: 14.1, 14.2, 14.3, 14.6, 14.7_
 
-- [ ] 9. Metadata, Wikidata and seeding
-  - [ ] 9.1 Implement `sources/mediawiki.py`
+- [x] 9. Metadata, Wikidata and seeding
+  - [x] 9.1 Implement `sources/mediawiki.py`
     - Resolve ≤ 50 titles per request, redirects with continuation, siteinfo namespaces and aliases cached per run
     - _Requirements: 7.1, 7.2, 7.3_
-  - [ ] 9.2 Implement `sources/wikidata.py`
+  - [x] 9.2 Implement `sources/wikidata.py`
     - `wbgetentities` batches ≤ 50 with the listed claims and sitelinks; WDQS with ≥ 5 s spacing and 60 s timeout
     - _Requirements: 8.1, 8.2_
-  - [ ] 9.3 Implement `ingest/seeding.py` and `config/categories.yaml`
+  - [x] 9.3 Implement `ingest/seeding.py` and `config/categories.yaml`
     - WDQS per category mapping, discovery from top lists, YAML additions/removals, inclusion reasons, material-redirect threshold; draft class mappings for all 14 categories marked `status: draft` for owner review
     - _Requirements: 8.2, 8.3, 8.4_
-  - [ ] 9.4 Write property test for seed merge
+  - [x] 9.4 Write property test for seed merge
     - **Property 11: Seed merge**
     - **Validates: Requirements 8.3**
 
