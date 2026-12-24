@@ -57,7 +57,7 @@ it("uses UTC calendar days for staleness", () => {
   const state = { kind: "published", body: { ...fresh, missing_topic_count: 1 } } as const;
   expect(describeFreshness({ kind: "loading" })).toContain("Checking");
   expect(describeFreshness(state, new Date("2026-12-23T23:59Z"))).toBe(
-    "Data through 20 Dec 2026 · 1 tracked topics · 1 missing",
+    "Data through 20 Dec 2026 · 1 tracked topic · 1 missing",
   );
   expect(describeFreshness(state, new Date("2026-12-24"))).toContain("Stale");
 });

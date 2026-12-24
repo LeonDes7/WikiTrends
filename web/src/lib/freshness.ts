@@ -23,7 +23,7 @@ export function describeFreshness(state: Freshness, referenceDate = new Date()) 
         formatDate(latest_complete_date) +
         " · " +
         formatInteger(topic_count) +
-        " tracked topics" +
+        (topic_count === 1 ? " tracked topic" : " tracked topics") +
         (missing_topic_count ? " · " + formatInteger(missing_topic_count) + " missing" : "")
       );
     }

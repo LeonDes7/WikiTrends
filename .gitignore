@@ -27,6 +27,7 @@ logs/
 # Node / web
 node_modules/
 web/dist/
+web/public/data/
 web/.astro/
 web/coverage/
 web/test-results/
