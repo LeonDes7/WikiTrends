@@ -18,6 +18,7 @@ import typer
 from wikitrends import __version__
 from wikitrends.config import Settings, load_settings
 from wikitrends.errors import ExitCode, NotImplementedYetError, WikiTrendsError
+from wikitrends.http.client import BudgetExhaustedError
 from wikitrends.lake.local import LocalLake
 from wikitrends.logs import (
     configure_logging,
@@ -293,6 +294,9 @@ def main(argv: list[str] | None = None) -> int:
     """Entry point; maps expected errors to exit codes (see ``wikitrends.errors.ExitCode``)."""
     try:
         result = app(args=argv, standalone_mode=False)
+    except BudgetExhaustedError as exc:
+        log_event(_log, "budget_exhausted", message=str(exc))
+        return 0
     except WikiTrendsError as exc:
         log_event(_log, "command_failed", level=40, error=type(exc).__name__, message=str(exc))
         typer.echo(f"error: {exc}", err=True)

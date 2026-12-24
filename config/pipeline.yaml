@@ -29,3 +29,8 @@ retention: # see docs/storage-lifecycle.md
   keep_yearly: true
   min_valid: 3
   stale_draft_days: 7
+
+ingest:
+  rate_groups:
+    wikimedia_api: [wikimedia.org, wikipedia.org, wikidata.org]
+    wikimedia_dumps: [dumps.wikimedia.org]

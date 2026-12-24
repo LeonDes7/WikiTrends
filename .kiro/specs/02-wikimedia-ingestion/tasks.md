@@ -21,13 +21,13 @@ Rules for every task:
 
 ## Tasks
 
-- [ ] 1. Snapshot carry-forward (fixes review finding R2)
-  - [ ] 1.1 Add `carry_forward` and `delete_paths` to `SnapshotStore.publish`
+- [x] 1. Snapshot carry-forward (fixes review finding R2)
+  - [x] 1.1 Add `carry_forward` and `delete_paths` to `SnapshotStore.publish`
     - Merge parent manifest entries absent locally; local files override; deleted paths removed; "unchanged" check uses the merged manifest; default behavior unchanged
     - Add `--carry-forward` and `--delete PATH` options to `wikitrends snapshot publish`
     - Deliverable: updated `snapshots/store.py`, `cli.py`; contract tests on both backends for partial restore → publish keeps unrestored files
     - _Requirements: 17.1, 17.2, 17.3_
-  - [ ] 1.2 Write property test for carry-forward manifest
+  - [x] 1.2 Write property test for carry-forward manifest
     - **Property 16: Carry-forward manifest**
     - **Validates: Requirements 17.1, 17.2, 17.3**
 

@@ -95,6 +95,31 @@ class RetentionSettings(_Section):
     stale_draft_days: int = Field(default=7, ge=1)
 
 
+class RateGroups(_Section):
+    wikimedia_api: tuple[str, ...] = ("wikimedia.org", "wikipedia.org", "wikidata.org")
+    wikimedia_dumps: tuple[str, ...] = ("dumps.wikimedia.org",)
+
+    @model_validator(mode="after")
+    def validate_groups(self) -> Self:
+        hosts = self.wikimedia_api + self.wikimedia_dumps
+        if not self.wikimedia_api or not self.wikimedia_dumps or len(set(hosts)) != len(hosts):
+            raise ValueError("rate groups must be nonempty and disjoint")
+        if any(not re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", host) for host in hosts):
+            raise ValueError("invalid rate group host")
+        return self
+
+    def resolve(self, host: str) -> str:
+        name = host.lower().removesuffix(".")
+        for suffix in sorted(self.wikimedia_api + self.wikimedia_dumps, key=len, reverse=True):
+            if name == suffix or name.endswith("." + suffix):
+                return "wikimedia_dumps" if suffix in self.wikimedia_dumps else "wikimedia_api"
+        raise ConfigError(f"unknown Wikimedia host: {host!r}")
+
+
+class IngestSettings(_Section):
+    rate_groups: RateGroups = RateGroups()
+
+
 class Settings(BaseSettings):
     """Validated pipeline configuration.
 
@@ -112,6 +137,7 @@ class Settings(BaseSettings):
 
     user_agent: UserAgentSettings = UserAgentSettings()
     http: HttpSettings = HttpSettings()
+    ingest: IngestSettings = IngestSettings()
     lake: LakeSettings = LakeSettings()
     snapshots: SnapshotSettings = SnapshotSettings()
     retention: RetentionSettings = RetentionSettings()
