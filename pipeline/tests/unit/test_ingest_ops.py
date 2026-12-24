@@ -35,3 +35,9 @@ def test_ops(lake: LocalLake) -> None:
         write_results(lake, "another", [row])
     with pytest.raises(ValueError):
         fresh.append(ledger.events[0])
+
+
+def test_empty_ledger(lake: LocalLake) -> None:
+    run = new_run_id()
+    GapLedger(run).save(lake)
+    assert GapLedger(run, lake).state() == {}

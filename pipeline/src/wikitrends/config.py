@@ -10,7 +10,7 @@ import os
 import re
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 import yaml
 from dotenv import dotenv_values
@@ -117,6 +117,7 @@ class RateGroups(_Section):
 
 
 class IngestSettings(_Section):
+    agent: Literal["user", "automated", "spider", "all-agents"] = "user"
     batch_max_records: int = Field(default=500, ge=1)
     rate_groups: RateGroups = RateGroups()
 

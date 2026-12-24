@@ -79,3 +79,33 @@ def test_extract_rollback(lake: LocalLake) -> None:
         writer.write_extract("en.wikipedia", day, path, provenance.model_copy(update={"bytes": 2}))
     assert lake.read_bytes(extract) == b"old"
     assert lake.read_bytes(meta) == provenance.model_dump_json().encode()
+
+
+def test_global_restart(lake: LocalLake) -> None:
+    from wikitrends.bronze.index import IndexRow
+
+    run = new_run_id()
+    r = SourceRecord(
+        source="wikidata",
+        project=None,
+        logical_key="a",
+        url="https://example.org",
+        status=200,
+        outcome="stored",
+        requested_at=utcnow(),
+        attempts=1,
+        latency_ms=0,
+        run_id=run,
+        body={},
+    )
+    for i in range(2):
+        w = BronzeWriter(lake, run, IngestSettings())
+        w.add(r.model_copy(update={"logical_key": str(i)}))
+        w.flush()
+    assert len(list(lake.iter_keys("bronze/wikidata/"))) == 2
+    w.index.update([IndexRow("wikidata", None, "0", "failed", "bad", 1, run, utcnow())])
+    assert w.index.has("wikidata", None, "0")
+    with pytest.raises(ValueError, match="credentials"):
+        SourceRecord.model_validate({**r.model_dump(), "url": "https://user@example.org"})
+    with pytest.raises(ValueError, match="null body"):
+        SourceRecord.model_validate({**r.model_dump(), "outcome": "no_data"})

@@ -68,14 +68,14 @@ Rules for every task:
     - **Property 4: Contract validation rejects every mutated payload**
     - **Validates: Requirements 3.5, 14.4, 14.5**
 
-- [ ] 4. Bronze writer, index and ops tables
-  - [ ] 4.1 Implement `bronze/writer.py` and `bronze/index.py`
+- [x] 4. Bronze writer, index and ops tables
+  - [x] 4.1 Implement `bronze/writer.py` and `bronze/index.py`
     - Batches ≤ `batch_max_records` under the design layout; atomic extract replace; index Parquet rewritten atomically; `has()` for skip logic; ≤ 200 new files per run enforced
     - _Requirements: 2.2, 11.1, 11.2, 11.3, 11.6, 11.7_
-  - [ ] 4.2 Implement ops writers: `ops/request_log.py`, `ops/gap_ledger.py`, `ops/dq_results.py`
+  - [x] 4.2 Implement ops writers: `ops/request_log.py`, `ops/gap_ledger.py`, `ops/dq_results.py`
     - One Parquet per run under `ops/<table>/run=<run_id>.parquet`; gap state as a pure fold; `due(now, limit)`
     - _Requirements: 2.4, 4.2, 4.3, 4.4, 15.1_
-  - [ ] 4.3 Write property test for the gap ledger fold
+  - [x] 4.3 Write property test for the gap ledger fold
     - **Property 5: Gap ledger fold**
     - **Validates: Requirements 4.2, 4.3, 4.4**
 
