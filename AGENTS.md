@@ -11,9 +11,16 @@ Actions pipeline (Python + DuckDB + dbt + Parquet) precomputes everything; an As
 Cloudflare Pages (`*.pages.dev`) serves static files. Lake snapshots live in GitHub Releases.
 No backend server, no accounts, $0/month.
 
-Current status: **Spec 01 (foundation) implemented; awaiting owner review before Spec 02.**
-Do not start a spec until the owner approves it. Do not push, deploy, purchase services or enter
-billing information without explicit owner approval.
+Current status: **Spec 01 (foundation) implemented. Spec 02 next.**
+
+**Standing approval (owner, 2026-12-24):** agents may proceed without asking, including starting
+specs, committing, pushing, creating repositories and deploying to free tiers, and report what
+they did afterwards. Still never, without asking first:
+
+- spend money, enter billing information or enable a paid plan (target remains $0/month);
+- publish personal data (e.g. the owner's personal e-mail in commit metadata);
+- delete, force-push or overwrite anything the agent did not create;
+- continue when something unexpected appears (wrong account or target, a charge, a policy warning).
 
 ## Read before working
 
