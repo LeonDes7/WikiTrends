@@ -1,0 +1,53 @@
+version: 2
+models:
+  - name: stg_pageviews
+    description: One row per title, date.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [title, date]
+    columns:
+      - name: title
+        data_tests: [not_null]
+      - name: date
+        data_tests: [not_null]
+  - name: stg_topics
+    description: One row per qid.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [qid]
+    columns:
+      - name: qid
+        data_tests: [not_null]
+  - name: dim_topic
+    description: One row per qid.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [qid]
+    columns:
+      - name: qid
+        data_tests: [not_null]
+  - name: int_topic_spine
+    description: One row per qid, date.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [qid, date]
+    columns:
+      - name: qid
+        data_tests: [not_null]
+      - name: date
+        data_tests: [not_null]
+  - name: fct_topic_daily
+    description: One row per qid, date.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [qid, date]
+    columns:
+      - name: qid
+        data_tests: [not_null]
+      - name: date
+        data_tests: [not_null]
