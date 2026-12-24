@@ -101,7 +101,7 @@ class GapLedger:
         due = sorted(
             (s.next_retry_at, k)
             for k, s in self._states.items()
-            if s.next_retry_at is not None and s.next_retry_at <= now
+            if s.attempt <= len(HOURS) and s.next_retry_at is not None and s.next_retry_at <= now
         )
         return [k for _, k in due[: max(0, limit)]]
 

@@ -111,7 +111,7 @@ flowchart LR
   B --> C[bz2 multistream decompress<br/>1 MiB chunks]
   C --> D{line starts with<br/>configured wiki code?}
   D -- no --> X[skip]
-  D -- yes --> E[UTF-8 check,<br/>normalize to 6 columns]
+  D -- yes --> E[UTF-8 check,<br/>normalize to 7 columns]
   E --> F[temp TSV per project]
   F --> G[DuckDB read_csv]
   G --> H[validation counts:<br/>malformed, utf-8, hourly≠total]
@@ -357,9 +357,9 @@ title; whether `page_id` survives renames; whether one page appears under severa
 
 **Dates:** 7 consecutive recent days; 2026-11-30 and 2026-12-01 (month boundary); 2026-03-08 and
 2026-03-29 (US and EU DST changes); 2020-04-15 (after automated-agent introduction); 2021-10-27,
-28, 29 (rename). 14 dates in total.
+28, 29 (rename). 15 dates before removing overlaps.
 
-**Cost [Estimate]:** 14 dump files × ~500 MB = ~7 GB download, streamed and deleted. API:
+**Cost [Estimate]:** Up to 15 dump files × ~500 MB = ~7.5 GB download, streamed and deleted. API:
 ~130 titles × 1 range request each per date cluster ≈ 600 requests ≈ 10 min at 60/min. Runs
 in GitHub Actions or locally; it is a one-off manual workflow (`study.yml`), not daily.
 
@@ -431,7 +431,7 @@ dumps server caps 3 connections per IP and enforces the UA policy [Documented 20
 | Top history backfill, 4,200 days   | ~75 min incl. retries, ~60 MB gzip   | [Estimate]                                                                            |
 | Daily API work (API primary)       | ~2,600 requests ≈ 45 min             | [Estimate] 1.3 titles per topic                                                       |
 | Daily API work (dump primary)      | ~50 requests ≈ 1 min + dump 5–15 min | [Estimate]                                                                            |
-| Peak memory                        | ≤ 1.5 GB                             | budget (Req. 6.7), verified by benchmark                                              |
+| Peak memory                        | ≤ 1.5 GB                             | budget (Req. 6.7), benchmark verification pending                                              |
 
 **Storage growth (bronze + ops, English only) [Estimate]:**
 

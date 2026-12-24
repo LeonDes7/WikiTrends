@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added — Spec 02
 
+- Offline-tested Wikimedia connectors, resumable backfills, daily validation, gap reporting,
+  monthly compaction and a manual reconciliation workflow. See the [runbook](docs/runbooks/ingestion.md).
+
 - Use `snapshot publish --carry-forward` after partial restores. Repeat `--delete PATH` to
   omit specific unrestored keys. Local files always take precedence.
 

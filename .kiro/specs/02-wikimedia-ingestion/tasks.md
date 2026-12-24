@@ -107,7 +107,7 @@ Rules for every task:
     - **Property 7: Dump line round trip**
     - **Validates: Requirements 6.1, 6.2**
   - [x] 7.5 DuckDB extraction
-    - Byte-prefix filter per configured project → temp TSV normalized to 6 columns → DuckDB `read_csv` with explicit types and `memory_limit` from `ingest.max_memory_mb`; select tracked ∪ top-N main namespace; write sorted, zstd `extract.parquet` and `_source.json` (design schema)
+    - Byte-prefix filter per configured project → temp TSV normalized to 7 columns (including the main-namespace flag) → DuckDB `read_csv` with explicit types and `memory_limit` from `ingest.max_memory_mb`; select tracked ∪ top-N main namespace; write sorted, zstd `extract.parquet` and `_source.json` (design schema)
     - _Requirements: 2.3, 6.4, 6.5, 6.6, 6.7_
   - [x] 7.6 Write property test for extraction vs reference model
     - **Property 8: Extraction equals reference model**
@@ -185,11 +185,11 @@ Rules for every task:
     - Runs `ingest daily` and `backfill` against the fake Wikimedia server and local snapshot backend on ubuntu-latest; actionlint passes
     - _Requirements: 16.3, 16.4, 16.5_
 
-- [ ] 13. Reconciliation study tooling
-  - [ ] 13.1 Implement `wikitrends study reconcile` and `.github/workflows/study.yml` (manual dispatch)
+- [x] 13. Reconciliation study tooling
+  - [x] 13.1 Implement `wikitrends study reconcile` and `.github/workflows/study.yml` (manual dispatch)
     - Seeded sample selection writing `research/reconcile/sample.yaml`; date list from design; per-pair comparison table (Parquet + CSV); metric functions (exact share, median, p99 relative difference, aggregate bias per stratum) with unit tests on hand-computed cases; report renderer that fills `docs/benchmarks/dump-api-reconciliation.md` only from the comparison table
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6_
-  - [ ] 13.2 Opt-in live smoke tests
+  - [x] 13.2 Opt-in live smoke tests
     - `tests/live/test_endpoints.py` (`-m live`): one request per endpoint with the real User-Agent; skipped unless `WIKITRENDS_LIVE=1`
     - _Requirements: Testing strategy_
 

@@ -24,7 +24,11 @@ def expired(key: str, today: date, retention: int) -> bool:
     if key.startswith("bronze/rejected/"):
         match = re.search(r"/run=(\d{8})T", key)
         return bool(match and date.fromisoformat(match[1]) < today - timedelta(days=30))
-    if key.startswith("bronze/dump_daily/") and "/date=" in key:
+    if (
+        key.startswith("bronze/dump_daily/")
+        and "/date=" in key
+        and not key.endswith("/_source.json")
+    ):
         return date.fromisoformat(key.split("/date=")[1][:10]) < today - timedelta(days=retention)
     return False
 

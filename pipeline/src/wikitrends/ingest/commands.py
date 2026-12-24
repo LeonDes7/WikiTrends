@@ -162,6 +162,19 @@ def run(
             or session.gaps.pending
         ):
             publish(session.deleted)
-        emit({"status": session.status, "run_id": run_id, "days": session.days, **session.summary})
+        repairs = [
+            [k.dataset, k.project, k.date.isoformat()]
+            for k, v in sorted(session.gaps.state().items())
+            if v.status == "persistent"
+        ]
+        emit(
+            {
+                "persistent_gaps": repairs,
+                "status": session.status,
+                "run_id": run_id,
+                "days": session.days,
+                **session.summary,
+            }
+        )
         if session.status == "failed":
             raise DataQualityError("date failures recorded")

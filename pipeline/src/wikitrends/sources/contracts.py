@@ -3,6 +3,7 @@
 import datetime as dt
 import logging
 from datetime import datetime
+from functools import lru_cache
 from itertools import pairwise
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
@@ -17,6 +18,17 @@ Count = Annotated[int, Field(ge=0)]
 FIRST_DAY = dt.date(2015, 7, 1)
 
 
+@lru_cache(maxsize=256)
+def warn_extra(model: str, fields: tuple[str, ...]) -> None:
+    log_event(
+        get_logger("contracts"),
+        "unknown_fields",
+        level=logging.WARNING,
+        model=model,
+        fields=list(fields),
+    )
+
+
 class Payload(BaseModel):
     model_config = ConfigDict(strict=True, extra="allow")
 
@@ -24,12 +36,7 @@ class Payload(BaseModel):
     def count_extra(self) -> Self:
         if self.model_extra:
             incr("unknown_fields", len(self.model_extra))
-            log_event(
-                get_logger("contracts"),
-                "unknown_fields",
-                level=logging.WARNING,
-                fields=sorted(self.model_extra),
-            )
+            warn_extra(type(self).__name__, tuple(sorted(self.model_extra)))
         return self
 
 

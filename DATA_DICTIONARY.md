@@ -54,3 +54,26 @@ Grain: (`run_id`, `counter`). Columns: `run_id`, `command`, `started_at`, `count
 | `snapshot_id`, `run_id`, `git_sha`, `created_at` | Identity and provenance |
 | `parent_id` | Previous latest valid snapshot, or null |
 | `files[]` | `path` (lake key), `sha256`, `bytes`, `stored_in` (snapshot holding the blob) |
+
+## Ingestion records (schema version 1)
+
+Each gzip NDJSON line is one response. The fields are `schema_version`, `source`,
+`logical_key`, optional project value `project`, credential-free `url`, HTTP `status`,
+`outcome`, UTC `requested_at`, `attempts`, `latency_ms`, `run_id` and `body`.
+Outcomes are stored, no_data, contract_violation and failed. A no_data body is null.
+A terminal per-article absence can be reused. A missing top list remains eligible for retry.
+
+| Parquet dataset | Grain and fields |
+|---|---|
+| bronze/_index | Lookup by logical_key with outcome, object_key, one-based line, run_id and stored_at |
+| bronze/seeds/run=…/candidates | One project and qid per run with schema_version, title, category, reason, redirects, former_titles and material_redirects |
+| bronze/dump_daily/project=…/date=…/extract | Selected title and access rows with schema_version, main_namespace, project, date, title_raw, title_key, page_id, access_method, daily_total, hourly (24 UTC counts), selected_by and rank_all_access |
+| ops/request_log | One attempt with run_id, ts, rate_group, source, logical_key, url_hash, status, attempt, bytes, latency_ms, outcome and error_class |
+| ops/ingest_days | Append-only run_id, ts, project, date, source and status. Latest event per project and date drives catch-up |
+| ops/gap_events | run_id, ts, dataset, project, date, event, attempt and next_retry_at. Fold in time order to derive open, persistent or closed |
+| ops/dq_results | One check with run_id, ts, check, project, date, subject, severity, passed, observed, threshold and details |
+
+The adjacent `_source.json` records url, bytes, sha256, last_modified, content_length,
+parser_version, run_id, rows_project_total, rows_malformed, rows_bad_utf8,
+rows_hourly_mismatch and views_user_total. The digest describes the downloaded file.
+The run counter `dump_bytes_downloaded` measures transfer volume in bytes.
