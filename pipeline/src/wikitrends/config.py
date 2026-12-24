@@ -117,6 +117,9 @@ class RateGroups(_Section):
 
 
 class IngestSettings(_Section):
+    volume_tolerance: float = Field(default=0.3, ge=0, le=1)
+    single_title_share_flag: float = Field(default=0.05, ge=0, le=1)
+    totals_confirmed: bool = False
     projects: tuple[str, ...] = Field(default=("en.wikipedia",), min_length=1)
     dump_top_n: int = Field(default=5000, ge=1)
     max_memory_mb: int = Field(default=1536, ge=64)

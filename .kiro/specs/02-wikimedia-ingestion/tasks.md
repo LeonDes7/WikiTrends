@@ -93,29 +93,29 @@ Rules for every task:
 - [x] 6. Checkpoint — client, contracts, bronze and API connectors
   - Ensure all tests pass on Windows locally and in CI on Linux and Windows; ask the owner if questions arise
 
-- [ ] 7. Daily dump connector
-  - [ ] 7.1 Download and integrity in `sources/dumps.py`
+- [x] 7. Daily dump connector
+  - [x] 7.1 Download and integrity in `sources/dumps.py`
     - `probe_latest()` via HEAD stepping back ≤ 3 days; 404 → `not_available`; multistream bz2 decompression with CRC/EOF detection → `corrupt_file`; temp file deleted on success and failure; optional checksum verification hook
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 13.2_
-  - [ ] 7.2 Write property test for multistream bz2 integrity
+  - [x] 7.2 Write property test for multistream bz2 integrity
     - **Property 6: Multistream bz2 integrity**
     - **Validates: Requirements 5.3**
-  - [ ] 7.3 Line parser and hourly decoder
+  - [x] 7.3 Line parser and hourly decoder
     - Both row shapes; hour letters A–X; counts for malformed, invalid UTF-8 and hourly-sum mismatches
     - _Requirements: 6.1, 6.2, 6.3_
-  - [ ] 7.4 Write property test for dump line round trip
+  - [x] 7.4 Write property test for dump line round trip
     - **Property 7: Dump line round trip**
     - **Validates: Requirements 6.1, 6.2**
-  - [ ] 7.5 DuckDB extraction
+  - [x] 7.5 DuckDB extraction
     - Byte-prefix filter per configured project → temp TSV normalized to 6 columns → DuckDB `read_csv` with explicit types and `memory_limit` from `ingest.max_memory_mb`; select tracked ∪ top-N main namespace; write sorted, zstd `extract.parquet` and `_source.json` (design schema)
     - _Requirements: 2.3, 6.4, 6.5, 6.6, 6.7_
-  - [ ] 7.6 Write property test for extraction vs reference model
+  - [x] 7.6 Write property test for extraction vs reference model
     - **Property 8: Extraction equals reference model**
     - **Validates: Requirements 6.3, 6.4, 6.5**
-  - [ ] 7.7 Write property test for deterministic extraction
+  - [x] 7.7 Write property test for deterministic extraction
     - **Property 9: Deterministic extraction**
     - **Validates: Requirements 6.6**
-  - [ ] 7.8 Synthetic dump fixture and benchmark script
+  - [x] 7.8 Synthetic dump fixture and benchmark script
     - Generator for a ~50 k-line multistream `.bz2` (several projects, both shapes, unicode, malformed lines, non-main namespaces); integration test asserting counts and selection
     - `benchmarks/bench_dump_extract.py --date YYYY-MM-DD` printing download s, decompress s, rows, extract bytes and peak RSS as JSON (manual; downloads one real file)
     - _Requirements: 6.7, Testing strategy_

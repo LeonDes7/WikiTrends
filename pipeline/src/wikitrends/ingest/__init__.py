@@ -1,0 +1,1 @@
+"""Daily ingestion and validation."""

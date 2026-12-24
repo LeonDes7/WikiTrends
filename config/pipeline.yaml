@@ -31,6 +31,9 @@ retention: # see docs/storage-lifecycle.md
   stale_draft_days: 7
 
 ingest:
+  volume_tolerance: 0.30
+  single_title_share_flag: 0.05
+  totals_confirmed: false
   projects: [en.wikipedia]
   dump_top_n: 5000
   max_memory_mb: 1536
