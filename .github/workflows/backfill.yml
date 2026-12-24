@@ -1,0 +1,71 @@
+name: backfill
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Source
+        type: choice
+        options: [per_article, top, metadata]
+        required: true
+      start:
+        description: First day (YYYY-MM-DD)
+        type: string
+        required: true
+      end:
+        description: Last day (YYYY-MM-DD)
+        type: string
+        required: true
+      topics:
+        description: Optional repository-relative topic list under config/topics
+        type: string
+      project:
+        description: Configured Wikimedia project
+        type: string
+        default: en.wikipedia
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: lake-writer
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.WIKITRENDS_LIVE == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: pipeline
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - run: uv sync --locked
+      - name: Ingest and publish validated checkpoints
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WIKITRENDS_SNAPSHOTS__BACKEND: github_release
+          WIKITRENDS_SNAPSHOTS__GITHUB_REPO: ${{ github.repository }}
+          WIKITRENDS_USER_AGENT__CONTACT: ${{ vars.WIKITRENDS_CONTACT }}
+          WIKITRENDS_LIVE: ${{ vars.WIKITRENDS_LIVE }}
+          PROJECT: ${{ inputs.project }}
+          SOURCE: ${{ inputs.source }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          TOPICS: ${{ inputs.topics }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(backfill --source "$SOURCE" --project "$PROJECT" --from "$START" --to "$END")
+          if [[ -n "$TOPICS" ]]; then
+            [[ "$TOPICS" =~ ^config/topics/[A-Za-z0-9_-]+\.yaml$ ]]
+            args+=(--topics "../$TOPICS")
+          fi
+          uv run --offline wikitrends "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

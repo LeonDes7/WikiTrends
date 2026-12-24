@@ -145,36 +145,36 @@ Rules for every task:
     - **Property 11: Seed merge**
     - **Validates: Requirements 8.3**
 
-- [ ] 10. Orchestration and CLI
-  - [ ] 10.1 Implement `ingest/plan.py`
+- [x] 10. Orchestration and CLI
+  - [x] 10.1 Implement `ingest/plan.py`
     - `target_dates()`, backfill work lists, chunking
     - _Requirements: 12.1, 13.1_
-  - [ ] 10.2 Write property test for target dates
+  - [x] 10.2 Write property test for target dates
     - **Property 13: Target dates**
     - **Validates: Requirements 13.1**
-  - [ ] 10.3 Implement `ingest/backfill.py` and `wikitrends backfill`
+  - [x] 10.3 Implement `ingest/backfill.py` and `wikitrends backfill`
     - Chunked processing, skip stored keys, `--refresh`, checkpoint every `checkpoint_minutes` via carry-forward publish, stop before `max_runtime_minutes`, summary (Req. 12.4); budget exhaustion exits 0
     - _Requirements: 1.5, 12.1, 12.2, 12.4_
-  - [ ] 10.4 Write property test for interrupted backfill confluence
+  - [x] 10.4 Write property test for interrupted backfill confluence
     - **Property 12: Interrupted backfill confluence**
     - **Validates: Requirements 11.1, 11.3, 12.3**
-  - [ ] 10.5 Implement `ingest/decision.py`
+  - [x] 10.5 Implement `ingest/decision.py`
     - Load and validate `config/source_decision.yaml`; default API-primary when absent; pure `decide(measured) -> decision` implementing Req. 10.1 with boundary tests
     - _Requirements: 10.1, 10.2, 10.3, 10.4_
-  - [ ] 10.6 Implement `ingest/daily.py` and `wikitrends ingest daily`
+  - [x] 10.6 Implement `ingest/daily.py` and `wikitrends ingest daily`
     - Target dates, source routing, `--final-attempt` fallback, later replacement of fallback days, 3-day API window, rotating 20-title cross-source check, metadata (≤ 500) and gap retries (≤ 50), extract retention cleanup, run summary JSON; exit without checkpoint when nothing is new
     - _Requirements: 10.5, 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 15.3, 15.4_
-  - [ ] 10.7 Implement `wikitrends ops compact`
+  - [x] 10.7 Implement `wikitrends ops compact`
     - Monthly merge of ops tables and bronze batches with index update; delete merged files only after the merged file is verified
     - _Requirements: 15.2, 17.5_
-  - [ ] 10.8 Write property test for compaction
+  - [x] 10.8 Write property test for compaction
     - **Property 15: Compaction preserves rows**
     - **Validates: Requirements 15.2**
-  - [ ] 10.9 Integration tests for runs
+  - [x] 10.9 Integration tests for runs
     - Daily catch-up after a 3-day gap; fallback then replacement; crash between batch write and index save; budget exhaustion; replay of the same fixture twice gives identical index and extract hashes
     - _Requirements: 12.3, 13.1, 13.3, 13.4, 1.5_
 
-- [ ] 11. Checkpoint — full ingestion on fakes
+- [x] 11. Checkpoint — full ingestion on fakes
   - Ensure all tests pass on Windows and Linux, coverage of new modules ≥ 90 % branch; ask the owner if questions arise
 
 - [ ] 12. Workflows
