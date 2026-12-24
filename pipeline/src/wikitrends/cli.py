@@ -132,6 +132,17 @@ def snapshot_publish(
     prefix: Annotated[
         list[str] | None, typer.Option("--prefix", help="Only include keys under this prefix.")
     ] = None,
+    carry_forward: Annotated[
+        bool, typer.Option("--carry-forward", help="Keep unrestored parent files.")
+    ] = False,
+    delete_paths: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--delete",
+            metavar="PATH",
+            help="Omit an unrestored parent key with --carry-forward. Repeatable.",
+        ),
+    ] = None,
     force: Annotated[bool, typer.Option(help="Publish even if nothing changed.")] = False,
 ) -> None:
     """Publish the working lake as a new valid snapshot (atomic)."""
@@ -144,6 +155,8 @@ def snapshot_publish(
             git_sha=git_sha(),
             prefixes=prefix or [""],
             force=force,
+            carry_forward=carry_forward,
+            delete_paths=delete_paths or (),
         )
         rec.incr("snapshot_files_total", result.files_total)
         rec.incr("snapshot_bytes_total", result.bytes_total)

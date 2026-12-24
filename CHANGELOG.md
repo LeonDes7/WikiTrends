@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added — Spec 02
+
+- Use `snapshot publish --carry-forward` after partial restores. Repeat `--delete PATH` to
+  omit specific unrestored keys. Local files always take precedence.
+
 ### Added — Spec 01 (project foundation)
 
 - Monorepo layout: `pipeline/` (Python 3.12, uv), `warehouse/` (dbt-duckdb), `web/` (Astro,
