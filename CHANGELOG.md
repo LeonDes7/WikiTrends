@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added in Spec 03
+
+- API-only defaults, capped topic selection, primary-title retries and a 1,096-day backfill.
+- Local dbt transform, read-only validation and versioned JSON export with stable slugs,
+  calendar aggregates, tracked-topic rankings and a freshness indicator contract.
+- [Synthetic benchmark](docs/benchmarks/spec-03-warehouse.md) and offline regression tests.
+
 ### Added — Spec 02
 
 - Offline-tested Wikimedia connectors, resumable backfills, daily validation, gap reporting,

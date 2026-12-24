@@ -1,11 +1,13 @@
 # Benchmarks and Engineering Metrics
 
+[Spec 03 synthetic warehouse and export](spec-03-warehouse.md)
+
 Every number on this page was measured, with the date, machine and command recorded. Estimates
 belong in the Phase 0 report, not here.
 
 ## How metrics are collected
 
-- **Pipeline runs:** every pipeline command writes one row to `ops/runs/run=<run_id>.parquet`
+- **Pipeline runs:** each recorded command writes one row to `ops/runs/run=<run_id>.parquet`
   (duration, peak memory, exit status, git sha and counters such as bytes uploaded/downloaded,
   files and requests). The records travel inside snapshots, so history accumulates. dbt models
   `stg_ops__runs` and `fct_ops__run_counters` make them queryable.

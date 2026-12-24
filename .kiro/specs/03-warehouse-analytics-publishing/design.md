@@ -37,7 +37,7 @@ flowchart LR
 | `quality/gate.py` | Cross-run checks; dbt tests cover model-level checks |
 | `export/contracts.py`, `export/writer.py` | Pydantic models, schema generation, atomic directory swap |
 
-Commands: `wikitrends transform`, `validate [--allow-shrink]`, `export [--out DIR]` replace the
+Commands: `wikitrends transform [--allow-shrink]`, `validate [--allow-shrink]`, `export [--out DIR]` replace the
 placeholders. `rebuild` remains a placeholder. Default export directory: `.export/` (git-ignored).
 
 If `config/source_decision.yaml` selects dumps, `transform` fails with a configuration error:
@@ -50,7 +50,7 @@ rule in Requirement 1.6 decides the status.
 
 **Categories.** `config/categories.yaml` holds 14 entries, each with a display name, a cap and a
 list of Wikidata classes (may be empty, filled by manual topics). Caps sum to at most 1,000. The
-current draft uses a different category set and caps summing to 1,950. Class QIDs not verified
+initial allocation is 70 per category (980 automatic slots). Class QIDs not verified
 against Wikidata are marked `verified: false`; live seeding requires owner review.
 
 ## Data Models
@@ -122,8 +122,18 @@ every file validates and round-trips through its contract.
 | Duplicate title claim, failed dbt test, gate failure | Exit 4, previous export and snapshot unchanged |
 | Export validation failure | Temp directory removed, previous export kept, exit 4 |
 
-Transform writes to a temporary directory and moves tables into the lake only after the gate
-passes.
+Transform builds under `.lake/.staging/<run_id>/`. Run dbt with the analytics variable enabled
+and select the analytics tag to keep the original ops-only build independent. The gate checks
+staged Parquet files before a single writer promotes silver, gold and slug state. Export replaces
+only the data/v1 subtree. Same-volume renames roll back on ordinary exceptions. There is no
+filesystem transaction across the three lake paths. Readers should use published snapshots,
+and a process crash during promotion may require restoration of the last valid snapshot.
+
+For ingestion, the 95% rule counts primary titles only, including those without prior history.
+For analytics, the denominator includes QIDs active since their first primary observation.
+Statistics include current and prior 7- and 30-day totals, the comparison total ending 364
+days earlier and the three ordered list positions. Absolute seven-day changes require both
+windows to be complete and have no baseline floor.
 
 ## Testing Strategy
 

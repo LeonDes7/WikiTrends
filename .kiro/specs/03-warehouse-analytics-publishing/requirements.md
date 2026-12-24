@@ -35,7 +35,7 @@ small without losing existing capabilities.
 3. THE Pipeline SHALL select at most `ingest.max_topics` (1000) Tracked_Topics, keeping manual additions first and then filling per-category caps deterministically.
 4. THE Pipeline SHALL classify Tracked_Topics into these 14 categories: Video Games, Anime and Manga, Movies, Television, Technology, Artificial Intelligence, Programming Languages, Companies, Music, Sports, Science, Education, Public Figures, Historical Events.
 5. WHILE `ingest.discovery` is false, THE Pipeline SHALL select topics only from category mappings and `config/topics/*.yaml`.
-6. WHILE `ingest.use_dumps` is false, THE Pipeline SHALL record a date as `ingested` only IF at least 95 % of tracked titles return an Observed_Value for that date, and SHALL otherwise record `not_available` and retry it on a later run.
+6. WHILE `ingest.use_dumps` is false, THE Pipeline SHALL record a date as `ingested` only IF at least 95 % of tracked primary titles return an Observed_Value for that date, and SHALL otherwise record `not_available` and retry it on a later run.
 
 ### Requirement 2: Silver data
 

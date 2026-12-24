@@ -1,16 +1,16 @@
 # Data Dictionary
 
-Only datasets that exist are documented. Silver and gold tables are added by Specs 02-03; from
-Spec 03 on, this file is generated from dbt `schema.yml` descriptions so it cannot drift from the
-models.
+The analytics models and grain tests live in `warehouse/models/analytics/`.
+All analytics dates are UTC. Each table below is a single Parquet file sorted by its grain.
 
 ## Lake layout
 
 | Prefix | Layer | Written by |
 |---|---|---|
 | `bronze/` | Raw responses and dump extracts | Spec 02 |
-| `silver/` | Typed, deduplicated facts and dimensions | Spec 03 |
-| `gold/` | Analytics | Specs 03–04 |
+| `silver/` | Observed pageviews by title and date | Spec 03 |
+| `gold/` | Analytics | Spec 03 |
+| `state/` | Stable topic slugs | Spec 03 |
 | `ops/runs/` | Run metrics, one Parquet file per run | Spec 01 (`wikitrends.ops.metrics`) |
 
 ## `ops/runs/run=<run_id>.parquet` → dbt `stg_ops__runs`
@@ -36,6 +36,7 @@ Counters currently emitted:
 
 | Counter | Command | Meaning |
 |---|---|---|
+| `tracked_topics`, `silver_rows` | `transform` | Seeded QIDs and distinct observed title-days |
 | `snapshot_files_total`, `snapshot_bytes_total` | `snapshot.publish` | Files and bytes described by the snapshot |
 | `snapshot_blobs_uploaded`, `bytes_uploaded` | `snapshot.publish` | New content actually uploaded |
 | `snapshot_blobs_reused` | `snapshot.publish` | Blobs deduplicated against the parent |
@@ -77,3 +78,28 @@ The adjacent `_source.json` records url, bytes, sha256, last_modified, content_l
 parser_version, run_id, rows_project_total, rows_malformed, rows_bad_utf8,
 rows_hourly_mismatch and views_user_total. The digest describes the downloaded file.
 The run counter `dump_bytes_downloaded` measures transfer volume in bytes.
+
+## Warehouse and publication
+
+| File (without .parquet) | Grain | Fields and interpretation |
+|---|---|---|
+| silver/pageviews_daily | title, date | views (observed integer), requested_at (UTC), run_id. Newest request wins, then descending run ID. |
+| state/slugs | qid | slug. Includes retired QIDs so their URLs remain reserved. |
+| gold/dim_topic | qid | slug, title, label, category key, former_titles (list), first_date (first primary observation or null), wiki_url |
+| gold/fct_topic_daily | qid, date | views (nullable sum across titles), ending at the latest complete date |
+| gold/agg_topic_period | qid, grain, start | week or month, observed views sum (null if none), complete (boolean) |
+| gold/agg_topic_stats | qid | latest_views, curr_7d, prev_7d, curr_30d, prev_30d, yoy_30d, pct_1d, pct_7d, pct_30d, pct_yoy, delta_7d, peak_views, peak_date, avg_daily, rank_all, rank_category, trending, gainers, losers |
+
+Changes are fractional ratios. Ranks and list positions are one-based and nullable.
+See [Methodology](METHODOLOGY.md) for eligibility. With a restored local lake, run
+`wikitrends transform`, `wikitrends validate`, then `wikitrends export`. The default export
+is `.export/data/v1/`. Use `--allow-shrink` on transform or validate only after reviewing
+a drop exceeding 10% against the latest successful transform. This flag leaves all other
+checks in place. Restore `state/` and `ops/runs/` alongside bronze before a rebuild.
+
+The [version 1 contracts](schemas/) describe `index.json` (including 30 daily sparkline
+values, left-padded with null), `home.json` (ordered slugs), `topics/{slug}.json` (daily
+arrays begin at start, with one element per day, plus week and month records), and
+`meta/freshness.json` (latest complete date, UTC generation time, run ID, Git SHA, topic
+and missing-topic counts). A topic with no observations by the cutoff has a null daily
+start, empty history and null ranks.

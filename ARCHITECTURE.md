@@ -2,7 +2,7 @@
 
 Approved by the owner 2026-12-24; scope revised the same day (13 specs → 6, see
 [ROADMAP.md](ROADMAP.md)). Implemented: Spec 01 (foundation) and Spec 02 (ingestion, not yet
-validated against live services). Specs 03-06 are not built.
+validated against live services). Spec 03 is implemented offline. Specs 04-06 remain.
 
 Background and earlier alternatives: [docs/phase-0/PHASE_0_REPORT.md](docs/phase-0/PHASE_0_REPORT.md)
 (written for the larger original scope). Source facts: [DATA_SOURCES.md](DATA_SOURCES.md).
@@ -51,11 +51,10 @@ Table and search libraries are chosen in Spec 04; prefer plain code at 1,000 row
 
 The dump code and reconciliation tooling from Spec 02 are kept. Dumps may become a source only
 after the study passes its pre-registered criteria (`config/source_decision.yaml`); building
-silver from dump extracts is V2 work. The flag and default described here take effect with Spec 03
-task 1; until then `ingest daily` still downloads dumps.
+silver from dump extracts is V2 work. The default daily run skips dump probes, downloads and aggregate comparisons.
 
 Wikimedia API hosts share one rate limiter. A date is complete only when at least 95 % of tracked
-titles have a value; otherwise it is retried later.
+primary titles have a value; otherwise it is retried later.
 
 ## 4. Layers
 
