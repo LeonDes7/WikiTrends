@@ -193,12 +193,12 @@ Rules for every task:
     - `tests/live/test_endpoints.py` (`-m live`): one request per endpoint with the real User-Agent; skipped unless `WIKITRENDS_LIVE=1`
     - _Requirements: Testing strategy_
 
-- [ ] 14. Documentation
-  - [ ] 14.1 Update docs
+- [x] 14. Documentation
+  - [x] 14.1 Update docs
     - `DATA_DICTIONARY.md` (bronze record, extract, `_source.json`, ops tables, index); `METHODOLOGY.md` sources section (API-primary default and the decision rule); `docs/storage-lifecycle.md` (carry-forward, compaction, 30-day extracts); `docs/runbooks/ingestion.md` (backfill, daily, recovering gaps, running the study); `CHANGELOG.md`
     - _Requirements: 2.3, 9.6, 10.2, 15.2_
 
-- [ ] 15. Final checkpoint
+- [x] 15. Final checkpoint
   - Ensure all tests pass on Windows and Linux in CI; ask the owner if questions arise
 
 ## Notes
