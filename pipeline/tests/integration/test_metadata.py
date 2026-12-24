@@ -35,7 +35,7 @@ def test_metadata(lake: LocalLake, tmp_path: Path) -> None:
         (tmp_path / "topics" / "add.yaml").write_text(
             "add: [{qid: Q2, title: Test}]", encoding="utf-8"
         )
-        assert len(seed(meta, p, tmp_path, 0.01)) == 2
+        assert len(seed(meta, p, tmp_path, IngestSettings(use_dumps=True))) == 2
         assert tracked(lake, p) == {"Meta_Platforms", "Test"}
         assert tracked(lake, p, all_redirects=True) == {
             "Test",

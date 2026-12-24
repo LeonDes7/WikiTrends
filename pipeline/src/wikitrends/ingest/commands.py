@@ -18,7 +18,6 @@ from wikitrends.ops.metrics import RunRecorder
 from wikitrends.runctx import git_sha, utcnow
 from wikitrends.snapshots import build_store
 from wikitrends.snapshots.store import SnapshotStore
-from wikitrends.sources.contracts import FIRST_DAY
 
 
 def restore(
@@ -35,7 +34,7 @@ def restore(
     today = utcnow().date()
     keep = settings.ingest.bronze_dump_retention_days
     deleted = set()
-    prefixes = {"ops/", "bronze/_index/", "bronze/seeds/"}
+    prefixes = {"state/", "ops/", "bronze/_index/", "bronze/seeds/"}
     if seed_run:
         prefixes.add("bronze/top_api/")
     for entry in store.read_manifest(latest).files:
@@ -70,12 +69,14 @@ def execute(
         if s.days:
             s.deleted.update(compact(s.lake, utcnow().date(), s.cfg.bronze_dump_retention_days))
     elif command == "seed":
-        candidates = seed(
-            s.meta, project, s.settings.resolve_path(Path("config")), s.cfg.redirect_share_min
-        )
+        candidates = seed(s.meta, project, s.settings.resolve_path(Path("config")), s.cfg)
         s.summary["candidates"] = len(candidates)
     else:
-        titles = topic_file(topics) if topics else tracked(s.lake, project)
+        titles = (
+            topic_file(topics)
+            if topics
+            else tracked(s.lake, project, include_material=s.cfg.use_dumps)
+        )
         if source != "top" and not titles:
             raise ConfigError("provide topics or seed the project first")
         backfill(s, source, project, titles, start=start, end=end, refresh=refresh)
@@ -94,13 +95,15 @@ def run(
     project: str | None = None,
     source: str = "top",
     topics: Path | None = None,
-    start: date = FIRST_DAY,
+    start: date | None = None,
     end: date | None = None,
     refresh: bool = False,
     final: bool = False,
     budget: int | None = None,
     client: WikimediaClient | None = None,
 ) -> None:
+    end = end or utcnow().date() - timedelta(days=1)
+    start = start or end - timedelta(days=settings.ingest.history_days - 1)
     project = project or settings.ingest.projects[0]
     if project not in settings.ingest.projects:
         raise ConfigError("unknown project")
@@ -138,7 +141,7 @@ def run(
                         source=source,
                         topics=topics,
                         start=start,
-                        end=end or utcnow().date() - timedelta(days=1),
+                        end=end,
                         refresh=refresh,
                         final=final,
                     )

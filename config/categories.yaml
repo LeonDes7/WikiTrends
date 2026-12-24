@@ -1,16 +1,72 @@
 # Proposed mappings. Owner review required before live seeding.
 categories:
-  films: {class: Q11424, cap: 150}
-  television: {class: Q5398426, cap: 150}
-  games: {class: Q7889, cap: 150}
-  anime_series: {class: Q63952888, cap: 100}
-  albums: {class: Q482994, cap: 100}
-  songs: {class: Q7366, cap: 100}
-  books: {class: Q571, cap: 100}
-  people: {class: Q5, cap: 250}
-  companies: {class: Q783794, cap: 150}
-  software: {class: Q7397, cap: 150}
-  programming_languages: {class: Q9143, cap: 100}
-  cities: {class: Q515, cap: 150}
-  countries: {class: Q6256, cap: 150}
-  sports: {class: Q349, cap: 150}
+  video_games:
+    display_name: Video Games
+    cap: 70
+    classes: [Q7889]
+    verified: false
+  anime_and_manga:
+    display_name: Anime and Manga
+    cap: 70
+    classes: [Q63952888]
+    verified: false
+  movies:
+    display_name: Movies
+    cap: 70
+    classes: [Q11424]
+    verified: false
+  television:
+    display_name: Television
+    cap: 70
+    classes: [Q5398426]
+    verified: false
+  technology:
+    display_name: Technology
+    cap: 70
+    classes: [Q7397]
+    verified: false
+  artificial_intelligence:
+    display_name: Artificial Intelligence
+    cap: 70
+    classes: []
+    verified: false
+  programming_languages:
+    display_name: Programming Languages
+    cap: 70
+    classes: [Q9143]
+    verified: false
+  companies:
+    display_name: Companies
+    cap: 70
+    classes: [Q783794]
+    verified: false
+  music:
+    display_name: Music
+    cap: 70
+    classes: [Q482994, Q7366]
+    verified: false
+  sports:
+    display_name: Sports
+    cap: 70
+    classes: [Q349]
+    verified: false
+  science:
+    display_name: Science
+    cap: 70
+    classes: []
+    verified: false
+  education:
+    display_name: Education
+    cap: 70
+    classes: []
+    verified: false
+  public_figures:
+    display_name: Public Figures
+    cap: 70
+    classes: [Q5]
+    verified: false
+  historical_events:
+    display_name: Historical Events
+    cap: 70
+    classes: []
+    verified: false

@@ -84,6 +84,7 @@ measured: {exact_match_share: 1, p99_rel_diff: 0, bias_overall: 0,
 
 
 def test_replacement(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WIKITRENDS_INGEST__USE_DUMPS", "true")
     cfg = Settings()
     fake = FakeWikimedia()
     monkeypatch.setattr(decision, "primary", lambda path: "dump_daily")

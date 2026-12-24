@@ -9,7 +9,7 @@ from tests.fakes.fake_wikimedia import FakeWikimedia
 from tests.property.test_orchestration import record
 from tests.unit.test_download import URL, downloader
 from wikitrends.bronze.index import BronzeIndex, IndexRow, index_key
-from wikitrends.config import Settings
+from wikitrends.config import IngestSettings, Settings
 from wikitrends.errors import ConfigError, UpstreamError
 from wikitrends.http.cache import ResponseCache
 from wikitrends.ingest import commands, daily, plan, seeding
@@ -29,7 +29,7 @@ DAY = utcnow().date() - timedelta(days=1)
 def test_bad_metadata(tmp_path: Path) -> None:
     fake = FakeWikimedia()
     with downloader(fake.handle) as client:
-        s = Session(Settings(), client, print)
+        s = Session(Settings(ingest=IngestSettings(use_dumps=True)), client, print)
         fake.error(400)
         with pytest.raises(UpstreamError):
             wdqs(s.meta, "bad")
@@ -52,7 +52,7 @@ def test_bad_metadata(tmp_path: Path) -> None:
             client.download(URL, tmp_path / "bad", logical_key="test")
         (tmp_path / "categories.yaml").write_text("categories: {x: {class: bad}}", encoding="utf-8")
         with pytest.raises(ConfigError):
-            seeding.seed(s.meta, P, tmp_path, 0.01)
+            seeding.seed(s.meta, P, tmp_path, IngestSettings(use_dumps=True, discovery=True))
 
 
 def test_compact_and_repoint(lake: LocalLake) -> None:
@@ -82,7 +82,7 @@ def test_compact_and_repoint(lake: LocalLake) -> None:
 def test_realistic_seed(tmp_path: Path) -> None:
     fake = FakeWikimedia()
     with downloader(fake.handle) as client:
-        s = Session(Settings(), client, print)
+        s = Session(Settings(ingest=IngestSettings(use_dumps=True)), client, print)
         fetch_day(client, s.writer, s.gaps, P, DAY)
         fetch_day(client, s.writer, s.gaps, P, date(2020, 1, 1))
         s.writer.flush()
@@ -93,7 +93,7 @@ def test_realistic_seed(tmp_path: Path) -> None:
             [(1, 2, 3, 4, "Meta", 6, 7, 8)],
         )
         (tmp_path / "categories.yaml").write_text("categories: {}", encoding="utf-8")
-        results = seeding.seed(s.meta, P, tmp_path, 0.01)
+        results = seeding.seed(s.meta, P, tmp_path, IngestSettings(use_dumps=True, discovery=True))
         assert results and results[0].reason == "recent top"
         assert not seeding.tracked(s.lake, "ja.wikipedia")
         assert seeding.tracked(s.lake, P, all_redirects=True)
@@ -109,7 +109,7 @@ def test_realistic_seed(tmp_path: Path) -> None:
 
 def test_failover(monkeypatch: pytest.MonkeyPatch) -> None:
     with downloader(FakeWikimedia().handle) as client:
-        s = Session(Settings(), client, print)
+        s = Session(Settings(ingest=IngestSettings(use_dumps=True)), client, print)
         monkeypatch.setattr(daily, "extract", lambda *args: None)
         assert daily.process(s, P, DAY, primary="dump_daily", final=False)[1] == "not_available"
         monkeypatch.setattr(daily, "extract", lambda *args: [])

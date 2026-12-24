@@ -23,7 +23,7 @@ def anomalies(path: Path) -> set[tuple[str, date]]:
         return set()
     return {
         (a["project"], date.fromisoformat(str(a["date"])))
-        for a in yaml.safe_load(path.read_text(encoding="utf-8"))["anomalies"]
+        for a in yaml.safe_load(path.read_text(encoding="utf-8"))["anomalies"] or []
     }
 
 

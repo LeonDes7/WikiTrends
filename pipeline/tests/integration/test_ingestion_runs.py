@@ -21,7 +21,7 @@ P = "en.wikipedia"
 
 
 def test_runs() -> None:
-    settings = Settings()
+    settings = Settings(ingest=IngestSettings(use_dumps=True))
     fake = FakeWikimedia()
     fake.dump = bz2.compress(b"en.wikipedia X desktop 1000 A1000")
     lake = LocalLake(settings.lake_root)

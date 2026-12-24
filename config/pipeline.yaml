@@ -31,6 +31,10 @@ retention: # see docs/storage-lifecycle.md
   stale_draft_days: 7
 
 ingest:
+  history_days: 1096
+  use_dumps: false
+  max_topics: 1000
+  discovery: false
   checkpoint_minutes: 30
   max_runtime_minutes: 300
   max_catchup_days: 14

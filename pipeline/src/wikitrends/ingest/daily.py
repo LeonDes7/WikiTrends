@@ -76,6 +76,7 @@ def extract(s: Session, p: str, day: date, titles: set[str]) -> list[c.ExtractRo
         return rows
 
 
+COMPLETENESS = 0.95
 SAMPLE_SIZE = 20
 
 
@@ -89,6 +90,8 @@ def compare(
     if ordered:
         offset = day.toordinal() * 20 % len(ordered)
         ordered = ordered[offset:] + ordered[:offset]
+    primary = seeding.primary_titles(s.lake, p) if not s.cfg.use_dumps else set()
+    observed = 0
     available = True
     for i, t in enumerate(ordered if api else ordered[:20]):
         s.tick()
@@ -107,8 +110,11 @@ def compare(
                 available = False
             continue
         values = {r.day: r.views for r in c.History.model_validate(record.body).items}
+        observed += int(t in primary and day in values)
         if i < SAMPLE_SIZE and rows is not None and day in values and totals.get(t) != values[day]:
             flag(s, p, day, "comparison", detail=t)
+    if not s.cfg.use_dumps:
+        return bool(primary) and observed / len(primary) >= COMPLETENESS
     return available
 
 
@@ -123,7 +129,10 @@ def refresh_top(s: Session, p: str, rows: list[c.ExtractRow]) -> None:
 
 
 def process(s: Session, p: str, day: date, *, primary: str, final: bool) -> tuple[str, str]:
-    titles = seeding.tracked(s.lake, p)
+    titles = seeding.tracked(s.lake, p, include_material=s.cfg.use_dumps)
+    if not s.cfg.use_dumps:
+        ok = compare(s, p, day, titles, None, api=True)
+        return "api", "ingested" if ok else "not_available"
     rows = extract(s, p, day, seeding.tracked(s.lake, p, all_redirects=True))
     if rows is None and primary == "dump_daily" and not final:
         return "dump", "not_available"
@@ -143,7 +152,7 @@ def daily(s: Session, p: str, *, final: bool = False) -> None:
     primary = decision.primary(s.settings.resolve_path(Path("config/source_decision.yaml")))
     previous = plan.history(s.lake, p)
     yesterday = utcnow().date() - timedelta(days=1)
-    latest = dumps.probe_latest(s.client, yesterday)
+    latest = dumps.probe_latest(s.client, yesterday) if s.cfg.use_dumps else yesterday
     if final:
         latest = yesterday
     for day in plan.target_dates(previous, latest, s.cfg.max_catchup_days) if latest else []:

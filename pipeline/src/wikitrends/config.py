@@ -117,6 +117,10 @@ class RateGroups(_Section):
 
 
 class IngestSettings(_Section):
+    history_days: int = Field(default=1096, ge=1)
+    use_dumps: bool = False
+    max_topics: int = Field(default=1000, ge=1)
+    discovery: bool = False
     checkpoint_minutes: int = Field(default=30, ge=1)
     max_runtime_minutes: int = Field(default=300, ge=1, lt=360)
     max_catchup_days: int = Field(default=14, ge=1, le=14)

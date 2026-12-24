@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 
+from wikitrends.config import IngestSettings
 from wikitrends.errors import ConfigError
 from wikitrends.lake.local import LocalLake
 from wikitrends.lake.table import read_table, write_table
@@ -22,7 +23,7 @@ SCHEMA = """schema_version integer,project varchar,qid varchar,title varchar,cat
 reason varchar,redirects varchar[],former_titles varchar[],material_redirects varchar[]"""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class Candidate:
     project: str
     qid: str
@@ -84,21 +85,43 @@ def discovery(meta: Metadata, project: str, namespaces: set[str]) -> list[Candid
     ]
 
 
-def seed(meta: Metadata, project: str, config: Path, threshold: float) -> list[Candidate]:
+def select_topics(
+    manual: Sequence[Candidate],
+    candidates: Sequence[Candidate],
+    removed: set[str],
+    caps: dict[str, int],
+    limit: int,
+) -> list[Candidate]:
+    chosen: dict[str, Candidate] = {}
+    counts: Counter[str] = Counter()
+    for priority, group in [(True, manual), (False, candidates)]:
+        for item in sorted(group):
+            if item.qid in removed or item.qid in chosen:
+                continue
+            if not priority and counts[item.category] >= caps.get(item.category, limit):
+                continue
+            chosen[item.qid] = item
+            counts[item.category] += 1
+            if len(chosen) == limit:
+                return list(chosen.values())
+    return list(chosen.values())
+
+
+def seed(meta: Metadata, project: str, config: Path, cfg: IngestSettings) -> list[Candidate]:
     categories = yaml.safe_load((config / "categories.yaml").read_text(encoding="utf-8"))[
         "categories"
     ]
     mapping: dict[str, str] = {}
     for category, rule in categories.items():
-        qid = rule["class"]
-        if not re.fullmatch(r"Q[0-9]+", qid):
-            raise ConfigError("invalid category class")
-        query = f"""SELECT DISTINCT ?item ?count WHERE {{
-            ?item wdt:P31 wd:{qid}; wikibase:sitelinks ?count .
-            ?article schema:about ?item; schema:isPartOf <https://{project}.org/> .
-        }} ORDER BY DESC(?count) ?item LIMIT {int(rule["cap"])}"""
-        for row in wdqs(meta, query):
-            mapping.setdefault(row["item"]["value"].split("/")[-1], category)
+        for qid in rule.get("classes", [rule.get("class")]):
+            if not re.fullmatch(r"Q[0-9]+", qid):
+                raise ConfigError("invalid category class")
+            query = f"""SELECT DISTINCT ?item ?count WHERE {{
+                ?item wdt:P31 wd:{qid}; wikibase:sitelinks ?count .
+                ?article schema:about ?item; schema:isPartOf <https://{project}.org/> .
+            }} ORDER BY DESC(?count) ?item LIMIT {int(rule["cap"])}"""
+            for row in wdqs(meta, query):
+                mapping.setdefault(row["item"]["value"].split("/")[-1], category)
     site = project.replace(".wikipedia", "wiki")
     seeds = [
         Candidate(
@@ -122,10 +145,12 @@ def seed(meta: Metadata, project: str, config: Path, threshold: float) -> list[C
                     Candidate(
                         project,
                         row["qid"],
-                        row["title"],
+                        row["title"].strip().replace(" ", "_"),
                         row.get("category", "manual"),
                         "manual",
-                        former_titles=tuple(row.get("former_titles", [])),
+                        former_titles=tuple(
+                            x.strip().replace(" ", "_") for x in row.get("former_titles", [])
+                        ),
                     )
                 )
     lake = meta.writer.lake
@@ -135,12 +160,16 @@ def seed(meta: Metadata, project: str, config: Path, threshold: float) -> list[C
         for k in lake.iter_keys(f"bronze/dump_daily/project={project}/")
         if k.endswith("extract.parquet")
     ]
-    for key in keys[-7:]:
+    for key in keys[-7:] if cfg.use_dumps else []:
         for r in read_table(lake.path(key)):
             views[str(r[4])] += int(str(r[7]))
     result = []
-    for c in merge(seeds, discovery(meta, project, meta.namespaces(project)), additions, removed):
-        redirects = tuple(meta.redirects_to(project, c.title))
+    extra = discovery(meta, project, meta.namespaces(project)) if cfg.discovery else []
+    caps = {k: int(v["cap"]) for k, v in categories.items()}
+    for c in select_topics(
+        additions, merge(sorted(seeds), sorted(extra), [], removed), removed, caps, cfg.max_topics
+    ):
+        redirects = tuple(meta.redirects_to(project, c.title)) if cfg.use_dumps else ()
         result.append(
             Candidate(
                 project,
@@ -150,7 +179,7 @@ def seed(meta: Metadata, project: str, config: Path, threshold: float) -> list[C
                 c.reason,
                 redirects,
                 c.former_titles,
-                material(c.title, redirects, views, threshold),
+                material(c.title, redirects, views, cfg.redirect_share_min),
             )
         )
     path = lake.path(f"bronze/seeds/run={meta.writer.run_id}/candidates.parquet")
@@ -158,14 +187,27 @@ def seed(meta: Metadata, project: str, config: Path, threshold: float) -> list[C
     return result
 
 
-def tracked(lake: LocalLake, project: str, *, all_redirects: bool = False) -> set[str]:
+def primary_titles(lake: LocalLake, project: str) -> set[str]:
+    return tracked(lake, project, primary_only=True)
+
+
+def tracked(
+    lake: LocalLake,
+    project: str,
+    *,
+    all_redirects: bool = False,
+    primary_only: bool = False,
+    include_material: bool = True,
+) -> set[str]:
     for key in reversed(list(lake.iter_keys("bronze/seeds/"))):
         rows = [r for r in read_table(lake.path(key)) if r[1] == project]
         if rows:
             result = set()
             for r in rows:
                 result.add(str(r[3]))
-                for values in [r[6 if all_redirects else 8], r[7]]:
+                if primary_only:
+                    continue
+                for values in [r[6 if all_redirects else 8] if include_material else [], r[7]]:
                     if isinstance(values, list):
                         result.update(str(x) for x in values)
             return result
