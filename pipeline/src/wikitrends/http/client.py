@@ -106,6 +106,7 @@ class WikimediaClient:
             for key in self._locks
         }
         self.requests_sent = 0
+        self._next_wdqs = 0.0
         self._client = httpx.Client(
             headers={"User-Agent": self.user_agent, "Accept": "application/json"},
             timeout=settings.http.timeout_s,
@@ -176,6 +177,13 @@ class WikimediaClient:
                 source=source,
             )
 
+    def _request(self, host: str, method: str, url: str) -> httpx.Response:
+        if host == "query.wikidata.org":
+            self._sleep(max(0.0, self._next_wdqs - self._clock()))
+            self._next_wdqs = self._clock() + 5
+            return self._client.request(method, url, timeout=60.0)
+        return self._client.request(method, url)
+
     def _get(
         self,
         url: str,
@@ -200,7 +208,7 @@ class WikimediaClient:
             t0 = self._clock()
             try:
                 with self._attempt(url, logical_key, source, attempt) as row:
-                    resp = self._client.request(method, url)
+                    resp = self._request(host, method, url)
                     row.status = resp.status_code
                     row.bytes = len(resp.content)
                     row.outcome = classify(resp.status_code, "retry-after" in resp.headers).value

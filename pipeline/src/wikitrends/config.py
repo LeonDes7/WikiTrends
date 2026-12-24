@@ -117,6 +117,7 @@ class RateGroups(_Section):
 
 
 class IngestSettings(_Section):
+    redirect_share_min: float = Field(default=0.01, ge=0, le=1)
     volume_tolerance: float = Field(default=0.3, ge=0, le=1)
     single_title_share_flag: float = Field(default=0.05, ge=0, le=1)
     totals_confirmed: bool = False

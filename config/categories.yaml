@@ -1,0 +1,16 @@
+# Proposed mappings. Owner review required before live seeding.
+categories:
+  films: {class: Q11424, cap: 150}
+  television: {class: Q5398426, cap: 150}
+  games: {class: Q7889, cap: 150}
+  anime_series: {class: Q63952888, cap: 100}
+  albums: {class: Q482994, cap: 100}
+  songs: {class: Q7366, cap: 100}
+  books: {class: Q571, cap: 100}
+  people: {class: Q5, cap: 250}
+  companies: {class: Q783794, cap: 150}
+  software: {class: Q7397, cap: 150}
+  programming_languages: {class: Q9143, cap: 100}
+  cities: {class: Q515, cap: 150}
+  countries: {class: Q6256, cap: 150}
+  sports: {class: Q349, cap: 150}

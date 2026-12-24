@@ -120,14 +120,14 @@ Rules for every task:
     - `benchmarks/bench_dump_extract.py --date YYYY-MM-DD` printing download s, decompress s, rows, extract bytes and peak RSS as JSON (manual; downloads one real file)
     - _Requirements: 6.7, Testing strategy_
 
-- [ ] 8. Ingest validator
-  - [ ] 8.1 Implement `ingest/validate.py`
+- [x] 8. Ingest validator
+  - [x] 8.1 Implement `ingest/validate.py`
     - Rules of Req. 14.1–14.3, 14.5–14.7 with thresholds from config and `config/known_anomalies.yaml`; results to `ops/dq_results`; failed date keeps previous data and writes `bronze/rejected/`
     - _Requirements: 14.1, 14.2, 14.3, 14.5, 14.6, 14.7_
-  - [ ] 8.2 Write property test that validation never removes data
+  - [x] 8.2 Write property test that validation never removes data
     - **Property 14: Validation never removes data**
     - **Validates: Requirements 14.6**
-  - [ ] 8.3 Seeded-bad data-quality tests
+  - [x] 8.3 Seeded-bad data-quality tests
     - One failing and one passing fixture per rule in `tests/integration/test_ingest_dq.py`, including a legitimate single-title spike that must pass with a flag
     - _Requirements: 14.1, 14.2, 14.3, 14.6, 14.7_
 

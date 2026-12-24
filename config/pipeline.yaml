@@ -31,6 +31,7 @@ retention: # see docs/storage-lifecycle.md
   stale_draft_days: 7
 
 ingest:
+  redirect_share_min: 0.01
   volume_tolerance: 0.30
   single_title_share_flag: 0.05
   totals_confirmed: false
