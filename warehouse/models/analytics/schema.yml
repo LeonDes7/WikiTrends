@@ -51,3 +51,25 @@ models:
         data_tests: [not_null]
       - name: date
         data_tests: [not_null]
+  - name: agg_topic_stats
+    description: One row per qid.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [qid]
+    columns:
+      - name: qid
+        data_tests: [not_null]
+  - name: agg_topic_period
+    description: One row per qid, grain, start.
+    data_tests:
+      - grain:
+          arguments:
+            keys: [qid, grain, start]
+    columns:
+      - name: qid
+        data_tests: [not_null]
+      - name: grain
+        data_tests: [not_null]
+      - name: start
+        data_tests: [not_null]

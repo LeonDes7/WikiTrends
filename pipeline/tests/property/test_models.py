@@ -66,3 +66,87 @@ def test_slugs(sequence: list[dict[int, str]]) -> None:
         assert len(set(result.values())) == len(result)
         assert all(re.fullmatch("[a-z0-9-]+", v) for v in result.values())
         prior = result
+
+
+@settings(deadline=None)
+@given(
+    st.integers(0, 300),
+    st.dictionaries(st.integers(0, 393), st.one_of(st.none(), st.integers(0, 500))),
+)
+def test_metrics(base: int, changes: dict[int, int | None]) -> None:
+    from calendar import monthrange
+    from collections import defaultdict
+    from datetime import date, timedelta
+
+    series = [changes.get(i, (base + i % 9)) for i in range(394)]
+    end = date(2024, 3, 7)
+    with duckdb.connect() as db:
+        db.execute("create table dim_topic as select 'a' qid,'b' category")
+        db.execute(
+            """create table fct_topic_daily as select 'a' qid,
+            date '2024-03-07'-unnest(range(394))::int as date,unnest(?::int[]) as views""",
+            [series],
+        )
+        row = db.execute(sql("agg_topic_stats")).fetchone()
+
+        def total(i: int, n: int) -> int | None:
+            a = series[i : i + n]
+            return None if None in a else sum(a)
+
+        def pct(n: int, i: int) -> float | None:
+            x, y = total(0, n), total(i, n)
+            return x / y - 1 if x is not None and y is not None and y >= 100 * n else None
+
+        observed = [x for x in series if x is not None]
+        peak = max(observed)
+        a, b = total(0, 7), total(7, 7)
+        assert row[7:15] == (
+            pct(1, 1),
+            pct(7, 7),
+            pct(30, 30),
+            pct(30, 364),
+            None if a is None or b is None else a - b,
+            peak,
+            min(end - timedelta(days=i) for i, x in enumerate(series) if x == peak),
+            sum(observed) / len(observed),
+        )
+        groups = defaultdict(list)
+        for i, x in enumerate(series):
+            day = end - timedelta(days=i)
+            for k in [("week", day - timedelta(days=day.weekday())), ("month", day.replace(day=1))]:
+                if x is not None:
+                    groups[k].append(x)
+                else:
+                    groups[k] = groups[k]
+        periods = db.execute(sql("agg_topic_period")).fetchall()
+        assert len(groups) == len(periods)
+        for _, g, d, v, complete in periods:
+            vals = groups[g, d]
+            assert v == (sum(vals) if vals else None)
+            assert complete == (len(vals) == (7 if g == "week" else monthrange(d.year, d.month)[1]))
+
+
+@settings(deadline=None)
+@given(st.lists(st.one_of(st.none(), st.integers(98, 103)), min_size=1, max_size=30))
+def test_rankings(values: list[int | None]) -> None:
+    with duckdb.connect() as db:
+        db.execute(
+            """create table dim_topic as select unnest(range(?))::varchar qid,
+            unnest(?::int[]) as v,unnest(range(?))%2 category""",
+            [len(values), values, len(values)],
+        )
+        db.execute("""create table fct_topic_daily as select qid,date '2024-01-31'-i::int as date,
+            if(i=0,v,100) as views from dim_topic cross join range(14) t(i)""")
+        rows = db.execute(sql("agg_topic_stats")).fetchall()
+        for col in range(15, 20):
+            for category in [0, 1] if col == 16 else [None]:
+                ids = [
+                    str(i)
+                    for i, v in enumerate(values)
+                    if v is not None and (category is None or category == i % 2)
+                ]
+                ids.sort(key=lambda q: ((1 if col == 19 else -1) * values[int(q)], q))
+                for row in rows:
+                    q = row[0]
+                    if category is None or int(q) % 2 == category:
+                        assert row[col] == (ids.index(q) + 1 if q in ids else None)
