@@ -107,6 +107,10 @@ must be tracked in a gap ledger, retried on later runs, and eventually backfille
 
 ## 2. Wikimedia pageview dumps (bulk)
 
+Project policy note from the Spec 02 review (not rechecked live): the dumps server enforces
+the User-Agent policy and permits at most three connections per IP. WikiTrends uses at most two.
+Daily pageview_complete files have no published checksum files. Verify length and bzip2 integrity.
+
 Index: https://dumps.wikimedia.org/other/pageview_complete/
 Readme: https://dumps.wikimedia.org/other/pageview_complete/readme.html
 

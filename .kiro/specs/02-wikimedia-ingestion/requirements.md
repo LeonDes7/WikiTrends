@@ -82,7 +82,7 @@ came from, so that I can audit, resume and debug ingestion.
 
 #### Acceptance Criteria
 
-1. THE Wikimedia_Client SHALL append one Request_Log row per HTTP attempt containing run_id, Rate_Group, source, Logical_Key, URL, HTTP status, attempt number, bytes received, latency in milliseconds, outcome and error class.
+1. THE Wikimedia_Client SHALL append one Request_Log row per HTTP attempt containing run_id, Rate_Group, source, Logical_Key, url_hash (SHA-256 of URL), HTTP status, attempt number, bytes received, latency in milliseconds, outcome and error class.
 2. THE Bronze_Writer SHALL record for each stored Logical_Key the bronze object key and line number that holds it.
 3. THE Bronze_Writer SHALL store, with every dump extract, a provenance record containing the source URL, byte size, `Last-Modified`, SHA-256 of the downloaded file, parser version and run_id.
 4. WHEN a run ends, THE Ingestion_Pipeline SHALL write the Request_Log rows of that run to `ops/request_log/run=<run_id>.parquet` before the final Checkpoint.
@@ -138,7 +138,7 @@ number of tracked topics.
 1. THE Dump_Connector SHALL parse rows of the form `wiki_code title page_id access_method daily_total hourly_counts` and SHALL accept rows with and without the `page_id` column.
 2. THE Dump_Connector SHALL decode `hourly_counts` (hour letters `A`=00 to `X`=23 UTC) and SHALL count rows whose hourly values do not sum to `daily_total`.
 3. THE Dump_Connector SHALL keep only rows whose wiki code is in `ingest.projects` and whose bytes decode as UTF-8, and SHALL count rows dropped for invalid UTF-8.
-4. THE Dump_Connector SHALL write for each Project and date one Parquet extract containing every row whose title is in the Tracked_Title_Set, and every row of the top `ingest.dump_top_n` (default 5,000) main-namespace titles ranked by views summed over access methods.
+4. THE Dump_Connector SHALL write for each Project and date one Parquet extract containing every row whose title is in the Tracked_Title_Set or among all listed redirects of tracked topics, and every row of the top `ingest.dump_top_n` (default 5,000) main-namespace titles ranked by views summed over access methods.
 5. THE extract SHALL keep each access method (`desktop`, `mobile-web`, `mobile-app`) as a separate row with the raw title, `page_id` (nullable), `daily_total` and the 24 hourly counts.
 6. WHEN the same Daily_Dump is extracted twice with the same parser version and inputs, THE Dump_Connector SHALL produce extracts with identical content hashes.
 7. THE Dump_Connector SHALL keep the process peak resident memory at or below `ingest.max_memory_mb` (default 1,536 MB) while extracting one Daily_Dump.
@@ -166,7 +166,7 @@ configuration, so that categories contain notable topics and every inclusion is 
 1. THE Wikidata_Connector SHALL fetch entities in batches of at most 50 with English labels and descriptions, claims P31, P279, P577, P570 and P571, and sitelinks for the configured Projects.
 2. THE Seeding_Command SHALL run one WDQS query per category class mapping in `config/categories.yaml`, ordered by sitelink count and capped per category, sending at most one WDQS query per 5 seconds with a 60-second timeout.
 3. THE Seeding_Command SHALL merge Wikidata seeds, discovery candidates (QID-bearing main-namespace titles from the last 90 days of top lists) and the additions and removals in `config/topics/*.yaml` into one candidate list in bronze, recording the inclusion reason for every topic.
-4. THE Seeding_Command SHALL select material redirects as those whose views in the most recent 7 available Daily_Dump extracts are at least `ingest.redirect_share_min` (default 1 %) of the topic's total views over the same days.
+4. After extraction THE Seeding_Command SHALL select material redirects as those whose views in the most recent 7 available Daily_Dump extracts are at least `ingest.redirect_share_min` (default 1 %) of the topic's total views over the same days.
 
 ### Requirement 9: Dump vs API reconciliation study
 
@@ -230,7 +230,7 @@ so that outages and late source files recover without manual work.
 
 #### Acceptance Criteria
 
-1. WHEN `wikitrends ingest daily` runs, THE Ingestion_Pipeline SHALL compute the Target_Dates as every UTC date after the last successfully ingested date per Project up to the Latest_Available_Date, capped at `ingest.max_catchup_days` (default 14).
+1. WHEN `wikitrends ingest daily` runs, THE Ingestion_Pipeline SHALL compute the Target_Dates as every date without primary success from the first recorded day through Latest_Available_Date, oldest first (only the latest date on first run), capped at `ingest.max_catchup_days` (default 14).
 2. THE Ingestion_Pipeline SHALL determine the Latest_Available_Date by HEAD requests to Daily_Dump URLs, starting at yesterday (UTC) and stepping back at most 3 days.
 3. WHEN the primary source for a Target_Date is not available and the run is started with `--final-attempt`, THE Ingestion_Pipeline SHALL ingest tracked titles from the other source and mark the date `source=fallback`.
 4. WHEN a date previously ingested as `fallback` later becomes available from the primary source, THE Ingestion_Pipeline SHALL ingest it from the primary source and record the reconciliation in `ops/dq_results`.
@@ -245,8 +245,8 @@ that data errors are never mistaken for popularity spikes and never reach silver
 #### Acceptance Criteria
 
 1. IF malformed dump lines, rows with invalid UTF-8, or rows whose hourly values do not sum to `daily_total` exceed 0.1 % of a Project's rows for a date, THEN THE Ingest_Validator SHALL fail that date.
-2. IF a Project's dump row count or total views for a date deviates by more than `ingest.volume_tolerance` (default 30 %) from the median of the previous 7 ingested dates, THEN THE Ingest_Validator SHALL fail that date unless it is listed in `config/known_anomalies.yaml`.
-3. THE Ingest_Validator SHALL compare a Project's dump total of `user` views with the aggregate API value for the same date and fail the date IF they differ by more than 1 %.
+2. IF a Project's dump row count or total views for a date deviates by more than `ingest.volume_tolerance` (default 30 %) from the median of the previous 7 ingested dates (skip with fewer than 7), THEN THE Ingest_Validator SHALL fail that date unless it is listed in `config/known_anomalies.yaml`.
+3. THE Ingest_Validator SHALL compare a Project's dump total of `user` views with the aggregate API value for the same date and warn above 1 % difference until the study confirms comparability, then fail above 1 %.
 4. IF a top-list payload has more than 1,000 articles, ranks that are not non-decreasing, views that increase with rank, or duplicate titles, THEN THE Ingest_Validator SHALL reject the payload as a `contract_violation`.
 5. THE Ingest_Validator SHALL reject negative or non-integer view counts, dates outside [2015-07-01, current UTC day − 1] and dates that differ from the requested date.
 6. THE Ingest_Validator SHALL NOT remove or alter rows because of high views for a single title; it SHALL only flag titles whose views exceed `ingest.single_title_share_flag` (default 5 %) of the Project total for review by Spec 04.
@@ -271,11 +271,11 @@ that data collection is automated at $0.
 
 #### Acceptance Criteria
 
-1. THE repository SHALL contain `.github/workflows/backfill.yml` (manual dispatch with source, date range, Project and topic-file inputs) and `.github/workflows/ingest-daily.yml` (cron at 03:40, 06:40, 10:40 and 16:40 UTC plus manual dispatch, passing `--final-attempt` on the 16:40 run).
+1. THE repository SHALL contain `.github/workflows/backfill.yml` (manual dispatch with source, date range, Project and topic-file inputs) and `.github/workflows/ingest-daily.yml` (manual dispatch only. Leave 03:40, 06:40, 10:40 and 16:40 UTC schedule lines commented until D-S1 through D-S3 are resolved).
 2. BOTH workflows SHALL use one concurrency group `lake-writer` with `cancel-in-progress: false`, grant `contents: write` only to the job that publishes snapshots, and set `timeout-minutes` below the 6-hour job limit.
 3. WHEN a workflow run stores new data, THE workflow SHALL publish a Checkpoint and upload the run summary as the job summary.
 4. WHEN a workflow run finds no Target_Date to ingest, THE workflow SHALL exit without publishing a Checkpoint and SHALL report its run metrics in the job summary only.
-5. IF the ingestion command fails, THEN THE workflow SHALL NOT publish a Checkpoint containing that run's unvalidated bronze data and SHALL fail the job.
+5. On a per-date validation failure, preserve prior accepted data, retain rejected files and DQ records, continue, publish safe results and exit 4. On storage, configuration or unexpected failure, publish nothing. IF the ingestion command fails, THEN THE workflow SHALL NOT publish a Checkpoint containing that run's unvalidated bronze data and SHALL fail the job.
 
 ### Requirement 17: Partial restore and carry-forward publication
 

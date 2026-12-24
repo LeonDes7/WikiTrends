@@ -67,9 +67,11 @@ PostgreSQL, FastAPI, Cloudflare Workers (MVP), Airflow/Dagster.
 
 ## 3. Data sources by job
 
+The per-article API is the default daily source until the reconciliation study passes.
+
 | Job                                                          | Source                                              | Why                                                                                                          |
 | ------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Daily increment, all tracked topics and Wikipedia-wide top-N | Daily `pageviews-YYYYMMDD-user.bz2` dump            | One ~500 MB file covers every article in every wiki. Cost is flat in topic count; no per-article API traffic |
+| Wikipedia-wide top-N and conditional tracked-title increment | Daily `pageviews-YYYYMMDD-user.bz2` dump            | One ~500 MB file covers every article in every wiki. Cost is flat in topic count; no per-article API traffic |
 | Initial backfill of a tracked topic's history                | Per-article API (one request per title, full range) | Cheap per topic, no 500 GB download                                                                          |
 | Historical top-1,000 leaderboards                            | Top API, with a gap ledger                          | 4,200 small requests; gaps retried, later filled from monthly dumps                                          |
 | Gap repair and Wikipedia-wide history (Phase 3+)             | Monthly dumps                                       | Authoritative, complete, but ~3.9 GB/month                                                                   |

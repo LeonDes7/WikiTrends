@@ -31,6 +31,9 @@ retention: # see docs/storage-lifecycle.md
   stale_draft_days: 7
 
 ingest:
+  projects: [en.wikipedia]
+  dump_top_n: 5000
+  max_memory_mb: 1536
   agent: user
   batch_max_bytes: 16777216
   batch_max_records: 500

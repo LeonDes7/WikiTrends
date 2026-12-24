@@ -524,7 +524,7 @@ last outcome is 200, `persistent` iff there are ≥ 5 failed attempts and no lat
 ### Property 6: Multistream bz2 integrity
 
 For any content split into any number of bz2 streams, decompression yields the concatenated
-content; for any truncation of the compressed bytes, decompression reports `corrupt_file`.
+content; a truncated member reports `corrupt_file`. Truncation exactly on a member boundary leaves a valid prefix, so check the expected transfer length or checksum as well.
 **Validates: Requirements 5.3**
 
 ### Property 7: Dump line round trip
@@ -569,9 +569,8 @@ with no Logical_Key stored twice and no batch above `batch_max_records`.
 
 ### Property 13: Target dates
 
-For any last-ingested date, Latest_Available_Date and cap, `target_dates` returns the contiguous
-ascending dates after the last ingested date up to the latest available, truncated to the cap,
-and the empty list when nothing is newer.
+Return the oldest missing primary successes from the first recorded date through the latest
+available date, including holes and fallback days, up to the cap. With no history return only the latest.
 **Validates: Requirements 13.1**
 
 ### Property 14: Validation never removes data
@@ -641,3 +640,22 @@ Findings on the existing (Spec 01) architecture and code. Only findings with evi
 
 No change is recommended to the medallion layout, DuckDB/dbt choice, static publishing or the
 snapshot format itself.
+
+## Revision 3 — Task 6 review resolutions
+
+These rules override earlier diagrams and examples.
+- Manual dispatch only. Active cron would immediately consume private CI minutes.
+- To break the redirect selection cycle, retain every listed redirect in extracts before applying the seven-day materiality threshold. Seeds at
+  `bronze/seeds/run=<run_id>/candidates.parquet` contain schema_version INTEGER, project, qid,
+  title, category and reason VARCHAR, plus redirects, former_titles and material_redirects VARCHAR[].
+  For each project use the latest seed file. Track the primary, former titles and material redirects.
+- Append `ops/ingest_days/run=<run_id>.parquet` (run_id VARCHAR, ts TIMESTAMPTZ, project VARCHAR,
+  date DATE, source VARCHAR, status VARCHAR). Property 13 closes holes that a single watermark misses.
+- Per-date validation failures retain prior data, log rejection and continue. Publish safe results before
+  exit 4. Unexpected, storage and configuration failures must not advance a snapshot.
+- Restore closed month batches before daily compaction. Include every merged or expired key in
+  delete_paths to prevent resurrection. Expire rejected objects after 30 days.
+- Skip volume checks until seven prior days exist. Aggregate differences are warnings until the study
+  confirms comparable totals. Persist only url_hash in the operational log to avoid retaining queries.
+- Dump staging uses tab separation with quoting and escaping disabled to preserve literal quotes.
+- Bound uncompressed batch bytes as well as record count. Only per-article no_data is terminal.

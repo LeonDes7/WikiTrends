@@ -117,6 +117,9 @@ class RateGroups(_Section):
 
 
 class IngestSettings(_Section):
+    projects: tuple[str, ...] = Field(default=("en.wikipedia",), min_length=1)
+    dump_top_n: int = Field(default=5000, ge=1)
+    max_memory_mb: int = Field(default=1536, ge=64)
     agent: Literal["user", "automated", "spider", "all-agents"] = "user"
     batch_max_bytes: int = Field(default=16777216, ge=1)
     batch_max_records: int = Field(default=500, ge=1)

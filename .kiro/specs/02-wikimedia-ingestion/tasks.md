@@ -90,7 +90,7 @@ Rules for every task:
     - Gap events on 404, close on later 200, flapping-404 scenario test; aggregate total per date
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 14.3_
 
-- [ ] 6. Checkpoint — client, contracts, bronze and API connectors
+- [x] 6. Checkpoint — client, contracts, bronze and API connectors
   - Ensure all tests pass on Windows locally and in CI on Linux and Windows; ask the owner if questions arise
 
 - [ ] 7. Daily dump connector
@@ -179,7 +179,7 @@ Rules for every task:
 
 - [ ] 12. Workflows
   - [ ] 12.1 Add `.github/workflows/ingest-daily.yml` and `backfill.yml`
-    - As in Req. 16.1–16.5 and 17.4: concurrency `lake-writer`, `contents: write` only on the publishing job, SHA-pinned actions, `timeout-minutes: 340`, partial restore, carry-forward publish, job summary from the run summary JSON, minutes and counters printed; snapshots use the same repository (`${{ github.repository }}`) unless the owner decides otherwise
+    - Manual dispatch only, comment out cron until D-S1 through D-S3 are resolved. As in Req. 16.1–16.5 and 17.4: concurrency `lake-writer`, `contents: write` only on the publishing job, SHA-pinned actions, `timeout-minutes: 340`, partial restore, carry-forward publish, job summary from the run summary JSON, minutes and counters printed; snapshots use the same repository (`${{ github.repository }}`) unless the owner decides otherwise
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 17.4_
   - [ ] 12.2 Add a CI dry-run job
     - Runs `ingest daily` and `backfill` against the fake Wikimedia server and local snapshot backend on ubuntu-latest; actionlint passes
