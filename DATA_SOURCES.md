@@ -9,6 +9,9 @@ Every claim below is tagged:
 
 Raw evidence lives in `research/` (scripts and CSV output).
 
+**v1 usage:** per-article API for tracked topics, Action API and Wikidata for metadata. Daily dumps are
+disabled for v1 (see `ARCHITECTURE.md` section 3); their facts below are kept for later use.
+
 ## 1. Wikimedia Analytics API (AQS) — pageviews
 
 Base: `https://wikimedia.org/api/rest_v1/metrics/pageviews/`
@@ -107,9 +110,11 @@ must be tracked in a gap ledger, retried on later runs, and eventually backfille
 
 ## 2. Wikimedia pageview dumps (bulk)
 
-Project policy note from the Spec 02 review (not rechecked live): the dumps server enforces
-the User-Agent policy and permits at most three connections per IP. WikiTrends uses at most two.
-Daily pageview_complete files have no published checksum files. Verify length and bzip2 integrity.
+Dumps server policy [Verified, front page and directory listing, 2026-12-24]: the User-Agent policy is
+enforced, downloads are rate-limited and capped at 3 connections per IP (WikiTrends uses at most 2).
+No checksum files are published for daily `pageview_complete` files, so verify length and bzip2
+integrity. Hourly `other/pageviews/` files are named by the end of the hour [Verified, Wikitech] and
+are not used.
 
 Index: https://dumps.wikimedia.org/other/pageview_complete/
 Readme: https://dumps.wikimedia.org/other/pageview_complete/readme.html

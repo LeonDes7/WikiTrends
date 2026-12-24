@@ -22,7 +22,7 @@ Two equal goals: a site people return to and share, and a portfolio-grade data p
    decorative gradients, no gratuitous animation, few rounded cards.
 3. **Every number is real and traceable.** No placeholders or sample data in production. Every
    number comes from a pipeline run with a run id.
-4. **Honest framing.** Rankings state their universe ("among 2,000 tracked topics" vs "all English
+4. **Honest framing.** Rankings state their universe ("among 1,000 tracked topics" vs "all English
    Wikipedia articles") and coverage. Gaps are shown as gaps.
 5. **No accounts, no tracking.** Personal features use browser storage only.
 6. **Shareable by default.** Every view state is in the URL.
@@ -37,8 +37,9 @@ Two equal goals: a site people return to and share, and a portfolio-grade data p
 
 ## Navigation
 
-Home · Trending · Rankings · Categories · Compare · Time Machine · Watchlist · Methodology ·
-About · GitHub
+Home · Trending · Rankings · Categories · Compare · Methodology · About · GitHub
+
+Time Machine and Watchlist are V2 (see `ROADMAP.md`). The v1 comparison limit is 3 topics.
 
 ## Required caveats (shown on the methodology page and inline where relevant)
 

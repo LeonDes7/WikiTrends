@@ -1,7 +1,7 @@
 # Deployment
 
 Status: nothing is deployed. Publishing the website and pushing to a remote repository both
-require the owner's explicit approval. Spec 12 completes this document.
+require the owner's explicit approval. Spec 06 completes this document.
 
 ## Target environment ($0/month)
 
@@ -19,7 +19,7 @@ No custom domain, no R2, no paid plan (owner decision 2026-12-24).
 |---|---|---|---|
 | `GITHUB_TOKEN` | Provided by Actions | Snapshot publish/restore | `contents: write` only in the publishing job |
 | `WIKITRENDS_USER_AGENT__CONTACT` | Repository variable | Wikimedia requests (Spec 02) | Public value: the repository URL |
-| `CLOUDFLARE_API_TOKEN` | Repository secret (later) | `wrangler pages deploy` (Spec 12) | Pages:Edit on one project |
+| `CLOUDFLARE_API_TOKEN` | Repository secret (later) | `wrangler pages deploy` (Spec 06) | Pages:Edit on one project |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository variable (later) | Same | — |
 
 ## Snapshot backend in CI
@@ -34,7 +34,7 @@ env:
 See [docs/storage-lifecycle.md](docs/storage-lifecycle.md) and
 [docs/runbooks/snapshots.md](docs/runbooks/snapshots.md).
 
-## Planned (Spec 12)
+## Planned (Spec 06)
 
 Daily workflow with catch-up and several cron slots, failure notifications (failed-run e-mail
 plus an automatically opened issue), freshness monitor, keepalive against the 60-day schedule

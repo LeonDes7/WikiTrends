@@ -36,7 +36,7 @@ Every file is SHA-256 verified. Files that already match are skipped, so re-runn
 1. Find the last good snapshot: `uv run wikitrends snapshot list`.
 2. `uv run wikitrends snapshot rollback --to <good_id> --yes`
 3. Snapshots newer than `<good_id>` become `revoked` and are never restored by default.
-4. Redeploy the site from the good snapshot (Spec 12 adds a one-command redeploy).
+4. Redeploy the site from the good snapshot (Spec 06 adds a one-command redeploy).
 5. Fix the cause, then let the next run publish a new snapshot on top of `<good_id>`.
 
 To undo a rollback, roll back to the revoked snapshot; it becomes valid again.

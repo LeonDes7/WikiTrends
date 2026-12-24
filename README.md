@@ -1,10 +1,14 @@
 # WikiTrends (working title)
 
-Open-source analytics for Wikipedia pageviews: trending topics, rankings, breakouts, head-to-head
-comparisons and historical exploration, built on free CC0 data from the Wikimedia Foundation.
+Open-source analytics for English Wikipedia pageviews: rankings, trends, topic history and
+comparisons, built on free CC0 data from the Wikimedia Foundation.
 
-> **Status: Phase 1, Spec 01 (foundation) implemented.** The pipeline does not ingest Wikimedia
-> data yet and no site is published. Not affiliated with the Wikimedia Foundation.
+v1 targets 1,000 tracked topics, 3 years of daily history, 14 categories and comparison of up to 3
+topics.
+
+> **Status:** foundation and ingestion are implemented and tested offline. Ingestion has not been
+> validated against live Wikimedia services and no site is published. Not affiliated with the
+> Wikimedia Foundation.
 
 ## How it works
 

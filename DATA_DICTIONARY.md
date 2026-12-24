@@ -1,6 +1,6 @@
 # Data Dictionary
 
-Only datasets that exist are documented. Silver and gold tables are added by Specs 02–04; from
+Only datasets that exist are documented. Silver and gold tables are added by Specs 02-03; from
 Spec 03 on, this file is generated from dbt `schema.yml` descriptions so it cannot drift from the
 models.
 

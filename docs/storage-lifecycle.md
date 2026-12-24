@@ -10,7 +10,7 @@ Releases now, designed for a straightforward move to Cloudflare R2.
 | Wikimedia originals (dumps, API) | Wikimedia servers                                                      | Wikimedia keeps historical dumps (listing goes back to 2011) | Yes, for raw data               |
 | Working lake                     | `.lake/` on the machine or CI runner running the pipeline              | One run (CI) or until deleted (local)                        | No, it is a cache               |
 | Snapshots                        | GitHub Releases tagged `lake-<snapshot_id>` (local dev: `.snapshots/`) | Retention policy below                                       | Yes, for everything we derived  |
-| Published site data              | Cloudflare Pages deployment (Spec 05/12)                               | Pages keeps deployment history for rollback                  | No, it is regenerated from gold |
+| Published site data              | Cloudflare Pages deployment (Spec 06)                               | Pages keeps deployment history for rollback                  | No, it is regenerated from gold |
 
 A CI run is: **restore latest valid snapshot → run steps → validate → publish new snapshot**.
 
@@ -69,7 +69,7 @@ references a blob inside it. Otherwise it becomes `pruned`: its manifest and unr
 are deleted and the referenced blobs stay. A property-based test checks that no referenced blob is
 ever scheduled for deletion.
 
-Run `wikitrends snapshot prune` for a dry run and `--apply` to delete. Spec 12 schedules it weekly.
+Run `wikitrends snapshot prune` for a dry run and `--apply` to delete. Scheduling it is Spec 06 work.
 
 Expected footprint: daily snapshots mostly reuse unchanged partitions. With the policy above
 about 30 snapshots are kept at any time, and the storage used is roughly the current lake size

@@ -11,7 +11,10 @@ Actions pipeline (Python + DuckDB + dbt + Parquet) precomputes everything; an As
 Cloudflare Pages (`*.pages.dev`) serves static files. Lake snapshots live in GitHub Releases.
 No backend server, no accounts, $0/month.
 
-Current status: **Spec 01 (foundation) implemented. Spec 02 next.**
+Current status: **Specs 01-02 implemented (02 pending live validation). Spec 03 next.**
+v1 scope and the 6-spec plan are in `ROADMAP.md`. `docs/archive/` is reference only, never a requirement.
+Workflow schedules stay disabled until the owner approves them; owner decisions D-S1 (Actions
+minutes), D-S2 (User-Agent contact) and D-S3 (snapshot location) are open.
 
 **Standing approval (owner, 2026-12-24):** agents may proceed without asking, including starting
 specs, committing, pushing, creating repositories and deploying to free tiers, and report what
