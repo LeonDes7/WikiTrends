@@ -1,0 +1,39 @@
+name: Manual reconciliation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lake-writer
+  cancel-in-progress: false
+jobs:
+  study:
+    if: github.ref == 'refs/heads/main' && vars.WIKITRENDS_LIVE == '1' && vars.STUDY_APPROVED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: pipeline
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - run: uv sync --locked
+      - name: Measure reconciliation
+        env:
+          WIKITRENDS_USER_AGENT__CONTACT: ${{ vars.WIKITRENDS_CONTACT }}
+          WIKITRENDS_LIVE: ${{ vars.WIKITRENDS_LIVE }}
+        run: uv run --offline wikitrends study reconcile
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: study-evidence
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            research/reconcile/
+            docs/benchmarks/dump-api-reconciliation.md

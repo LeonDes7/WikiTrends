@@ -177,11 +177,11 @@ Rules for every task:
 - [x] 11. Checkpoint — full ingestion on fakes
   - Ensure all tests pass on Windows and Linux, coverage of new modules ≥ 90 % branch; ask the owner if questions arise
 
-- [ ] 12. Workflows
-  - [ ] 12.1 Add `.github/workflows/ingest-daily.yml` and `backfill.yml`
+- [x] 12. Workflows
+  - [x] 12.1 Add `.github/workflows/ingest-daily.yml` and `backfill.yml`
     - Manual dispatch only, comment out cron until D-S1 through D-S3 are resolved. As in Req. 16.1–16.5 and 17.4: concurrency `lake-writer`, `contents: write` only on the publishing job, SHA-pinned actions, `timeout-minutes: 340`, partial restore, carry-forward publish, job summary from the run summary JSON, minutes and counters printed; snapshots use the same repository (`${{ github.repository }}`) unless the owner decides otherwise
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 17.4_
-  - [ ] 12.2 Add a CI dry-run job
+  - [x] 12.2 Add a CI dry-run job
     - Runs `ingest daily` and `backfill` against the fake Wikimedia server and local snapshot backend on ubuntu-latest; actionlint passes
     - _Requirements: 16.3, 16.4, 16.5_
 

@@ -22,6 +22,7 @@ from wikitrends.errors import ExitCode, NotImplementedYetError, WikiTrendsError
 from wikitrends.http.client import BudgetExhaustedError
 from wikitrends.ingest import commands
 from wikitrends.ingest.compact import compact
+from wikitrends.ingest.study import reconcile
 from wikitrends.lake.local import LocalLake
 from wikitrends.logs import (
     configure_logging,
@@ -360,6 +361,20 @@ _placeholder("rebuild", "Spec 03 (data warehouse)", "Re-derive selected partitio
 _placeholder("validate", "Spec 03 (data warehouse)", "Run the data-quality gate.")
 _placeholder("export", "Spec 05 (data publishing)", "Export JSON contracts for the site.")
 _placeholder("run", "Spec 12 (deployment and monitoring)", "Run the full daily pipeline.")
+
+
+study_app = typer.Typer(no_args_is_help=True)
+app.add_typer(study_app, name="study")
+
+
+@study_app.command("reconcile")
+def study_reconcile(
+    ctx: typer.Context, sample: Path | None = None, dates: Path | None = None
+) -> None:
+    st = _state(ctx)
+    root = st.settings.resolve_path(Path("research/reconcile"))
+    with _recorded(ctx, "study.reconcile"):
+        reconcile(st.settings, sample or root / "sample.yaml", dates or root / "dates.yaml")
 
 
 def main(argv: list[str] | None = None) -> int:
