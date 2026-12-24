@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added in Spec 04
+
+- Static dashboard with four pageview leaderboards, global keyboard search, a searchable
+  rankings table and 14 category pages. Filters, sort direction and page travel in the URL.
+- Validated v1 data, UTC freshness, gap-aware sparklines and explicit unpublished and retry states.
+- [Offline frontend preview](docs/runbooks/frontend.md) with generated data excluded from Git.
+
 ### Added in Spec 03
 
 - API-only defaults, capped topic selection, primary-title retries and a 1,096-day backfill.

@@ -15,11 +15,11 @@ Rankings are **among tracked topics only**. Daily automation is enabled only aft
 | 01  | `01-project-foundation`             | Implemented                          | Tooling, CI, config, logging, lake, snapshots, run metrics                           |
 | 02  | `02-wikimedia-ingestion`            | Implemented, pending live validation | Client, connectors, bronze, backfill, daily, study tooling                           |
 | 03  | `03-warehouse-analytics-publishing` | Implemented offline                  | v1 ingestion defaults, dbt silver/gold, metrics, rankings, quality gate, JSON export |
-| 04  | `04-frontend-rankings`              | Scope outline                        | UI foundation, homepage, search, ranking and category pages                          |
+| 04  | `04-frontend-rankings`              | Implemented offline                  | UI foundation, homepage, search, ranking and category pages                          |
 | 05  | `05-topics-comparison`              | Scope outline                        | Topic pages, charts, comparison of up to 3                                           |
 | 06  | `06-deployment-polish`              | Scope outline                        | Pages deploy, daily refresh, monitoring, SEO, security, docs, end-to-end tests       |
 
-Order: 03 → 04 → 05 → 06. Specs 04-06 are expanded into requirements, design and tasks when
+Order: 03 → 04 → 05 → 06. Specs 05-06 are expanded into requirements, design and tasks when
 their dependencies are complete.
 
 ## Original to revised mapping

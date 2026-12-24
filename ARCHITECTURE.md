@@ -2,7 +2,7 @@
 
 Approved by the owner 2026-12-24; scope revised the same day (13 specs → 6, see
 [ROADMAP.md](ROADMAP.md)). Implemented: Spec 01 (foundation) and Spec 02 (ingestion, not yet
-validated against live services). Spec 03 is implemented offline. Specs 04-06 remain.
+validated against live services). Specs 03 and 04 are implemented offline. Specs 05 and 06 remain.
 
 Background and earlier alternatives: [docs/phase-0/PHASE_0_REPORT.md](docs/phase-0/PHASE_0_REPORT.md)
 (written for the larger original scope). Source facts: [DATA_SOURCES.md](DATA_SOURCES.md).
@@ -37,7 +37,7 @@ flowchart LR
 | Hosting            | Cloudflare Pages, `*.pages.dev`                                                                                     |
 | Tests              | pytest, Hypothesis, dbt tests, Vitest, Playwright, axe-core                                                         |
 
-Table and search libraries are chosen in Spec 04; prefer plain code at 1,000 rows.
+Spec 04 uses TypeScript for local search, sorting and pagination, with inline SVG for sparklines.
 
 ## 3. Data sources
 
