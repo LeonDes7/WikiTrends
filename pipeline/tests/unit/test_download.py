@@ -3,8 +3,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from tests.unit.test_http import FakeTime
 
+from tests.unit.test_http import FakeTime
 from wikitrends.config import Settings, UserAgentSettings
 from wikitrends.errors import UpstreamError
 from wikitrends.http.client import WikimediaClient
