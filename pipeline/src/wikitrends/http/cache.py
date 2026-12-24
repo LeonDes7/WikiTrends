@@ -40,3 +40,6 @@ class ResponseCache:
     def put(self, url: str, status: int, body: bytes) -> None:
         payload = {"url": url, "status": status, "body": body.decode("utf-8")}
         atomic_write_bytes(self._path(url), json.dumps(payload).encode())
+
+    def discard(self, url: str) -> None:
+        self._path(url).unlink(missing_ok=True)

@@ -79,14 +79,14 @@ Rules for every task:
     - **Property 5: Gap ledger fold**
     - **Validates: Requirements 4.2, 4.3, 4.4**
 
-- [ ] 5. API connectors
-  - [ ] 5.1 Add `tests/fakes/fake_wikimedia.py`
+- [x] 5. API connectors
+  - [x] 5.1 Add `tests/fakes/fake_wikimedia.py`
     - MockTransport serving per-article, top, aggregate, Action API (with `continue`), siteinfo, wbgetentities, WDQS and dump files (HEAD, GET, Range); injectable 404/429/503/plain-text errors and truncation; scenario data includes the Facebook,\_Inc./Meta_Platforms rename, a pre-creation title and non-ASCII titles; labelled synthetic
     - _Requirements: Testing strategy_
-  - [ ] 5.2 Implement `sources/pageviews_api.py`
+  - [x] 5.2 Implement `sources/pageviews_api.py`
     - Full-history and range modes, configurable agent, 404 → `no_data`, contract violation → `bronze/rejected/`; integration tests with the fake
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
-  - [ ] 5.3 Implement `sources/top_api.py` and `sources/aggregate_api.py`
+  - [x] 5.3 Implement `sources/top_api.py` and `sources/aggregate_api.py`
     - Gap events on 404, close on later 200, flapping-404 scenario test; aggregate total per date
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 14.3_
 

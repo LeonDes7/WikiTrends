@@ -157,6 +157,10 @@ class WikimediaClient:
             row.latency_ms = round((self._clock() - start) * 1000)
             self.request_log.append(row)
 
+    def invalidate(self, url: str) -> None:
+        """Discard a rejected or superseded response before the next lookup."""
+        self._cache.discard(url)
+
     def get(
         self, url: str, *, immutable: bool = False, logical_key: str = "", source: str = ""
     ) -> Result:

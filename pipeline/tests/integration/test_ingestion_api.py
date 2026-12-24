@@ -74,3 +74,14 @@ def test_bad_and_unavailable(lake: LocalLake) -> None:
         for _ in range(7):
             fake.error(503)
         assert fetch_history(client, writer, PROJECT, "y").outcome == "failed"
+
+
+def test_rejected_payload_is_not_reused(lake: LocalLake) -> None:
+    fake = FakeWikimedia()
+    fake.queue.append(httpx.Response(200, json=[]))
+    with downloader(fake.handle) as client:
+        writer = BronzeWriter(lake, client.run_id, IngestSettings())
+        for outcome in ("contract_violation", "stored", "stored"):
+            record = fetch_history(client, writer, PROJECT, "東京", start=DAY, end=DAY)
+            assert record.outcome == outcome
+        assert client.requests_sent == 2

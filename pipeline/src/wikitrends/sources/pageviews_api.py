@@ -29,6 +29,8 @@ def fetch(
     refresh: bool = False,
 ) -> c.SourceRecord:
     requested = utcnow()
+    if refresh:
+        client.invalidate(url)
     body: dict[str, object] | str | None = None
     outcome: Outcome = "failed"
     try:
@@ -50,6 +52,7 @@ def fetch(
                         body = decoded
                     validate(decoded)
                 except ValueError:
+                    client.invalidate(url)
                     outcome = "contract_violation"
                 else:
                     outcome = "stored"
