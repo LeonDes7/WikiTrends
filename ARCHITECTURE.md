@@ -2,7 +2,7 @@
 
 Approved by the owner 2026-12-24; scope revised the same day (13 specs → 6, see
 [ROADMAP.md](ROADMAP.md)). Implemented: Spec 01 (foundation) and Spec 02 (ingestion, not yet
-validated against live services). Specs 03 through 05 are implemented offline. Spec 06 remains.
+validated against live services). Specs 03 through 05 are implemented offline. Phase 6A is verified offline. Phase 6B awaits owner approval.
 
 Background and earlier alternatives: [docs/phase-0/PHASE_0_REPORT.md](docs/phase-0/PHASE_0_REPORT.md)
 (written for the larger original scope). Source facts: [DATA_SOURCES.md](DATA_SOURCES.md).
@@ -82,6 +82,18 @@ Rankings are **among tracked topics** and say so.
 
 Workflows are manual (`workflow_dispatch`); cron triggers stay commented out until the owner
 approves automation (Spec 06). One concurrency group keeps a single writer to the lake.
+
+The unified `wikitrends run` restores API batches and compacted months alongside seeds,
+index, state and ops into an isolated lake for the release backend. Local runs copy the
+working lake. The unified path defers ingestion checkpoints, requires a completed date,
+builds and validates the warehouse and stages the JSON export. It publishes only validated
+release snapshots, carrying forward unrestored files and applying compaction deletions.
+Local runs promote the working layers and export with rollback on rename failures.
+The manual workflow checks freshness before the separately gated Pages build and upload.
+
+The static build hashes Astro inline scripts into the output CSP and generates canonical
+metadata and a sitemap. Browser checks apply that CSP to local preview documents.
+Playwright exercises desktop and mobile flows. Axe checks WCAG A and AA rules on seven routes.
 
 ## 7. Quality
 

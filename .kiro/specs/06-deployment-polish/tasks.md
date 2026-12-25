@@ -1,9 +1,9 @@
 # Phase 6A — Offline implementation and verification
 
-- [ ] Add complete restore, unified daily orchestration and failure tests.
-- [ ] Build public pages, metadata, sitemap, headers and contract tests.
-- [ ] Run synthetic browser and accessibility checks, remove fixtures and verify a clean build.
-- [ ] Validate manual workflows and update launch documentation.
+- [x] Add complete restore, unified daily orchestration and failure tests.
+- [x] Build public pages, metadata, sitemap, headers and contract tests.
+- [x] Run synthetic browser and accessibility checks, remove fixtures and verify a clean build.
+- [x] Validate manual workflows and update launch documentation.
 
 # Phase 6B — Owner decisions, live backfill and launch
 

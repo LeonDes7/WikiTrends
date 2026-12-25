@@ -22,7 +22,7 @@ jobs:
         with:
           working-directory: pipeline
           enable-cache: true
-          cache-dependency-glob: pipeline/uv.lock
+          cache-dependency-glob: uv.lock
       - run: uv sync --locked
       - name: Measure reconciliation
         env:

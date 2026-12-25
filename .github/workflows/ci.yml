@@ -38,7 +38,7 @@ jobs:
         with:
           working-directory: pipeline
           enable-cache: true
-          cache-dependency-glob: pipeline/uv.lock
+          cache-dependency-glob: uv.lock
       - run: uv sync --locked
       - run: uv run ruff check src tests
       - run: uv run ruff format --check src tests
@@ -58,7 +58,7 @@ jobs:
         with:
           working-directory: pipeline
           enable-cache: true
-          cache-dependency-glob: pipeline/uv.lock
+          cache-dependency-glob: uv.lock
       - run: uv sync --locked
       - run: uv run pytest -m dbt -v
 
@@ -96,7 +96,7 @@ jobs:
         with:
           working-directory: pipeline
           enable-cache: true
-          cache-dependency-glob: pipeline/uv.lock
+          cache-dependency-glob: uv.lock
       - name: actionlint
         working-directory: pipeline
         run: uv sync --locked && uv run actionlint -color ../.github/workflows/*.yml
@@ -128,7 +128,7 @@ jobs:
         with:
           working-directory: pipeline
           enable-cache: true
-          cache-dependency-glob: pipeline/uv.lock
+          cache-dependency-glob: uv.lock
       - run: uv sync --locked
       - name: Exercise seed, backfill, and daily against synthetic responses and local snapshots
         run: uv run --offline pytest -q tests/integration/test_offline_cli.py

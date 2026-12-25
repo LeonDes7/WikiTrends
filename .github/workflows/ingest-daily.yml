@@ -36,20 +36,66 @@ jobs:
         with:
           working-directory: pipeline
           enable-cache: true
-          cache-dependency-glob: pipeline/uv.lock
+          cache-dependency-glob: uv.lock
       - run: uv sync --locked
-      - name: Ingest and publish validated checkpoints
+      - name: Run daily pipeline through validated snapshot publication
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.WIKITRENDS_SNAPSHOT_TOKEN || github.token }}
           WIKITRENDS_SNAPSHOTS__BACKEND: github_release
-          WIKITRENDS_SNAPSHOTS__GITHUB_REPO: ${{ github.repository }}
+          WIKITRENDS_SNAPSHOTS__GITHUB_REPO: ${{ vars.WIKITRENDS_SNAPSHOT_REPO || github.repository }}
           WIKITRENDS_USER_AGENT__CONTACT: ${{ vars.WIKITRENDS_CONTACT }}
           WIKITRENDS_LIVE: ${{ vars.WIKITRENDS_LIVE }}
-          PROJECT: ${{ inputs.project }}
+          PROJECT: ${{ inputs.project || 'en.wikipedia' }}
           FINAL: ${{ inputs.final_attempt }}
         shell: bash
         run: |
           set -euo pipefail
-          args=(ingest daily --project "$PROJECT")
+          args=(run --project "$PROJECT" --out ../web/public)
           if [[ "$FINAL" == true ]]; then args+=(--final-attempt); fi
           uv run --offline wikitrends "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify the current freshness contract
+        run: |
+          uv run --offline python - <<'PY'
+          from pathlib import Path
+          from wikitrends.export.contracts import Freshness
+          from wikitrends.quality.gate import MAX_AGE
+          from wikitrends.runctx import utcnow
+          path = Path("../web/public/data/v1/meta/freshness.json")
+          data = Freshness.model_validate_json(path.read_bytes())
+          if not 0 <= (utcnow().date() - data.latest_complete_date).days <= MAX_AGE:
+              raise SystemExit("Invalid or stale export")
+          if data.missing_topic_count > data.topic_count:
+              raise SystemExit("Invalid missing topic count")
+          PY
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: vars.WIKITRENDS_DEPLOY == '1'
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - name: Build static site
+        if: vars.WIKITRENDS_DEPLOY == '1'
+        working-directory: web
+        env:
+          WIKITRENDS_SITE_URL: ${{ vars.WIKITRENDS_SITE_URL }}
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: |
+          set -eu
+          : "${WIKITRENDS_SITE_URL:?Set the approved Pages URL}"
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm build
+          test -s dist/data/v1/meta/freshness.json
+          test -s dist/_headers
+      - name: Upload approved Pages build
+        if: vars.WIKITRENDS_DEPLOY == '1'
+        working-directory: web
+        env:
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          : "${CF_PAGES_PROJECT:?Set the approved Pages project}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Pages token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
+          npx wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT"

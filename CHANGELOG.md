@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added in Spec 06, Phase 6A
+
+- Unified daily refresh with full API-history restore and publication after validation.
+- Methodology, About and 404 pages, static sitemap, metadata, cache rules and CSP hashes.
+- Playwright desktop and mobile tests with axe accessibility scans on synthetic data.
+- Manual workflow and launch checklist. Live backfill and deployment await Phase 6B approval.
+
 ### Added in Spec 05
 
 - Static topic pages, tracked ranks, retained statistics and interactive UTC histories.

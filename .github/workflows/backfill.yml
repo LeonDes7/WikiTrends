@@ -46,13 +46,13 @@ jobs:
         with:
           working-directory: pipeline
           enable-cache: true
-          cache-dependency-glob: pipeline/uv.lock
+          cache-dependency-glob: uv.lock
       - run: uv sync --locked
       - name: Ingest and publish validated checkpoints
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.WIKITRENDS_SNAPSHOT_TOKEN || github.token }}
           WIKITRENDS_SNAPSHOTS__BACKEND: github_release
-          WIKITRENDS_SNAPSHOTS__GITHUB_REPO: ${{ github.repository }}
+          WIKITRENDS_SNAPSHOTS__GITHUB_REPO: ${{ vars.WIKITRENDS_SNAPSHOT_REPO || github.repository }}
           WIKITRENDS_USER_AGENT__CONTACT: ${{ vars.WIKITRENDS_CONTACT }}
           WIKITRENDS_LIVE: ${{ vars.WIKITRENDS_LIVE }}
           PROJECT: ${{ inputs.project }}

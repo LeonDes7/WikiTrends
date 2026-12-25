@@ -1,31 +1,68 @@
-# WikiTrends (working title)
+# WikiTrends
 
-Open-source analytics for English Wikipedia pageviews: rankings, trends, topic history and
-comparisons, built on free CC0 data from the Wikimedia Foundation.
+Explore English Wikipedia pageviews through daily rankings, topic histories and comparisons.
+WikiTrends shows how attention changes over time, with missing observations drawn as gaps.
+Rankings cover the tracked collection only. The v1 target is up to 1,000 topics across
+14 categories, with three years of history and up to three topics per comparison.
 
-v1 targets 1,000 tracked topics, 3 years of daily history, 14 categories and comparison of up to 3
-topics.
+**Phase 6A is verified offline.** The browser tests use synthetic histories.
+Live validation, backfill, scheduling and deployment await [Phase 6B approval](DEPLOYMENT.md).
+WikiTrends is independent of the Wikimedia Foundation.
 
-> **Status:** foundation and ingestion are implemented and tested offline. Ingestion has not been
-> validated against live Wikimedia services and no site is published. Not affiliated with the
-> Wikimedia Foundation.
+## Architecture
 
-## How it works
-
-A daily GitHub Actions pipeline downloads Wikimedia pageview data, builds a Parquet lakehouse with
-DuckDB and dbt, checks data quality, precomputes every statistic, and publishes a static site to
-Cloudflare Pages. Pipeline state is kept as versioned, deduplicated snapshots in GitHub Releases
-with atomic publication and rollback. There is no backend server and no user accounts; running
-costs are $0/month.
-
-## Quick start
-
-```bash
-cd pipeline && uv sync && uv run pytest && uv run wikitrends --help
-cd ../web && corepack enable && pnpm install && pnpm build
+```mermaid
+flowchart LR
+  A[Wikimedia APIs] --> B[Python ingestion]
+  B --> C[DuckDB and dbt]
+  C --> D[Validated Parquet]
+  D --> E[Versioned JSON]
+  E --> F[Astro and React]
+  F --> G[Static Cloudflare Pages]
+  D --> H[GitHub Releases snapshots]
+  H --> B
 ```
 
-Full setup (WSL2 or Windows): [CONTRIBUTING.md](CONTRIBUTING.md).
+The batch pipeline computes every ranking before the site builds. The browser searches
+local JSON and loads ECharts on demand. There is no request-time backend, tracking or sign-in.
+The hosting budget target is $0 per month. See [methodology](METHODOLOGY.md) and
+[measured benchmarks](docs/benchmarks/README.md).
+
+## Local development
+
+Use Python 3.12 with uv and Node 24 with Corepack. Install the locked dependencies once.
+The Playwright suite needs Chromium or an installed Chrome on Windows.
+
+```sh
+cd pipeline
+uv sync --locked
+cd ../web
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
+```
+
+A clean build provides navigation and the unpublished state. Follow the
+[synthetic preview runbook](docs/runbooks/frontend.md) to populate the tables and charts.
+
+## Offline verification
+
+With dependencies available, start in the repository root. The default Python suite
+excludes live tests. Run the browser suite only with the synthetic build described
+in the runbook.
+
+```sh
+cd pipeline
+uv run --offline ruff check src tests
+uv run --offline ruff format --check src tests
+uv run --offline mypy
+uv run --offline pytest
+cd ../web
+corepack pnpm check
+corepack pnpm lint
+corepack pnpm format:check
+corepack pnpm test
+corepack pnpm build
+```
 
 ## Documentation
 
