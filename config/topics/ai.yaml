@@ -1,0 +1,11 @@
+project: en.wikipedia
+verify_sitelinks: true
+add:
+  - {qid: Q11660, title: Artificial_intelligence, category: artificial_intelligence}
+  - {qid: Q2539, title: Machine_learning, category: artificial_intelligence}
+  - {qid: Q30642, title: Natural_language_processing, category: artificial_intelligence}
+  - {qid: Q844240, title: Computer_vision, category: artificial_intelligence}
+  - {qid: Q830687, title: Reinforcement_learning, category: artificial_intelligence}
+  - {qid: Q334384, title: Supervised_learning, category: artificial_intelligence}
+  - {qid: Q172491, title: Data_mining, category: artificial_intelligence}
+  - {qid: Q170978, title: Robotics, category: artificial_intelligence}

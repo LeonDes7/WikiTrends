@@ -18,6 +18,4 @@ def test_priority(a: list[int], b: list[int], limit: int, cap: int) -> None:
     assert len({x.qid for x in result}) == len(result) <= limit
     expected = sorted(set(manual))[:limit]
     assert result[: len(expected)] == expected
-    assert len(result) == len(expected) + min(
-        len(set(b) - set(a)), max(0, min(cap, limit) - len(expected))
-    )
+    assert len(result) == len(expected) + min(len(set(b) - set(a)), cap, limit - len(expected))

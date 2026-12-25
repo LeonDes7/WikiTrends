@@ -8,7 +8,7 @@ from tests.fakes.fake_wikimedia import FakeWikimedia
 from tests.unit.test_download import downloader
 from wikitrends.bronze.writer import BronzeWriter
 from wikitrends.config import IngestSettings
-from wikitrends.errors import UpstreamError
+from wikitrends.errors import ConfigError, UpstreamError
 from wikitrends.ingest.seeding import material, seed, tracked
 from wikitrends.lake.local import LocalLake
 from wikitrends.sources.mediawiki import Metadata
@@ -44,6 +44,11 @@ def test_metadata(lake: LocalLake, tmp_path: Path) -> None:
             "Meta",
         }
         assert material("a", ["b", "c"], Counter(a=99, b=1), 0.01) == ("b",)
+        (tmp_path / "topics" / "add.yaml").write_text(
+            "verify_sitelinks: true\nadd: [{qid: Q2, title: Test}]", encoding="utf-8"
+        )
+        with pytest.raises(ConfigError, match="enwiki title for Q2"):
+            seed(meta, p, tmp_path, IngestSettings())
         fake.error(400)
         with pytest.raises(UpstreamError):
             meta.resolve(p, ["invalid"])

@@ -101,10 +101,23 @@ def select_topics(
             if not priority and counts[item.category] >= caps.get(item.category, limit):
                 continue
             chosen[item.qid] = item
-            counts[item.category] += 1
+            if not priority:
+                counts[item.category] += 1
             if len(chosen) == limit:
                 return list(chosen.values())
     return list(chosen.values())
+
+
+def _verify_sitelinks(meta: Metadata, project: str, path: Path, rows: list[dict[str, str]]) -> None:
+    site = project.replace(".wikipedia", "wiki")
+    titles = {
+        e.id: str(e.sitelinks[site]["title"]).replace(" ", "_")
+        for e in entities(meta, [row["qid"] for row in rows], [project])
+        if site in e.sitelinks
+    }
+    for row in rows:
+        if titles.get(row["qid"]) != row["title"].strip().replace(" ", "_"):
+            raise ConfigError(f"Check {site} title for {row['qid']} in {path.name}")
 
 
 def seed(meta: Metadata, project: str, config: Path, cfg: IngestSettings) -> list[Candidate]:
@@ -140,7 +153,10 @@ def seed(meta: Metadata, project: str, config: Path, cfg: IngestSettings) -> lis
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         if data.get("project", project) == project:
             removed.update(data.get("remove", []))
-            for row in data.get("add", []):
+            rows = data.get("add", [])
+            if data.get("verify_sitelinks"):
+                _verify_sitelinks(meta, project, path, rows)
+            for row in rows:
                 additions.append(
                     Candidate(
                         project,
