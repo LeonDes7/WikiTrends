@@ -1,0 +1,18 @@
+---
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import Base from "../../layouts/Base.astro";
+import TopicDetail from "../../components/TopicDetail";
+import { parseIndex } from "../../lib/contracts";
+export function getStaticPaths() {
+  const file = resolve("public/data/v1/index.json");
+  if (!existsSync(file)) return [];
+  const index = parseIndex(JSON.parse(readFileSync(file, "utf8")));
+  return index.topics.map(({ slug, label }) => ({ params: { slug }, props: { slug, label } }));
+}
+const { slug, label } = Astro.props;
+---
+
+<Base title={label}>
+  <TopicDetail slug={slug} client:load />
+</Base>

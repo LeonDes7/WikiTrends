@@ -72,3 +72,69 @@ it("resolves leaderboard links and all 14 categories", () => {
   expect(html.match(/<h3>/g)).toHaveLength(14);
   expect(render(<HomeDashboard initial={{ home, index: topics }} />)).toContain("versions differ");
 });
+
+import TopicDetail from "./TopicDetail";
+import CompareView from "./CompareView";
+import { topic } from "../lib/fixtures.test-data";
+import { alignComparison } from "../lib/series";
+import { tooltipRows } from "./echartsRenderer";
+it("links Compare from the navigation", () => {
+  expect(render(<Header path="/compare/" />)).toContain('href="/compare/" aria-current="page"');
+});
+it("renders accessible topic metrics, links and chart controls", () => {
+  const html = render(<TopicDetail slug={topic.slug} initial={topic} />);
+  for (const part of [
+    "—",
+    topic.wiki_url,
+    'target="_blank"',
+    'rel="noopener noreferrer"',
+    'href="/compare/?topics=sample"',
+    "Old title",
+    "Automatic redirects",
+    'role="img"',
+    'aria-label="Range"',
+    'aria-label="Grain"',
+    "7D",
+    "30D",
+    "90D",
+    "1Y",
+    "3Y",
+    "Daily",
+    "Weekly",
+    "Monthly",
+    "Range peak",
+    "19 Dec 2026",
+  ])
+    expect(html).toContain(part);
+  expect(
+    render(<TopicDetail slug="sample" initial={{ ...topic, daily: { start: null, views: [] } }} />),
+  ).toContain("No observations");
+});
+it("renders a comparison with raw metrics and accessible controls", () => {
+  const html = render(<CompareView initial={{ index, topics: [topic] }} />);
+  for (const part of [
+    "—",
+    "Normalized (0–100)",
+    "Absolute",
+    'aria-label="Mode"',
+    'aria-label="Range"',
+    'aria-label="Grain"',
+    'aria-label="Remove sample"',
+    'aria-pressed="true"',
+    'aria-label="Topic comparison"',
+    "Retained peak",
+    "Range average",
+    'role="img"',
+  ])
+    expect(html).toContain(part);
+  expect(render(<CompareView initial={{ index, topics: [] }} />)).toContain("Choose up to three");
+});
+it("labels missing views, incomplete points and the first peak", () => {
+  const daily = alignComparison([topic], "7d", "daily", "normalized");
+  expect(tooltipRows(daily, 1)[0]).toContain("— views");
+  expect(tooltipRows(daily, 2)[0]).toContain("8 views · 100.0 / 100 · Peak");
+  expect(tooltipRows(daily, 3)[0]).not.toContain("Peak");
+  expect(tooltipRows(alignComparison([topic], "30d", "monthly", "absolute"), 0)[0]).toContain(
+    "(incomplete period)",
+  );
+});

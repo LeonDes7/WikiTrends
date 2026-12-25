@@ -427,3 +427,157 @@ footer p:first-child {
     flex-wrap: wrap;
   }
 }
+
+.analysis-bar,
+.picker,
+.chip,
+.segments,
+.summary-strip {
+  display: flex;
+  align-items: center;
+}
+.analysis-bar,
+.picker,
+.summary-strip {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.analysis-bar {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.analysis-bar h1,
+.chip {
+  overflow-wrap: anywhere;
+}
+.analysis-bar h2 {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.primary-action,
+.segments button[aria-pressed="true"] {
+  color: var(--color-bg);
+  background: var(--color-accent);
+  font-weight: 650;
+}
+a.btn.primary-action:hover {
+  background: var(--color-accent-strong);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--color-border);
+  gap: 1px;
+}
+.metrics div {
+  padding: 14px;
+  background: var(--color-surface);
+}
+.metrics dt,
+.summary-strip,
+.metrics small {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  font-weight: 450;
+}
+.metrics dd {
+  margin-top: 5px;
+  font-size: 1.22rem;
+  font-weight: 650;
+}
+.metrics small {
+  display: block;
+}
+.analysis {
+  padding: 18px;
+  margin-top: 16px;
+}
+.segments {
+  border-radius: 5px;
+  background: var(--color-bg);
+  padding: 3px;
+  flex-wrap: wrap;
+}
+.segments button {
+  border-radius: 3px;
+  color: var(--color-muted);
+  font-size: 0.91rem;
+  font-weight: 550;
+  padding: 6px 11px;
+}
+.segments button:hover:not([aria-pressed="true"]) {
+  color: var(--color-text);
+}
+.summary-strip strong {
+  color: var(--color-text);
+}
+.trend-chart {
+  height: clamp(285px, 36vw, 425px);
+  min-width: 0;
+  margin: 8px 0;
+}
+.picker input {
+  background: var(--color-bg);
+  min-width: min(220px, 100%);
+  flex: 1;
+}
+.picker input:disabled {
+  display: none;
+}
+.chip {
+  gap: 9px;
+  padding: 8px 12px;
+  background: var(--color-surface-2);
+  border-radius: 4px;
+}
+.chip span {
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.comparison {
+  table-layout: auto;
+}
+.comparison th,
+.comparison td {
+  padding: 10px 16px;
+  text-align: right;
+}
+.comparison th:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--color-surface-2);
+}
+@media (max-width: 900px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .bar nav {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .analysis {
+    padding: 10px;
+  }
+  .segments button {
+    padding: 7px 8px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics div {
+    padding: 10px;
+  }
+  .comparison th,
+  .comparison td {
+    padding: 8px;
+  }
+  .summary-strip {
+    gap: 6px;
+  }
+}

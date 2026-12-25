@@ -8,6 +8,20 @@ export default defineConfig({
   output: "static",
   site: process.env.WIKITRENDS_SITE_URL ?? "http://localhost:4321",
   integrations: [react()],
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              // Keep the canvas engine separately cacheable under the lazy chart import.
+              { name: "zrender", test: /[\\/]node_modules[\\/]zrender[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
+  },
   build: { format: "directory" },
 });

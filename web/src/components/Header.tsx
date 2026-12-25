@@ -61,7 +61,7 @@ export default function Header({ path }: { path: string }) {
           </svg>
         </button>
         <nav id="nav" aria-label="Main" className={menu ? "shown" : ""}>
-          {["Home", "Rankings", "Categories"].map((label) => {
+          {["Home", "Rankings", "Categories", "Compare"].map((label) => {
             const href = label === "Home" ? "/" : "/" + label.toLowerCase() + "/";
             return (
               <a
