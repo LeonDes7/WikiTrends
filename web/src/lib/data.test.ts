@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { parse } from "yaml";
 import { it, expect, vi, afterEach } from "vitest";
 import { entry, index, home, fresh } from "./fixtures.test-data";
 import { parseFreshness, parseIndex, parseHome } from "./contracts";
@@ -9,9 +10,10 @@ import { buildSparklineSegments as paths } from "./sparkline";
 
 it("mirrors every category and URL", () => {
   const yaml = readFileSync("../config/categories.yaml", "utf8");
-  const expected = Array.from(yaml.matchAll(/^ {2}(\w+):\s+display_name: (.+)$/gm), (m) => [
-    m[1],
-    m[2],
+  const config: { categories: Record<string, { display_name: string }> } = parse(yaml);
+  const expected = Object.entries(config.categories).map(([key, value]) => [
+    key,
+    value.display_name,
   ]);
   expect(expected).toHaveLength(14);
   expect(categories.map((c) => [c.key, c.displayName])).toEqual(expected);

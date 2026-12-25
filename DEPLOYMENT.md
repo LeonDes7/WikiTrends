@@ -1,13 +1,13 @@
 # Phase 6B launch checklist
 
-**Nothing is deployed.** Live ingestion and deployment are separate opt-ins. Leave both
-unset until the owner approves the corresponding step. Workflows are manual. The target
-is a free `*.pages.dev` site with no custom domain or paid services.
+V1 `ingest-daily` is scheduled for 07:00 UTC and also supports manual dispatch.
+Live ingestion and deployment have separate approval gates. The target is a free
+`*.pages.dev` site with no custom domain or paid services.
 
 ## 1. Owner approvals
 
 - [x] D-S1. Public repository `LeonDes7/WikiTrends`. Run once daily at 07:00 UTC
-  (`0 7 * * *`) only after the first verified deployment. Keep spending disabled.
+  (`0 7 * * *`). Keep spending disabled.
 - [x] D-S2. Use `https://github.com/LeonDes7/WikiTrends` as the public Wikimedia User-Agent contact.
 - [x] D-S3. Store snapshots in `LeonDes7/WikiTrends` with the built-in Actions `GITHUB_TOKEN`.
   Leave snapshot overrides unset. No PAT is needed.
@@ -23,7 +23,7 @@ Git integration. Configure these in Actions settings.
 | Name | Kind | Use |
 |---|---|---|
 | WIKITRENDS_CONTACT | Variable | Approved public contact mapped to WIKITRENDS_USER_AGENT__CONTACT |
-| WIKITRENDS_LIVE | Variable | Set to 1 for approved manual runs on main |
+| WIKITRENDS_LIVE | Variable | Set to 1 for approved scheduled and manual runs on main |
 | WIKITRENDS_SNAPSHOT_REPO | Variable | Optional owner/repository override for daily and backfill |
 | WIKITRENDS_SNAPSHOT_TOKEN | Secret | Optional contents-write token for the chosen snapshot repository |
 | GITHUB_TOKEN | Built in | Job token used when the snapshot token is absent |
@@ -73,5 +73,4 @@ and use the approved upload procedure. Repeating daily ingestion with no new
 date intentionally fails. For bad data see [snapshot rollback](docs/runbooks/snapshots.md)
 and restore the previous Pages deployment. Disable deployment during investigation.
 
-- [ ] After verifying the first live deployment, uncomment the single 07:00 UTC schedule
-  in `.github/workflows/ingest-daily.yml` and verify its first run.
+- [ ] Verify the scheduled `ingest-daily` run in GitHub Actions and review its job summary.
