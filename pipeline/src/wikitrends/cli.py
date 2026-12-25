@@ -16,7 +16,7 @@ from typing import Annotated, Any
 
 import typer
 
-from wikitrends import __version__
+from wikitrends import __version__, refresh
 from wikitrends.config import Settings, load_settings
 from wikitrends.errors import ExitCode, NotImplementedYetError, WikiTrendsError
 from wikitrends.export import writer
@@ -389,7 +389,25 @@ def export(ctx: typer.Context, out: Path | None = None) -> None:
     _emit({"out": target})
 
 
-_placeholder("run", "Spec 06 (deployment and monitoring)", "Run the full daily pipeline.")
+@app.command()
+def run(
+    ctx: typer.Context,
+    project: str | None = None,
+    final_attempt: bool = False,
+    out: Path | None = None,
+    allow_shrink: bool = False,
+) -> None:
+    """Rebuild from daily observations and publish only after validation."""
+    st = _state(ctx)
+    result = refresh.daily_run(
+        st.settings,
+        st.run_id,
+        project=project,
+        final=final_attempt,
+        out=out or st.settings.resolve_path(Path(".export")),
+        allow_shrink=allow_shrink,
+    )
+    _emit(result)
 
 
 study_app = typer.Typer(no_args_is_help=True)

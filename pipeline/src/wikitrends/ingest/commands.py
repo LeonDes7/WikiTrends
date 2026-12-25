@@ -27,6 +27,7 @@ def restore(
     *,
     daily_run: bool,
     seed_run: bool = False,
+    include_bronze_api: bool = False,
 ) -> set[str]:
     latest = store.latest_valid()
     if not latest:
@@ -35,6 +36,8 @@ def restore(
     keep = settings.ingest.bronze_dump_retention_days
     deleted = set()
     prefixes = {"state/", "ops/", "bronze/_index/", "bronze/seeds/"}
+    if include_bronze_api:
+        prefixes.add("bronze/pageviews_api/")
     if seed_run:
         prefixes.add("bronze/top_api/")
     for entry in store.read_manifest(latest).files:
@@ -101,7 +104,8 @@ def run(
     final: bool = False,
     budget: int | None = None,
     client: WikimediaClient | None = None,
-) -> None:
+    unified: bool = False,
+) -> set[str]:
     end = end or utcnow().date() - timedelta(days=1)
     start = start or end - timedelta(days=settings.ingest.history_days - 1)
     project = project or settings.ingest.projects[0]
@@ -119,13 +123,22 @@ def run(
     sha = git_sha()
 
     def publish(deleted: set[str]) -> None:
+        if unified:
+            return
         store.publish(
             lake, run_id=run_id, git_sha=sha, carry_forward=True, delete_paths=sorted(deleted)
         )
 
     with client:
         deleted = (
-            restore(settings, store, lake, daily_run=command == "daily", seed_run=command == "seed")
+            restore(
+                settings,
+                store,
+                lake,
+                daily_run=command == "daily",
+                seed_run=command == "seed",
+                include_bronze_api=unified,
+            )
             if settings.snapshots.backend == SnapshotBackendKind.GITHUB_RELEASE
             else set()
         )
@@ -181,3 +194,9 @@ def run(
         )
         if session.status == "failed":
             raise DataQualityError("date failures recorded")
+        if unified and (
+            session.status != "success"
+            or not any(row[-1] in ("ingested", "fallback") for row in session.days)
+        ):
+            raise DataQualityError("daily ingestion did not complete a date")
+        return session.deleted
