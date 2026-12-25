@@ -1,0 +1,259 @@
+"""Recoverable V2 sessions. Only snapshot-backed files survive a restart."""
+
+import gzip
+import json
+import time
+from collections.abc import Callable
+from dataclasses import asdict
+from datetime import UTC, date, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import httpx
+import psutil
+from pydantic import TypeAdapter
+
+from wikitrends.bronze.writer import BronzeWriter
+from wikitrends.config import HttpSettings, load_settings
+from wikitrends.errors import ConfigError, DataQualityError
+from wikitrends.http import WikimediaClient
+from wikitrends.http.cache import ResponseCache
+from wikitrends.lake.local import LocalLake, atomic_write_bytes
+from wikitrends.ops.gap_ledger import GapLedger
+from wikitrends.runctx import git_sha, new_run_id, utcnow
+
+from .clean import Observation, clean
+from .collect import Counts, Day, Source, collect
+from .models import Board, Index, Week
+from .plan import WEEK, days, monday, status, window
+from .publish import checkpoint, expired, gate, pack
+from .rank import HISTORY, History, movement, rank
+from .resolve import Cache, resolve
+from .settings import PROFILE, ROOT, enabled, store
+
+
+class DeadlineError(Exception):
+    """Checkpoint before the job timeout."""
+
+
+class Session:
+    def __init__(
+        self,
+        root: Path,
+        lake: LocalLake,
+        now: datetime,
+        clock: Callable[[], float],
+        sleep: Callable[[float], None],
+    ):
+        self.root = root
+        self.lake = lake
+        self.store = store(root)
+        if now.tzinfo is None:
+            raise ValueError("Timezone required")
+        self.now = now.astimezone(UTC)
+        self.clock = clock
+        self.sleep = sleep
+        self.started = self.last = clock()
+        self.run_id = new_run_id()
+        self.sha = git_sha(ROOT)
+        self.records: dict[date, Day] = {}
+        self.history: History = {}
+        self.withheld: set[date] = set()
+        self.cache: Cache = {}
+        self.counts = Counts()
+        self.peak = 0
+        self.process = psutil.Process()
+
+    def restore(self) -> None:
+        if self.store.latest_valid() is None:
+            return
+        self.store.restore(self.lake)
+        index = Index.model_validate_json(self.lake.read_bytes("export/meta/weeks.json"))
+        self.withheld = set(index.withheld_weeks)
+        for entry in index.weeks:
+            board = Board.model_validate_json(self.lake.read_bytes("export/" + entry.file))
+            self.history[entry.week_start] = board
+            self.cache.update(
+                {r.article_id: (r.page_id, r.canonical_title) for r in board.records if r.page_id}
+            )
+        for key in self.lake.iter_keys("bronze/"):
+            record = Day.model_validate_json(gzip.decompress(self.lake.read_bytes(key)))
+            if (
+                record.date not in self.records
+                or self.records[record.date].requested_at < record.requested_at
+            ):
+                self.records[record.date] = record
+
+    def save(self) -> None:
+        remove: set[str] = set()
+        starts = {monday(d) for d in self.records}
+        for start in expired(starts, PROFILE.raw_retention_weeks):
+            remove.add(f"silver/v2_observations/{start}.json.gz")
+            remove.add(f"gold/v2_weeks/{start}.json")
+            for d in days(start):
+                self.records.pop(d, None)
+                remove.update(f"bronze/{folder}/{d}.json.gz" for folder in ("top_day", "rejected"))
+        for record in self.records.values():
+            if record.run_id == self.run_id and record.object_key:
+                pack(self.lake.path(record.object_key), record.model_dump_json().encode())
+        for start in expired(set(self.history), PROFILE.window_weeks):
+            del self.history[start]
+        self.withheld -= expired(self.withheld | set(self.history), PROFILE.window_weeks)
+        self.counts.bytes_published += checkpoint(
+            self.store,
+            self.root,
+            self.lake,
+            self.history,
+            withheld=self.withheld,
+            run_id=self.run_id,
+            sha=self.sha,
+            remove=remove,
+        )
+        self.last = self.clock()
+
+    def tick(self) -> None:
+        self.peak = max(self.peak, self.process.memory_info().rss)
+        # Leave time for a final request and atomic snapshot promotion.
+        if self.clock() - self.started >= (PROFILE.max_runtime_minutes - 2) * 60:
+            raise DeadlineError
+        if self.clock() - self.last >= (PROFILE.checkpoint_minutes - 1) * 60:
+            self.save()
+
+    def wait(self, delay: float) -> None:
+        while delay > 0:
+            self.tick()
+            step = min(delay, 15.0)
+            self.sleep(step)
+            delay -= step
+        self.tick()
+
+    def week(
+        self, source: Source, start: date, command: str, *, refresh: bool, revise: bool
+    ) -> None:
+        previous = self.history.get(start)
+        if previous and not revise:
+            return
+        dates = days(start)
+        if start < date(2015, 7, 1) or dates[-1] >= self.now.date():
+            raise ValueError("Expected a closed UTC week")
+        if command in {"collect", "backfill"} or refresh:
+            collect(source, start, self.records, refresh=refresh)
+        records = [self.records[d] for d in dates if d in self.records]
+        observed = [r.date for r in records if r.status == "stored"]
+        state = status(start, set(observed), self.now)
+        observations = clean(records)
+        pack(
+            self.lake.path(f"silver/v2_observations/{start}.json.gz"),
+            TypeAdapter(list[Observation]).dump_json(observations),
+        )
+        week = Week(
+            week_start=start,
+            week_end=dates[-1],
+            status=state,
+            observed_dates=observed,
+            missing_dates=sorted(set(dates) - set(observed)),
+            delayed_dates=[r.date for r in records if r.status == "stored" and r.attempts > 1],
+            published_at=None,
+            revision=previous.week.revision + 1 if previous else 1,
+            leaderboard_count=0,
+            run_id=self.run_id,
+            git_sha=self.sha,
+            left_censored=sum(d < start for d in self.history) < HISTORY,
+        )
+        if state == "withheld" and not previous:
+            self.withheld.add(start)
+        if command != "collect" and state in {"complete", "incomplete"}:
+            rows = rank(start, observations)
+            week.leaderboard_count = len(rows)
+            board = Board(week=week, records=rows)
+            gate(board, self.records, observations)
+            resolve(source, [r.article_id for r in rows], self.cache)
+            board.records = movement(rows, self.history, self.cache)
+            gate(board, self.records, observations)
+            if command == "rank":
+                atomic_write_bytes(
+                    self.root / "candidates" / f"{start}.json", board.model_dump_json().encode()
+                )
+                return
+            board.week.published_at = utcnow()
+            week = board.week
+            self.history[start] = board
+            self.withheld.discard(start)
+            self.counts.weeks_published += 1
+            self.counts.records_published += len(rows)
+        self.lake.write_bytes(f"gold/v2_weeks/{start}.json", week.model_dump_json().encode())
+
+    def metrics(self) -> None:
+        values = {
+            **asdict(self.counts),
+            "duration_s": self.clock() - self.started,
+            "peak_memory_bytes": max(self.peak, self.process.memory_info().rss),
+        }
+        atomic_write_bytes(
+            self.root / "ops" / "runs" / f"{self.run_id}.json", json.dumps(values).encode()
+        )
+
+
+def run(
+    root: Path,
+    command: str,
+    *,
+    start: date | None = None,
+    refresh: bool = False,
+    revise: bool = False,
+    now: datetime | None = None,
+    transport: httpx.BaseTransport | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Counts:
+    if transport is None and not enabled():
+        raise ConfigError("v2.enabled is false")
+    if command not in {"collect", "rank", "publish", "backfill"}:
+        raise ValueError("Unknown weekly command")
+    if command == "backfill" and (start or refresh or revise):
+        raise ValueError("Backfill cannot revise history")
+    root.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=root) as tmp:
+        session = Session(root, LocalLake(Path(tmp) / "lake"), now or utcnow(), clock, sleep)
+        try:
+            session.restore()
+            settings = load_settings(ROOT / "config/pipeline.yaml").model_copy(
+                update={"http": HttpSettings(max_retries=0)}
+            )
+            with WikimediaClient(
+                settings,
+                transport=transport,
+                clock=clock,
+                sleep=session.wait,
+                cache=ResponseCache(Path(tmp) / "http"),
+            ) as client:
+                source = Source(
+                    client,
+                    BronzeWriter(LocalLake(Path(tmp) / "scratch"), session.run_id, settings.ingest),
+                    GapLedger(session.run_id),
+                    session.counts,
+                    session.tick,
+                )
+                starts = (
+                    window(session.now)
+                    if command == "backfill"
+                    else [start or monday(session.now.date()) - WEEK]
+                )
+                try:
+                    for first in starts:
+                        session.tick()
+                        session.week(source, first, command, refresh=refresh, revise=revise)
+                except DeadlineError:
+                    session.counts.reason = "time_limit"
+                if command != "rank":
+                    session.save()
+                    session.store.prune(PROFILE.retention, dry_run=False)
+        except DataQualityError:
+            session.counts.reason = "gate_failed"
+            raise
+        except Exception:
+            session.counts.reason = "failed"
+            raise
+        finally:
+            session.metrics()
+        return session.counts

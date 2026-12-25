@@ -1,0 +1,204 @@
+import gzip
+import json
+from datetime import UTC, date, datetime, timedelta
+
+import httpx
+import pytest
+
+from tests.fakes.weekly import Weekly
+from wikitrends.errors import DataQualityError
+from wikitrends.lake.local import LocalLake
+from wikitrends.weekly.backfill import Session, run
+from wikitrends.weekly.collect import Day
+from wikitrends.weekly.models import SCHEMAS, Board, Index
+from wikitrends.weekly.plan import WEEK, days, window
+from wikitrends.weekly.settings import ROOT, store
+
+NOW = datetime(2025, 2, 6, 12, tzinfo=UTC)
+START = window(NOW)[-1]
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def execute(root, fake, command="publish", **kwargs):
+    clock = Clock()
+    return run(
+        root,
+        command,
+        now=NOW,
+        transport=httpx.MockTransport(fake),
+        clock=clock,
+        sleep=clock.sleep,
+        **kwargs,
+    )
+
+
+def restore(root):
+    lake = LocalLake(root / "read")
+    store(root).restore(lake)
+    return lake
+
+
+def index(root):
+    return Index.model_validate_json(restore(root).read_bytes("export/meta/weeks.json"))
+
+
+def test_contracts():
+    for name, model in SCHEMAS.items():
+        assert (
+            json.loads((ROOT / f"schemas/v2/{name}.schema.json").read_text())
+            == model.model_json_schema()
+        )
+
+
+def test_week(tmp_path):
+    f = Weekly()
+    dates = list(map(str, days(START)))
+    f.responses = {dates[0]: [404], dates[1]: [429, 503], dates[2]: [404] * 3, dates[3]: [0]}
+    counts = execute(tmp_path, f, "collect")
+    assert (counts.top_requests, counts.top_retries) == (12, 5)
+    assert counts.days_rejected == counts.days_missing == 1
+    lake = restore(tmp_path)
+    record = Day.model_validate_json(
+        gzip.decompress(lake.read_bytes(f"bronze/rejected/{dates[3]}.json.gz"))
+    )
+    assert record.payload == {"items": []}
+    assert execute(tmp_path, f, "collect").top_requests == 2
+    assert execute(tmp_path, f).records_published == 900
+    assert index(tmp_path).weeks[0].revision == 1
+    assert execute(tmp_path, f, refresh=True).top_requests == 0
+    before = store(tmp_path).latest_valid()
+    assert execute(tmp_path, f, refresh=True, revise=True).top_requests == 7
+    assert index(tmp_path).weeks[0].revision == 2
+    assert store(tmp_path).get(before.snapshot_id) == before
+
+
+def test_gate_atomic(tmp_path):
+    execute(tmp_path, Weekly(), "publish", refresh=True)
+    before = store(tmp_path).latest_valid()
+    with pytest.raises(DataQualityError, match="volume_anomaly") as error:
+        execute(tmp_path, Weekly(899), "publish", refresh=True, revise=True)
+    assert error.value.exit_code == 4
+    assert store(tmp_path).latest_valid() == before
+
+
+def test_caps(tmp_path):
+    f = Weekly()
+    f.responses = {str(d): [404] * 3 for d in days(START)}
+    counts = execute(tmp_path, f, "collect")
+    assert counts.top_requests == 21 and counts.top_retries == 14
+    assert counts.reason == "budget_exhausted"
+    assert execute(tmp_path, f).weeks_published == 0
+    assert index(tmp_path).withheld_weeks == [START]
+    f.responses = {"action": [503] * 40}
+    counts = execute(tmp_path, f, refresh=True)
+    assert counts.resolution_requests == 28
+    lake = restore(tmp_path)
+    board = Board.model_validate_json(lake.read_bytes("export/" + index(tmp_path).weeks[0].file))
+    assert all("unresolved" in r.flags for r in board.records)
+
+
+def test_rollback(tmp_path, monkeypatch):
+    execute(tmp_path, Weekly(), "collect")
+    before = store(tmp_path).latest_valid()
+    from wikitrends.weekly.settings import Backend
+
+    def fail(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Backend, "upload_asset", fail)
+    with pytest.raises(OSError, match="disk full"):
+        execute(tmp_path, Weekly())
+    assert store(tmp_path).latest_valid() == before
+
+
+@pytest.mark.slow
+def test_full_backfill_resume(tmp_path, monkeypatch):
+    fake = Weekly()
+    original = Session.tick
+
+    def crash(self):
+        original(self)
+        if self.counts.top_requests == 15:
+            self.save()
+            raise InterruptedError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Session, "tick", crash)
+        with pytest.raises(InterruptedError):
+            execute(tmp_path, fake, "backfill")
+    counts = execute(tmp_path, fake, "backfill")
+    assert counts.top_requests == 363
+    assert counts.resolution_requests == 0
+    assert counts.reason == "complete"
+    assert all(fake.calls[str(d)] == 1 for start in window(NOW) for d in days(start))
+    assert len(index(tmp_path).weeks) == 54
+    assert counts.records_published == 52 * 900
+    assert len(list(restore(tmp_path).iter_keys("bronze/top_day/"))) == 378
+    assert all(s.release.tag.startswith("v2lake-") for s in store(tmp_path).list_snapshots())
+
+
+def test_time_limit_and_interval(tmp_path):
+    clock = Clock()
+    fake = Weekly()
+    saves = []
+
+    def delayed(req):
+        clock.t += 1800
+        saves.append(len(store(tmp_path).list_snapshots()))
+        return fake(req)
+
+    result = run(
+        tmp_path,
+        "backfill",
+        now=NOW,
+        transport=httpx.MockTransport(delayed),
+        clock=clock,
+        sleep=clock.sleep,
+    )
+    assert result.reason == "time_limit"
+    assert saves[:3] == [0, 1, 2]
+    assert len(store(tmp_path).list_snapshots()) > saves[-1]
+
+
+def test_incomplete_and_immutable(tmp_path):
+    fake = Weekly(10)
+    fake.responses = {str(START): [404] * 3}
+    result = execute(tmp_path, fake, refresh=True)
+    assert result.weeks_published == 1
+    assert index(tmp_path).weeks[0].status == "incomplete"
+    assert execute(tmp_path, fake, "publish").top_requests == 0
+
+
+def test_disabled_and_invalid(tmp_path):
+    from wikitrends.errors import ConfigError
+
+    with pytest.raises(ConfigError):
+        run(tmp_path, "collect")
+    for start in [date(2015, 6, 29), START + WEEK, START + timedelta(days=1)]:
+        with pytest.raises(ValueError):
+            execute(tmp_path, Weekly(), "collect", start=start)
+
+
+def test_isolated_retention(tmp_path):
+    marker = tmp_path / "v2-snapshots/releases/lake-20250101T000000Z-123456/release.json"
+    marker.parent.mkdir(parents=True)
+    marker.write_bytes(b"unreadable V1 fixture")
+    first = START - 62 * WEEK
+    execute(tmp_path, Weekly(1), "collect", start=first)
+    old = store(tmp_path).latest_valid()
+    execute(tmp_path, Weekly(1), "collect")
+    old_keys = {e.path for e in store(tmp_path).read_manifest(old).files}
+    current = set(restore(tmp_path).iter_keys())
+    assert f"bronze/top_day/{first}.json.gz" in old_keys - current
+    assert f"silver/v2_observations/{first}.json.gz" in old_keys - current
+    assert marker.read_bytes() == b"unreadable V1 fixture"

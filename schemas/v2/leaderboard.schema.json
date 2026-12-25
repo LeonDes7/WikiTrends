@@ -1,0 +1,140 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "article_id": {
+      "minLength": 1,
+      "title": "Article Id",
+      "type": "string"
+    },
+    "avg_daily_rank": {
+      "minimum": 1,
+      "title": "Avg Daily Rank",
+      "type": "number"
+    },
+    "best_daily_rank": {
+      "minimum": 1,
+      "title": "Best Daily Rank",
+      "type": "integer"
+    },
+    "canonical_title": {
+      "title": "Canonical Title",
+      "type": "string"
+    },
+    "flags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+    },
+    "movement": {
+      "default": "unknown",
+      "enum": [
+        "new",
+        "returning",
+        "rising",
+        "falling",
+        "steady",
+        "unknown"
+      ],
+      "title": "Movement",
+      "type": "string"
+    },
+    "observed_days": {
+      "maximum": 7,
+      "minimum": 1,
+      "title": "Observed Days",
+      "type": "integer"
+    },
+    "observed_views": {
+      "minimum": 0,
+      "title": "Observed Views",
+      "type": "integer"
+    },
+    "page_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Page Id"
+    },
+    "previous_rank": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Rank"
+    },
+    "rank": {
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Rank",
+      "type": "integer"
+    },
+    "rank_delta": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rank Delta"
+    },
+    "resolution_status": {
+      "default": "unresolved",
+      "enum": [
+        "resolved",
+        "unresolved"
+      ],
+      "title": "Resolution Status",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "streak_censored": {
+      "default": false,
+      "title": "Streak Censored",
+      "type": "boolean"
+    },
+    "streak_weeks": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Streak Weeks",
+      "type": "integer"
+    },
+    "week_start": {
+      "format": "date",
+      "title": "Week Start",
+      "type": "string"
+    }
+  },
+  "required": [
+    "article_id",
+    "canonical_title",
+    "week_start",
+    "rank",
+    "observed_views",
+    "observed_days",
+    "best_daily_rank",
+    "avg_daily_rank"
+  ],
+  "title": "Leader",
+  "type": "object"
+}

@@ -1,0 +1,114 @@
+"""One physical HTTP attempt per call. Retries share the client's host limiter."""
+
+import datetime as dt
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel
+
+from wikitrends.bronze.writer import BronzeWriter
+from wikitrends.http import WikimediaClient
+from wikitrends.ops.gap_ledger import GapLedger
+from wikitrends.sources import contracts as c
+from wikitrends.sources import top_api
+
+from .plan import days
+from .settings import PROFILE, PROJECT
+
+SERVER_ERROR = 500
+
+
+class Day(BaseModel):
+    schema_version: Literal[1] = 1
+    date: dt.date
+    status: Literal["stored", "missing", "rejected"]
+    http_status: int | None
+    attempts: int
+    rows: int | None
+    object_key: str | None
+    requested_at: dt.datetime
+    run_id: str
+    payload: dict[str, object] | str | None
+    previous_titles: list[str] = []
+
+
+@dataclass
+class Counts:
+    top_requests: int = 0
+    top_retries: int = 0
+    resolution_requests: int = 0
+    days_stored: int = 0
+    days_missing: int = 0
+    days_rejected: int = 0
+    weeks_published: int = 0
+    records_published: int = 0
+    bytes_published: int = 0
+    reason: str = "complete"
+
+
+@dataclass
+class Source:
+    client: WikimediaClient
+    writer: BronzeWriter
+    ledger: GapLedger
+    counts: Counts
+    tick: Callable[[], None]
+
+
+def collect(
+    source: Source, start: dt.date, records: dict[dt.date, Day], *, refresh: bool = False
+) -> None:
+    dates = days(start)
+    for day in dates:
+        c.check_day(day)
+    for day in dates:
+        old = records.get(day)
+        if old and old.status == "stored" and not refresh:
+            continue
+        for attempt in range(1, 2 + PROFILE.top_retry_per_week // PROFILE.top_base_per_week):
+            source.tick()
+            if source.counts.top_requests >= PROFILE.backfill_top_cap:
+                source.counts.reason = "budget_exhausted"
+                return
+            record = top_api.fetch_day(
+                source.client, source.writer, source.ledger, PROJECT, day, refresh=True
+            )
+            source.counts.top_requests += 1
+            source.counts.top_retries += int(attempt > 1)
+            if record.outcome in ("stored", "contract_violation") or (
+                record.status not in (0, 404, 429) and record.status < SERVER_ERROR
+            ):
+                break
+        result: Literal["stored", "missing", "rejected"] = "missing"
+        rows = None
+        if record.outcome == "stored":
+            result = "stored"
+            rows = len(c.top(record.body, PROJECT, day).articles)
+            source.counts.days_stored += 1
+        elif record.outcome == "contract_violation":
+            result = "rejected"
+            source.counts.days_rejected += 1
+        else:
+            source.counts.days_missing += 1
+        previous_titles = []
+        if old and old.status == "stored":
+            previous_titles = [r.article for r in c.top(old.payload, PROJECT, day).articles]
+        path = f"bronze/{'rejected' if result == 'rejected' else 'top_day'}/{day}.json.gz"
+        records[day] = Day(
+            date=day,
+            status=result,
+            http_status=record.status or None,
+            attempts=attempt,
+            rows=rows,
+            object_key=path,
+            requested_at=record.requested_at,
+            run_id=record.run_id,
+            payload=record.body,
+            previous_titles=previous_titles,
+        )
+    if source.counts.top_requests >= PROFILE.backfill_top_cap or (
+        source.counts.top_requests == PROFILE.top_base_per_week + PROFILE.top_retry_per_week
+        and any(records[d].status != "stored" for d in dates)
+    ):
+        source.counts.reason = "budget_exhausted"

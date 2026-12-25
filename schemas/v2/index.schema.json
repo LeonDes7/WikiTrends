@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "Entry": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "pending",
+            "incomplete",
+            "withheld"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "week_start": {
+          "format": "date",
+          "title": "Week Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "week_start",
+        "status",
+        "revision",
+        "file"
+      ],
+      "title": "Entry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "latest_week": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Latest Week"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "weeks": {
+      "items": {
+        "$ref": "#/$defs/Entry"
+      },
+      "maxItems": 54,
+      "title": "Weeks",
+      "type": "array"
+    },
+    "window_end": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Window End"
+    },
+    "window_start": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Window Start"
+    },
+    "withheld_weeks": {
+      "items": {
+        "format": "date",
+        "type": "string"
+      },
+      "title": "Withheld Weeks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "window_start",
+    "window_end",
+    "latest_week",
+    "withheld_weeks",
+    "weeks"
+  ],
+  "title": "Index",
+  "type": "object"
+}
