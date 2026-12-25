@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { parseFreshness, parseHome, parseIndex } from "./contracts";
+import {
+  validSlug,
+  parseTopic,
+  type TopicData,
+  parseFreshness,
+  parseHome,
+  parseIndex,
+} from "./contracts";
 export type DataState<T> =
   | { kind: "loading" }
   | { kind: "unpublished" }
@@ -52,4 +59,24 @@ export function useData<T>(load: () => Promise<DataState<T>>, enabled = true) {
     }
   }
   return { state, retry };
+}
+
+const loaders = new Map<string, () => Promise<DataState<TopicData>>>();
+export function fetchTopic(slug: string): Promise<DataState<TopicData>> {
+  if (!validSlug(slug))
+    return Promise.resolve({
+      kind: "error",
+      message: "Invalid topic slug",
+      retry: () => fetchTopic(slug),
+    });
+  let load = loaders.get(slug);
+  if (!load) {
+    load = resource("topics/" + slug + ".json", (value) => {
+      const data = parseTopic(value);
+      if (data.slug !== slug) throw new Error("Topic identity mismatch");
+      return data;
+    });
+    loaders.set(slug, load);
+  }
+  return load();
 }

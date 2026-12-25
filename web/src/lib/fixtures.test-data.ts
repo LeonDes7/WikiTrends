@@ -42,3 +42,18 @@ export const fresh: FreshnessData = {
   run_id: "fixture",
   git_sha: "test",
 };
+
+export const topic = {
+  ...scope,
+  slug: entry.slug,
+  label: entry.label,
+  category: entry.category,
+  stats: entry.stats,
+  qid: "Q1",
+  title: "Sample",
+  former_titles: ["Old_title"],
+  wiki_url: "https://en.wikipedia.org/wiki/Sample",
+  daily: { start: "2026-12-17", views: [4, null, 8, 8] },
+  weekly: [{ start: "2026-12-14", views: 20, complete: false }],
+  monthly: [{ start: "2026-12-01", views: 20, complete: false }],
+};

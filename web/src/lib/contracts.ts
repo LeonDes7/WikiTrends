@@ -71,7 +71,8 @@ const optional =
   (check: Check): Check =>
   (v) =>
     v === null || check(v);
-const slug: Check = (v) => text(v) && /^[a-z0-9-]+$/.test(v);
+export const validSlug = (v: unknown): v is string => text(v) && /^[a-z0-9-]+$/.test(v);
+const slug = validSlug;
 const list =
   (limit: number): Check =>
   (v) =>
@@ -142,5 +143,52 @@ export function parseIndex(v: unknown) {
     new Set(v.topics.map((t) => t.slug)).size !== v.size
   )
     throw new Error("Invalid topic index");
+  return v;
+}
+
+export interface DailyData {
+  start: string | null;
+  views: (number | null)[];
+}
+export interface PeriodData {
+  start: string;
+  views: number | null;
+  complete: boolean;
+}
+export interface TopicData extends Omit<IndexData, "topics">, Omit<Entry, "sparkline"> {
+  qid: string;
+  title: string;
+  former_titles: string[];
+  wiki_url: string;
+  daily: DailyData;
+  weekly: PeriodData[];
+  monthly: PeriodData[];
+}
+const daily = shape<DailyData>({
+  start: optional(day),
+  views: (v) => Array.isArray(v) && v.every(optional(count)),
+});
+const period = shape<PeriodData>({
+  start: day,
+  views: optional(count),
+  complete: (v) => typeof v === "boolean",
+});
+const periods: Check = (v) => Array.isArray(v) && v.every(period);
+const topic = shape<TopicData>({
+  ...universe,
+  slug,
+  label: text,
+  category: text,
+  stats,
+  qid: (v) => text(v) && /^Q[0-9]+$/.test(v),
+  title: text,
+  former_titles: (v) => Array.isArray(v) && v.every(text),
+  wiki_url: (v) => text(v) && v.startsWith("https://en.wikipedia.org/wiki/") && URL.canParse(v),
+  daily,
+  weekly: periods,
+  monthly: periods,
+});
+export function parseTopic(v: unknown): TopicData {
+  if (!topic(v) || (!v.daily.start && v.daily.views.length)) throw new Error("Invalid topic data");
   return v;
 }

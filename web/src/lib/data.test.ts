@@ -92,3 +92,51 @@ it("splits at gaps and handles flat and isolated observations", () => {
   expect(paths([0, 0]).join()).toBe("M2.0 15.0L98.0 15.0");
   expect(paths([null, 10, null]).join()).not.toMatch(/NaN|Infinity/);
 });
+
+import { topic } from "./fixtures.test-data";
+import { parseTopic } from "./contracts";
+import { fetchTopic } from "./data";
+it("matches all topic schema keys and nested definitions", () => {
+  const schema = JSON.parse(readFileSync("../schemas/topic.schema.json", "utf8"));
+  expect(parseTopic(topic)).toEqual(topic);
+  for (const [value, def] of [
+    [topic, schema],
+    [topic.stats, schema.$defs.Stats],
+    [topic.daily, schema.$defs.Daily],
+    [topic.weekly[0], schema.$defs.Period],
+  ]) {
+    expect(Object.keys(value).sort()).toEqual(def.required.sort());
+  }
+  for (const key of Object.keys(topic))
+    expect(() => parseTopic({ ...topic, [key]: undefined })).toThrow();
+  for (const patch of [
+    { extra: 0 },
+    { wiki_url: "javascript:alert(1)" },
+    { qid: "123" },
+    { daily: { start: null, views: [1] } },
+    { daily: { start: "2024-02-30", views: [] } },
+    { daily: { ...topic.daily, views: [-1] } },
+    { monthly: [{ ...topic.monthly[0], complete: 1 }] },
+    { weekly: [{ ...topic.weekly[0], extra: true }] },
+    { former_titles: [null] },
+    { stats: { ...entry.stats, rank_all: 0 } },
+  ])
+    expect(() => parseTopic({ ...topic, ...patch })).toThrow();
+});
+it("rejects unsafe slugs, shares topic requests and retries per slug", async () => {
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json(topic));
+  vi.stubGlobal("fetch", mock);
+  expect((await fetchTopic("../bad")).kind).toBe("error");
+  expect(mock).not.toHaveBeenCalled();
+  expect((await fetchTopic("gone")).kind).toBe("unpublished");
+  expect(fetchTopic("sample")).toBe(fetchTopic("sample"));
+  const failed = await fetchTopic("sample");
+  if (failed.kind !== "error") throw Error("expected error");
+  expect(await failed.retry()).toEqual({ kind: "ready", data: topic });
+  expect(mock).toHaveBeenLastCalledWith("/data/v1/topics/sample.json");
+  expect(mock).toHaveBeenCalledTimes(3);
+});
