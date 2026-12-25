@@ -1,0 +1,11 @@
+---
+import Base from "../layouts/Base.astro";
+import ArticleLookup from "../components/ArticleLookup";
+---
+
+<Base title="Article lookup" description="Search English Wikipedia and explore article pageviews.">
+  <h1>Article lookup</h1>
+  <ArticleLookup client:only="react">
+    <p slot="fallback">Loading article search&hellip;</p>
+  </ArticleLookup>
+</Base>

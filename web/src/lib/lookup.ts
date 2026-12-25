@@ -33,13 +33,13 @@ function channel() {
         redirect: "error",
         signal: AbortSignal.timeout(15000),
       });
-      if (response.status === 429) {
+      if (response.status === 429 || response.status === 503) {
         const retry = response.headers.get("Retry-After");
         const seconds = Number(retry);
         next =
           Date.now() +
           Math.max(
-            60000,
+            response.status === 429 ? 60000 : next - Date.now(),
             (Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retry ?? "") - Date.now()) || 0,
           );
       }

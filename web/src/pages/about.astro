@@ -17,7 +17,8 @@ import Base from "../layouts/Base.astro";
     <p>
       A batch pipeline collects public Wikimedia data. DuckDB and dbt turn the observations into
       checked tables and small JSON files. Astro builds static pages designed for Cloudflare Pages.
-      Your browser searches and charts those files locally. No account is required.
+      Dashboard searches use those files locally. The article lookup sends searches and article
+      titles directly to Wikimedia, which receives your IP address. No account is required.
     </p>
     <h2>Data and licensing</h2>
     <p>

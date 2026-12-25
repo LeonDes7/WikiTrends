@@ -57,6 +57,25 @@ it("encodes search input and returns titles only", async () => {
   expect(url.searchParams.getAll("origin")).toEqual(["*"]);
   expect(url.searchParams.get("srsearch")).toBe("a&origin=bad");
 });
+it.each([429, 503])("honors numeric and HTTP-date Retry-After on %i", async (status) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-20T00:00:00Z"));
+  const client = setup();
+  for (const retry of ["90", "Sun, 20 Dec 2026 00:03:01 GMT"]) {
+    request.mockResolvedValueOnce(
+      new Response(null, { status, headers: { "Retry-After": retry } }),
+    );
+    await expect(client.search("Test")).rejects.toMatchObject({ status });
+    request.mockClear();
+    request.mockResolvedValueOnce(Response.json({ query: { search: [] } }));
+    const pending = client.search("Test");
+    await vi.advanceTimersByTimeAsync(89999);
+    expect(request).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
+  }
+});
 it("allows a retry after rate limiting and preserves monthly gaps", async () => {
   vi.useFakeTimers();
   const client = setup();
