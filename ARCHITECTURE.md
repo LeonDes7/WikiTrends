@@ -2,7 +2,7 @@
 
 Approved by the owner 2026-12-24; scope revised the same day (13 specs → 6, see
 [ROADMAP.md](ROADMAP.md)). Implemented: Spec 01 (foundation) and Spec 02 (ingestion, not yet
-validated against live services). Specs 03 and 04 are implemented offline. Specs 05 and 06 remain.
+validated against live services). Specs 03 through 05 are implemented offline. Spec 06 remains.
 
 Background and earlier alternatives: [docs/phase-0/PHASE_0_REPORT.md](docs/phase-0/PHASE_0_REPORT.md)
 (written for the larger original scope). Source facts: [DATA_SOURCES.md](DATA_SOURCES.md).
@@ -38,6 +38,11 @@ flowchart LR
 | Tests              | pytest, Hypothesis, dbt tests, Vitest, Playwright, axe-core                                                         |
 
 Spec 04 uses TypeScript for local search, sorting and pagination, with inline SVG for sparklines.
+Spec 05 builds topic URLs and titles from the public index when present. The topic and comparison
+islands fetch local v1 files and load modular ECharts and its canvas engine only for populated charts.
+The comparison URL carries up to three slugs, range, grain and mode. Each normalized series uses
+its own visible peak. Summary tables keep raw counts. No public index is needed to build the
+query fallback or comparison page.
 
 ## 3. Data sources
 

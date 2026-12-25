@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added in Spec 05
+
+- Static topic pages, tracked ranks, retained statistics and interactive UTC histories.
+- URL-based comparisons for up to three topics with absolute and normalized views.
+- ECharts 6.1.0 provides responsive canvas lines, tooltips and peak markers. The chart
+  modules load separately from the dashboard and rankings.
+
 ### Added in Spec 04
 
 - Static dashboard with four pageview leaderboards, global keyboard search, a searchable
