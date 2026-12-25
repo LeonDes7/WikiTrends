@@ -120,6 +120,25 @@ def _verify_sitelinks(meta: Metadata, project: str, path: Path, rows: list[dict[
             raise ConfigError(f"Check {site} title for {row['qid']} in {path.name}")
 
 
+def _seed_query(project: str, qid: str, cap: int, min_sitelinks: int | None = None) -> str:
+    pattern = f"?item wdt:P31 wd:{qid}; wikibase:sitelinks ?count ."
+    if min_sitelinks is not None:
+        if (
+            isinstance(min_sitelinks, bool)
+            or not isinstance(min_sitelinks, int)
+            or min_sitelinks < 0
+        ):
+            raise ConfigError("min_sitelinks must be a nonnegative integer")
+        pattern = f"""?item wikibase:sitelinks ?count .
+                hint:Prior hint:rangeSafe true .
+                FILTER(?count >= {min_sitelinks})
+                ?item wdt:P31 wd:{qid} ."""
+    return f"""SELECT DISTINCT ?item ?count WHERE {{
+                {pattern}
+                ?article schema:about ?item; schema:isPartOf <https://{project}.org/> .
+            }} ORDER BY DESC(?count) ?item LIMIT {cap}"""
+
+
 def seed(meta: Metadata, project: str, config: Path, cfg: IngestSettings) -> list[Candidate]:
     categories = yaml.safe_load((config / "categories.yaml").read_text(encoding="utf-8"))[
         "categories"
@@ -129,10 +148,7 @@ def seed(meta: Metadata, project: str, config: Path, cfg: IngestSettings) -> lis
         for qid in rule.get("classes", [rule.get("class")]):
             if not re.fullmatch(r"Q[0-9]+", qid):
                 raise ConfigError("invalid category class")
-            query = f"""SELECT DISTINCT ?item ?count WHERE {{
-                ?item wdt:P31 wd:{qid}; wikibase:sitelinks ?count .
-                ?article schema:about ?item; schema:isPartOf <https://{project}.org/> .
-            }} ORDER BY DESC(?count) ?item LIMIT {int(rule["cap"])}"""
+            query = _seed_query(project, qid, int(rule["cap"]), rule.get("min_sitelinks"))
             for row in wdqs(meta, query):
                 mapping.setdefault(row["item"]["value"].split("/")[-1], category)
     site = project.replace(".wikipedia", "wiki")

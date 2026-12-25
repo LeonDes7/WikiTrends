@@ -1,6 +1,7 @@
 # The owner verified and approved all 14 class mappings.
 categories:
   video_games:
+    min_sitelinks: 25
     display_name: Video Games
     cap: 70
     classes: [Q7889]
@@ -11,16 +12,19 @@ categories:
     classes: [Q63952888, Q21198342]
     verified: true
   movies:
+    min_sitelinks: 40
     display_name: Movies
     cap: 70
     classes: [Q11424]
     verified: true
   television:
+    min_sitelinks: 25
     display_name: Television
     cap: 70
     classes: [Q5398426]
     verified: true
   technology:
+    min_sitelinks: 20
     display_name: Technology
     cap: 70
     classes: [Q7397]
@@ -36,11 +40,13 @@ categories:
     classes: [Q9143]
     verified: true
   companies:
+    min_sitelinks: 30
     display_name: Companies
     cap: 70
     classes: [Q783794]
     verified: true
   music:
+    min_sitelinks: 30
     display_name: Music
     cap: 70
     classes: [Q482994, Q7366]
@@ -61,6 +67,7 @@ categories:
     classes: [Q3918]
     verified: true
   public_figures:
+    min_sitelinks: 150
     display_name: Public Figures
     cap: 70
     classes: [Q5]
