@@ -581,3 +581,36 @@ a.btn.primary-action:hover {
     gap: 6px;
   }
 }
+
+.reader {
+  max-width: 76ch;
+  margin: 1rem auto 3rem;
+  line-height: 1.75;
+  font-size: 1.06rem;
+}
+.reader h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 1.6rem 0 0.5rem;
+}
+.reader p {
+  margin: 0.8rem 0;
+  color: #c2cede;
+}
+.reader a,
+footer nav a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reader dl {
+  background: var(--color-surface);
+  padding: 1rem 1.4rem;
+  border-left: 3px solid var(--color-accent);
+}
+.reader dt {
+  font-weight: 650;
+}
+.reader dd + dt {
+  margin-top: 0.6rem;
+}

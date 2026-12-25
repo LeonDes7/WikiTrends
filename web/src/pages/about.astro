@@ -1,0 +1,30 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="About"
+  description="WikiTrends is an independent, open-source project for exploring English Wikipedia pageviews."
+>
+  <article class="reader">
+    <h1>About WikiTrends</h1>
+    <p>
+      WikiTrends helps you explore which English Wikipedia topics are attracting attention. Browse
+      the <a href="/categories/">categories</a>, inspect a topic’s history or{" "}
+      <a href="/compare/">compare up to three topics</a> over time.
+    </p>
+    <h2>How the site works</h2>
+    <p>
+      A batch pipeline collects public Wikimedia data. DuckDB and dbt turn the observations into
+      checked tables and small JSON files. Astro builds static pages designed for Cloudflare Pages.
+      Your browser searches and charts those files locally. No account is required.
+    </p>
+    <h2>Data and licensing</h2>
+    <p>
+      Pageview data comes from the Wikimedia Foundation and topic identifiers come from Wikidata
+      under CC0. WikiTrends is independent of the Wikimedia Foundation. The project code is licensed
+      under Apache-2.0.
+    </p>
+    <a href="/methodology/">How we calculate rankings and trends →</a>
+  </article>
+</Base>

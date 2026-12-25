@@ -10,6 +10,7 @@ const {
   title,
   description = "Explore daily English Wikipedia pageviews and trends among tracked topics.",
 } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 <!doctype html>
@@ -18,6 +19,14 @@ const {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title + " | WikiTrends"} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="WikiTrends" />
+    <meta name="twitter:card" content="summary" />
     <title>{title} · WikiTrends</title>
   </head>
   <body class="min-h-screen flex flex-col">
@@ -34,6 +43,10 @@ const {
     <footer>
       <div class="wrap">
         <DataStatus client:load />
+        <nav class="flex gap-4 text-accent" aria-label="Project">
+          <a href="/methodology/">Methodology</a>
+          <a href="/about/">About</a>
+        </nav>
         <p>
           Rankings cover tracked English Wikipedia topics only. Pageviews count page loads,
           including repeat visits. Gaps indicate missing data.

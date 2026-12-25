@@ -1,0 +1,73 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Methodology"
+  description="How WikiTrends counts Wikipedia pageviews, calculates changes and ranks tracked topics."
+>
+  <article class="reader">
+    <h1>Methodology</h1>
+    <p>
+      WikiTrends measures attention to English Wikipedia articles. One person may load a page
+      several times. These counts cannot tell us how many people bought a product or played a game.
+      Language editions span countries.
+    </p>
+    <h2>What counts as a view?</h2>
+    <p>
+      We use Wikimedia’s per-article pageviews API with the user and all-access filters. Each day
+      runs from midnight to midnight UTC. We add counts from the primary title and any manually
+      listed former titles. Automatic redirects are excluded in v1, so moves and incomplete rename
+      lists can affect the history.
+    </p>
+    <p>
+      A topic starts with its first observed primary day. If the primary count is missing, the chart
+      shows a gap even when a former title has views. A missing former title contributes nothing. An
+      observed zero stays zero.
+    </p>
+    <h2>Coverage and rankings</h2>
+    <p>
+      Daily collection retries dates with fewer than 95% of tracked primary titles observed.
+      Rankings use the latest date with observations for at least 95% of topics active by then.
+      Later partial dates are excluded.
+    </p>
+    <p>
+      We rank only tracked topics, overall and within each category, by daily views. Ties use
+      ascending Wikidata IDs. Missing counts stay unranked. A spike alone cannot explain what caused
+      it.
+    </p>
+    <h2>How changes are calculated</h2>
+    <p>
+      Divide the current total by the baseline, subtract one and multiply by 100 for a percentage.
+      Both windows must have every day observed and the baseline must average at least 100 views per
+      day.
+    </p>
+    <dl>
+      <dt>1 day</dt>
+      <dd>The latest complete day versus the day before.</dd>
+      <dt>7 days</dt>
+      <dd>The last seven days versus the previous seven.</dd>
+      <dt>30 days</dt>
+      <dd>The last 30 days versus the previous 30.</dd>
+      <dt>Year over year</dt>
+      <dd>The last 30 days versus the 30 days ending 364 days earlier, aligning weekdays.</dd>
+    </dl>
+    <p>
+      Trending orders topics by seven-day gain. Subtract the previous seven-day total from the
+      latest seven-day total. Both windows must be complete, with no minimum baseline. Gainers and
+      losers use seven-day percentage change.
+    </p>
+    <h2>Reading the charts</h2>
+    <p>
+      Weeks begin on Monday. Months follow the calendar. Periods sum observed days, with an empty
+      sum shown as missing. Any absent day, including days before the topic began or after the
+      cutoff, makes the period incomplete. Charts select periods by start date.
+    </p>
+    <p>
+      Average and peak use observed values, including partial totals in the selected range. The
+      earliest tied peak wins. Normalized comparisons scale each line to its own visible peak of
+      100. A zero peak has no normalized score.
+    </p>
+    <a href="/rankings/">Explore the rankings →</a>
+  </article>
+</Base>
