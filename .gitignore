@@ -32,6 +32,12 @@ web/.astro/
 web/coverage/
 web/test-results/
 web/playwright-report/
+web/blob-report/
+
+# Local Cloudflare project metadata and generated review screenshots
+/.wrangler/cache/
+/frontend-review/before/*.png
+/frontend-review/after/*.png
 
 # Secrets and local env
 .env
