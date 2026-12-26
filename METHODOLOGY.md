@@ -1,5 +1,8 @@
 # Methodology
 
+See the [production V2 methodology](#v2-weekly-discovery-and-ingestion-spec-08).
+The opening sections document V1 for rollback and historical interpretation.
+
 WikiTrends measures attention to English Wikipedia pages. Repeat visits can count.
 The figures cannot establish unique visitors, sales, players, customers, geography or
 causation. Language editions cover readers in many countries. WikiTrends is independent
@@ -112,3 +115,11 @@ article absent last week is returning if seen earlier, or new within retained hi
 if unseen with at least four earlier published weeks. With less evidence it is unknown.
 Streaks count consecutive appearances through the current week. A gap in publication
 or the start of retained history censors the streak because its full length is unknown.
+
+### Public audience exclusions
+
+The public build applies [curated rules](web/src/lib/audienceRules.ts) to each
+week and fills vacancies from eligible observed candidates when available.
+It recomputes ranks, movement, streaks and entry status in chronological order.
+Observed pageviews and original snapshots are unchanged. Coverage is limited
+to known classifications. See the [review procedure](docs/runbooks/frontend.md).

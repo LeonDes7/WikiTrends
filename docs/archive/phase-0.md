@@ -10,7 +10,7 @@ Labels used throughout:
 - **[Assumption]** a belief we have not checked; listed so it can be checked.
 
 Detailed source evidence: [DATA_SOURCES.md](../../DATA_SOURCES.md). Proposed design:
-[ARCHITECTURE.md](../../ARCHITECTURE.md). Plan: [ROADMAP.md](../../ROADMAP.md).
+[ARCHITECTURE.md](../../ARCHITECTURE.md). Plan: [ROADMAP.md](v1-roadmap.md).
 
 ---
 
@@ -311,7 +311,7 @@ wikitrends/
 
 ## 10. Roadmap
 
-See [ROADMAP.md](../../ROADMAP.md) for phases, the spec catalog with dependencies, and the
+See [ROADMAP.md](v1-roadmap.md) for phases, the spec catalog with dependencies, and the
 four-week MVP schedule.
 
 ## 11. Technical risks

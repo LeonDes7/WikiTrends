@@ -1,6 +1,6 @@
 # Spec 08 handoff
 
-Weekly discovery and ingestion remain disabled by default in [the V2 settings](../../../config/v2.yaml).
+Weekly discovery and ingestion remain disabled by default in [the V2 settings](../../../../config/v2.yaml).
 The owner approved `min_articles_per_day: 900` on 2026-12-25 for complete weeks.
 
 ## Review before cutover
@@ -18,11 +18,11 @@ The owner approved `min_articles_per_day: 900` on 2026-12-25 for complete weeks.
 
 ## Contract and documentation checks
 
-- **8.1** [Weekly tests](../../../pipeline/tests/test_weekly.py) compare all four
-  [schema files](../../../schemas/v2/) with generated Pydantic schemas and pin the
+- **8.1** [Weekly tests](../../../../pipeline/tests/test_weekly.py) compare all four
+  [schema files](../../../../schemas/v2/) with generated Pydantic schemas and pin the
   SHA-256 of each sorted JSON representation. Review any contract change before
   updating its schema and fingerprint together.
-- **12.2** See the [data dictionary](../../../DATA_DICTIONARY.md),
-  [methodology](../../../METHODOLOGY.md) and [changelog](../../../CHANGELOG.md).
+- **12.2** See the [data dictionary](../../../../DATA_DICTIONARY.md),
+  [methodology](../../../../METHODOLOGY.md) and [changelog](../../../../CHANGELOG.md).
 - **12.3** Carry the open decisions above into the next review. Passing CI does
   not authorize cutover.

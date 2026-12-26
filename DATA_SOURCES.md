@@ -1,6 +1,9 @@
 # Data Sources
 
-Status: Phase 0 verification, performed 2026-12-24 (UTC) from a residential connection.
+V2 uses daily top lists for discovery and browser requests for article lookup.
+See [weekly coverage](METHODOLOGY.md#coverage-and-publication) for current rules.
+
+Historical evidence: Phase 0 verification, performed 2026-12-24 (UTC) from a residential connection.
 Every claim below is tagged:
 
 - **[Verified]** observed directly by a live request or read from official documentation on 2026-12-24.

@@ -39,8 +39,8 @@ For an authorized Pages preview, use a separate clean checkout and a verified
 restore of a real `v2lake-` release. Set `WIKITRENDS_V2_SNAPSHOT` to that release
 directory and `WIKITRENDS_SITE_URL` to the preview origin before building.
 Check `dist/_headers`, `dist/_redirects`, sitemap and all weekly paths. The existing
-protected deployment workflow accepts only main or v2, so it cannot preview a
-feature branch directly. For a branch preview, verify the Pages project is
+workflow permits main or v2 in YAML. The protected environment restricts
+deployment to main. For a branch preview, verify the Pages project is
 `wikitrends` and its production branch is `main` before using a dedicated,
 non-production branch name with Wrangler. Verify actual HTTP 302 responses and
 the CSP on the resulting preview origin. Do not change the production branch.

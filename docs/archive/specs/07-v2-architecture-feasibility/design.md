@@ -243,7 +243,7 @@ Branch `v2`, commit `29dea50` (`feat: add V2 article lookup UI and respect Retry
 
 **Not verified by this record:** the live deployment at `v2.wikitrends.pages.dev`, CSP enforcement on the deployed origin, live Wikimedia lookups, failure and retry against live services, and production being unaffected. Mocked tests cover none of these.
 
-**Status:** superseded by the live verification below. Phase 3 restore counts were reconciled in the [Spec 12 audit](../12-operations-production-migration/restore-reconciliation.md).
+**Status:** superseded by the live verification below. Phase 3 restore counts were reconciled in the [Spec 12 audit](../../../../.kiro/specs/12-operations-production-migration/restore-reconciliation.md).
 
 Superseded: Task 3.1 was closed by the live verification below.
 
@@ -280,7 +280,7 @@ Origin: `https://wikitrends-v2-preview.hingzhang47.workers.dev`, a Cloudflare Wo
 
 **Caveats.** The failure was simulated with request aborts, not a real Wikimedia outage. The run was a single pass. The owner's earlier Linux Chromium 138 results remain on record. V1 was observed unchanged at this probe; recheck after any cutover.
 
-**Task 3.1: closed 2026-12-25.** Phase 3 restore counts were reconciled in the [Spec 12 audit](../12-operations-production-migration/restore-reconciliation.md).
+**Task 3.1: closed 2026-12-25.** Phase 3 restore counts were reconciled in the [Spec 12 audit](../../../../.kiro/specs/12-operations-production-migration/restore-reconciliation.md).
 
 **Browser lookup policy (decided 2026-12-25 from these results)**
 
@@ -444,7 +444,7 @@ The 8 weeks beyond 54 give the oldest published Week some history on rebuild.
 | 5 Retire | Remove V1 workflows and category and static topic pages' source; archive V1 specs | Owner approval | Restore code from tag `v1.0.0` |
 | 6 Clean up (separate, optional) | Delete only the V1 operational data named in a new owner authorization | Inventory reviewed and authorization recorded | **None for deleted data** |
 
-**Cutover gate (phase 3).** [Spec 12 audit](../12-operations-production-migration/restore-reconciliation.md) reproduced 72 files / 67,613,253 bytes in full and 41 / 6,131,574 with five prefixes. The 14 release assets / 5,329,509 bytes include only new blobs and the manifest. Cutover remains TBD. Cutover also needs the deployed V2 preview UI checks (Spec 07 task 3.1). The live deployment ID is recorded below. Spec 08 development is not blocked by the restore figures.
+**Cutover gate (phase 3).** [Spec 12 audit](../../../../.kiro/specs/12-operations-production-migration/restore-reconciliation.md) reproduced 72 files / 67,613,253 bytes in full and 41 / 6,131,574 with five prefixes. The 14 release assets / 5,329,509 bytes include only new blobs and the manifest. Cutover remains TBD. Cutover also needs the deployed V2 preview UI checks (Spec 07 task 3.1). The live deployment ID is recorded below. Spec 08 development is not blocked by the restore figures.
 
 Scheduled workflows run only from `main`, so the V2 schedule cannot fire before cutover. Rollback
 re-enables code and deployments, and no rollback step deletes anything. V1 data is stale by the days

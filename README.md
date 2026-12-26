@@ -38,25 +38,22 @@ The hosting budget target is $0 per month. See [methodology](METHODOLOGY.md) and
 
 ## Local development
 
-Use Python 3.12 with uv and Node 24 with Corepack. Install the locked dependencies once.
-The Playwright suite needs Chromium or an installed Chrome on Windows.
+Install Python 3.12 with uv, Node 24 and Corepack. From the repository root:
 
 ```sh
 cd pipeline
 uv sync --locked
 cd ../web
 corepack pnpm install --frozen-lockfile
-corepack pnpm dev
 ```
 
-A clean build provides navigation and the unpublished state. Follow the
-[synthetic preview runbook](docs/runbooks/frontend.md) to populate the tables and charts.
+Follow the [V2 preview instructions](docs/runbooks/frontend.md) to build and
+browse synthetic weekly data locally. Without the V2 flag, Astro builds the
+legacy rollback site.
 
 ## Offline verification
 
-With dependencies available, start in the repository root. The default Python suite
-excludes live tests. Run the browser suite only with the synthetic build described
-in the runbook.
+From the repository root with dependencies installed:
 
 ```sh
 cd pipeline
@@ -69,22 +66,16 @@ corepack pnpm check
 corepack pnpm lint
 corepack pnpm format:check
 corepack pnpm test
-corepack pnpm build
 ```
 
-## Documentation
+See [Contributing](CONTRIBUTING.md) for hooks and the
+[browser runbook](docs/runbooks/frontend.md) for builds and Playwright.
 
-| Document                                                         | Purpose                                                     |
-| ---------------------------------------------------------------- | ----------------------------------------------------------- |
-| [ARCHITECTURE.md](ARCHITECTURE.md)                               | System design, technology choices, how requirements are met |
-| [DATA_SOURCES.md](DATA_SOURCES.md)                               | Verified behavior and limits of each Wikimedia source       |
-| [docs/storage-lifecycle.md](docs/storage-lifecycle.md)           | Snapshots, retention, recovery, R2 migration path           |
-| [docs/benchmarks/README.md](docs/benchmarks/README.md)           | Measured performance results                                |
-| [DATA_DICTIONARY.md](DATA_DICTIONARY.md)                         | Datasets and columns                                        |
-| [ROADMAP.md](ROADMAP.md)                                         | Phases, spec catalog, MVP schedule                          |
-| [docs/phase-0/PHASE_0_REPORT.md](docs/phase-0/PHASE_0_REPORT.md) | Feasibility research, alternatives, costs, risks, decisions |
-| [AGENTS.md](AGENTS.md)                                           | Guide for contributors and AI coding assistants             |
-| [.kiro/specs/](.kiro/specs/)                                     | Feature specs: requirements, design, tasks                  |
+## Project references
+
+- [Architecture](ARCHITECTURE.md), [sources](DATA_SOURCES.md) and [data dictionary](DATA_DICTIONARY.md)
+- [Snapshot recovery](docs/runbooks/snapshots.md) and [storage lifecycle](docs/storage-lifecycle.md)
+- [Roadmap](ROADMAP.md), [benchmarks](docs/benchmarks/README.md) and [engineering history](docs/archive/README.md)
 
 ## License
 

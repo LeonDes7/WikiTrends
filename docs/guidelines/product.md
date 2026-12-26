@@ -37,9 +37,9 @@ Two equal goals: a site people return to and share, and a portfolio-grade data p
 
 ## Navigation
 
-Home · Trending · Rankings · Categories · Compare · Methodology · About · GitHub
-
-Time Machine and Watchlist are V2 (see `ROADMAP.md`). The v1 comparison limit is 3 topics.
+The weekly dashboard links to the archive, article lookup and methodology.
+Comparison shares the article route. Legacy leaderboard and comparison URLs
+redirect to weekly rankings when the V2 build flag is enabled.
 
 ## Required caveats (shown on the methodology page and inline where relevant)
 

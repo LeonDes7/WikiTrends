@@ -1,7 +1,7 @@
 # Design Document — Spec 02: Wikimedia Ingestion
 
 Revision 2, 2026-12-24. Implements [requirements.md](requirements.md). Source facts and their
-verification status: [DATA_SOURCES.md](../../../DATA_SOURCES.md). Labels used here:
+verification status: [DATA_SOURCES.md](../../../../DATA_SOURCES.md). Labels used here:
 **[Measured]** (observed by us, with date), **[Documented]** (official docs), **[Estimate]**
 (calculation from the inputs shown), **[Hypothesis]** (to be verified by the study in Req. 9).
 
