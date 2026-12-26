@@ -72,6 +72,23 @@ primary titles have a value; otherwise it is retried later.
 
 Missing is not zero: silver holds observed values only and gold uses null.
 
+### V2 weekly analytics (Spec 09, owner decisions D9-1 to D9-3)
+
+Each `v2lake-` snapshot partitions analytics by the UTC Monday that starts a week.
+This keeps a leaderboard revision and its input observations together. DuckDB writes
+Zstandard-compressed Parquet alongside the existing JSON files in the same checkpoint.
+
+| Path in snapshot | Grain | Physical order |
+| --- | --- | --- |
+| `silver/v2_observations/<monday>.parquet` | One cleaned observation per day and title, including exclusions | `date, title_key` |
+| `gold/v2_weeks/<monday>.parquet` | One leaderboard row per published week and article | `rank` |
+
+Silver JSON.gz retains source provenance. Gold JSON holds week metadata and the
+exported board holds leaderboard rows. Only JSON goes into `export/`. Restores check
+the stored partitions against these records before using them. The V2 SQL reference
+runs in DuckDB inside `pipeline/` and independently checks the Python ranker.
+This departs from Spec 07's dbt plan and leaves the V1 warehouse unchanged.
+
 ## 5. Identity
 
 A topic is a Wikidata QID with a stable slug. Its views are the sum over its primary title and
@@ -109,6 +126,10 @@ counts, and integrity; a failed gate keeps the previous export and snapshot.
 | Data quality checks                                                   | Specs 02-03                                               |
 | Freshness and failure notification                                    | Specs 03, 06                                              |
 | Measured metrics                                                      | `ops/runs`, [docs/benchmarks/](docs/benchmarks/README.md) |
+
+For V2 replay, hash the exact Parquet bytes and the canonical JSON rebuilt from
+identical bronze inputs. Omit only build-generated timestamps and run identifiers
+from JSON comparisons. Preserve source run IDs, ranking and movement values.
 
 ## 9. When to revisit
 

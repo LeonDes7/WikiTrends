@@ -11,25 +11,25 @@ from tempfile import TemporaryDirectory
 
 import httpx
 import psutil
-from pydantic import TypeAdapter
 
 from wikitrends.bronze.writer import BronzeWriter
 from wikitrends.config import HttpSettings, load_settings
-from wikitrends.errors import ConfigError, DataQualityError
+from wikitrends.errors import ConfigError, DataQualityError, IntegrityError
 from wikitrends.http import WikimediaClient
 from wikitrends.http.cache import ResponseCache
 from wikitrends.lake.local import LocalLake, atomic_write_bytes
 from wikitrends.ops.gap_ledger import GapLedger
 from wikitrends.runctx import git_sha, new_run_id, utcnow
 
-from .clean import Observation, clean
+from .clean import clean
 from .collect import Counts, Day, Source, collect
-from .models import Board, Index, Week
+from .models import Board, Week
 from .plan import WEEK, days, monday, status, window
-from .publish import checkpoint, expired, gate, pack
+from .publish import checkpoint, expired, gate, pack, write_layers
 from .rank import HISTORY, History, movement, rank
 from .resolve import Cache, resolve
 from .settings import PROFILE, ROOT, enabled, store
+from .verify import verify
 
 
 class DeadlineError(Exception):
@@ -67,12 +67,13 @@ class Session:
     def restore(self) -> None:
         if self.store.latest_valid() is None:
             return
-        self.store.restore(self.lake)
-        index = Index.model_validate_json(self.lake.read_bytes("export/meta/weeks.json"))
+        try:
+            self.store.restore(self.lake)
+        except IntegrityError as exc:
+            raise DataQualityError("Invalid V2 snapshot integrity") from exc
+        index, self.history = verify(self.lake)
         self.withheld = set(index.withheld_weeks)
-        for entry in index.weeks:
-            board = Board.model_validate_json(self.lake.read_bytes("export/" + entry.file))
-            self.history[entry.week_start] = board
+        for board in self.history.values():
             self.cache.update(
                 {r.article_id: (r.page_id, r.canonical_title) for r in board.records if r.page_id}
             )
@@ -89,6 +90,7 @@ class Session:
         starts = {monday(d) for d in self.records}
         for start in expired(starts, PROFILE.raw_retention_weeks):
             remove.add(f"silver/v2_observations/{start}.json.gz")
+            remove.add(f"silver/v2_observations/{start}.parquet")
             remove.add(f"gold/v2_weeks/{start}.json")
             for d in days(start):
                 self.records.pop(d, None)
@@ -97,6 +99,7 @@ class Session:
             if record.run_id == self.run_id and record.object_key:
                 pack(self.lake.path(record.object_key), record.model_dump_json().encode())
         for start in expired(set(self.history), PROFILE.window_weeks):
+            remove.add(f"gold/v2_weeks/{start}.parquet")
             del self.history[start]
         self.withheld -= expired(self.withheld | set(self.history), PROFILE.window_weeks)
         self.counts.bytes_published += checkpoint(
@@ -142,10 +145,6 @@ class Session:
         observed = [r.date for r in records if r.status == "stored"]
         state = status(start, set(observed), self.now)
         observations = clean(records)
-        pack(
-            self.lake.path(f"silver/v2_observations/{start}.json.gz"),
-            TypeAdapter(list[Observation]).dump_json(observations),
-        )
         week = Week(
             week_start=start,
             week_end=dates[-1],
@@ -181,7 +180,9 @@ class Session:
             self.withheld.discard(start)
             self.counts.weeks_published += 1
             self.counts.records_published += len(rows)
-        self.lake.write_bytes(f"gold/v2_weeks/{start}.json", week.model_dump_json().encode())
+        # Do not replace published layers with an unfinished revision.
+        if previous is None or week.published_at is not None:
+            write_layers(self.lake, week, observations, self.history.get(start))
 
     def metrics(self) -> None:
         values = {

@@ -5,7 +5,7 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from wikitrends.errors import DataQualityError
 from wikitrends.lake.local import LocalLake, atomic_write_bytes
@@ -13,7 +13,8 @@ from wikitrends.snapshots.store import SnapshotStore
 
 from .clean import Observation
 from .collect import Day
-from .models import Board, Entry, Index
+from .models import Board, Entry, Index, Week
+from .parquet import write_partition
 from .plan import WEEK, days
 from .rank import History
 from .settings import PROFILE
@@ -61,6 +62,19 @@ def expired(keys: set[date], limit: int) -> set[date]:
 
 def pack(path: Path, content: bytes) -> None:
     atomic_write_bytes(path, gzip.compress(content, compresslevel=1, mtime=0))
+
+
+def write_layers(
+    lake: LocalLake, week: Week, observations: list[Observation], board: Board | None
+) -> None:
+    """Finish both representations before the next checkpoint can publish them."""
+    silver = f"silver/v2_observations/{week.week_start}"
+    gold = f"gold/v2_weeks/{week.week_start}"
+    pack(lake.path(silver + ".json.gz"), TypeAdapter(list[Observation]).dump_json(observations))
+    write_partition(lake.path(silver + ".parquet"), observations, gold=False)
+    lake.write_bytes(gold + ".json", week.model_dump_json().encode())
+    if board is not None:
+        write_partition(lake.path(gold + ".parquet"), board.records, gold=True)
 
 
 def checkpoint(
