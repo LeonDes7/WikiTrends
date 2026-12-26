@@ -42,7 +42,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     </main>
     <footer>
       <div class="wrap">
-        <DataStatus client:load />
+        {!Astro.url.pathname.startsWith("/weekly/") && <DataStatus client:load />}
         <nav class="flex gap-4 text-accent" aria-label="Project">
           <a href="/methodology/">Methodology</a>
           <a href="/about/">About</a>

@@ -1,0 +1,282 @@
+{
+  "$defs": {
+    "Leader": {
+      "additionalProperties": false,
+      "properties": {
+        "article_id": {
+          "minLength": 1,
+          "title": "Article Id",
+          "type": "string"
+        },
+        "avg_daily_rank": {
+          "minimum": 1,
+          "title": "Avg Daily Rank",
+          "type": "number"
+        },
+        "best_daily_rank": {
+          "minimum": 1,
+          "title": "Best Daily Rank",
+          "type": "integer"
+        },
+        "canonical_title": {
+          "title": "Canonical Title",
+          "type": "string"
+        },
+        "flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        },
+        "movement": {
+          "default": "unknown",
+          "enum": [
+            "new",
+            "returning",
+            "rising",
+            "falling",
+            "steady",
+            "unknown"
+          ],
+          "title": "Movement",
+          "type": "string"
+        },
+        "observed_days": {
+          "maximum": 7,
+          "minimum": 1,
+          "title": "Observed Days",
+          "type": "integer"
+        },
+        "observed_views": {
+          "minimum": 0,
+          "title": "Observed Views",
+          "type": "integer"
+        },
+        "page_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Id"
+        },
+        "previous_rank": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Rank"
+        },
+        "rank": {
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "rank_delta": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rank Delta"
+        },
+        "resolution_status": {
+          "default": "unresolved",
+          "enum": [
+            "resolved",
+            "unresolved"
+          ],
+          "title": "Resolution Status",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "streak_censored": {
+          "default": false,
+          "title": "Streak Censored",
+          "type": "boolean"
+        },
+        "streak_weeks": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Streak Weeks",
+          "type": "integer"
+        },
+        "week_start": {
+          "format": "date",
+          "title": "Week Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "article_id",
+        "canonical_title",
+        "week_start",
+        "rank",
+        "observed_views",
+        "observed_days",
+        "best_daily_rank",
+        "avg_daily_rank"
+      ],
+      "title": "Leader",
+      "type": "object"
+    },
+    "Week": {
+      "additionalProperties": false,
+      "properties": {
+        "delayed_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Delayed Dates",
+          "type": "array"
+        },
+        "git_sha": {
+          "title": "Git Sha",
+          "type": "string"
+        },
+        "leaderboard_count": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Leaderboard Count",
+          "type": "integer"
+        },
+        "left_censored": {
+          "title": "Left Censored",
+          "type": "boolean"
+        },
+        "missing_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Missing Dates",
+          "type": "array"
+        },
+        "observed_dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Observed Dates",
+          "type": "array"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source": {
+          "const": "top_api",
+          "default": "top_api",
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "pending",
+            "incomplete",
+            "withheld"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "week_end": {
+          "format": "date",
+          "title": "Week End",
+          "type": "string"
+        },
+        "week_start": {
+          "format": "date",
+          "title": "Week Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "week_start",
+        "week_end",
+        "status",
+        "observed_dates",
+        "missing_dates",
+        "delayed_dates",
+        "published_at",
+        "revision",
+        "leaderboard_count",
+        "run_id",
+        "git_sha",
+        "left_censored"
+      ],
+      "title": "Week",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "records": {
+      "items": {
+        "$ref": "#/$defs/Leader"
+      },
+      "maxItems": 1000,
+      "title": "Records",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "week": {
+      "$ref": "#/$defs/Week"
+    }
+  },
+  "required": [
+    "week",
+    "records"
+  ],
+  "title": "Board",
+  "type": "object"
+}

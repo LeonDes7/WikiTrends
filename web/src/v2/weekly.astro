@@ -1,0 +1,102 @@
+---
+import Base from "../layouts/Base.astro";
+import { snapshot } from "../lib/weeklySnapshot";
+import WeeklyTable from "../components/WeeklyTable";
+import WeekSelector from "../components/WeekSelector";
+import Freshness from "../components/Freshness";
+import { coverage, published } from "../lib/weeklyFormat";
+import "./weekly.css";
+export function getStaticPaths() {
+  return [undefined, "methodology", ...snapshot().index.weeks.map((e) => e.week_start)].map(
+    (slug) => ({ params: { slug } }),
+  );
+}
+const { index, boards, latest } = snapshot();
+const slug = Astro.params.slug;
+const method = slug === "methodology";
+const board = slug ? boards.find((b) => b.week.week_start === slug) : latest;
+const week = board?.week;
+const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly rankings";
+---
+
+<Base
+  title={title}
+  description="Explore English Wikipedia articles observed in the daily top 1,000 lists."
+>
+  <div class="weekly">
+    <div>
+      <p>ENGLISH WIKIPEDIA · WEEKLY</p>
+      <h1>{title}</h1>
+      <a href={method ? "/weekly/" : "/weekly/methodology/"}>
+        {method ? "Back to weekly rankings" : "How weekly rankings work"}
+      </a>
+    </div>
+    {!method && !board && <p>No weeks published yet.</p>}
+    {week && board && (
+      <>
+        <WeekSelector entries={index.weeks} current={week.week_start} />
+        <section>
+          <h2>
+            {week.week_start} to {week.week_end} UTC
+          </h2>
+          {week.status === "incomplete" && (
+            <p class="missing-week">
+              <strong>Incomplete week.</strong> Missing dates: {week.missing_dates.join(", ")}.
+              Counts cover observed days only.
+            </p>
+          )}
+          <p>
+            {week.status} · {coverage(week)} · {week.leaderboard_count} ranked articles
+          </p>
+          <p>
+            Revision {week.revision} · Published{" "}
+            <time datetime={week.published_at}>{published(week)}</time>
+          </p>
+          <p>Observed dates: {week.observed_dates.join(", ")}</p>
+          {!week.missing_dates.length && <p>Missing dates: none</p>}
+          <p>
+            Only English Wikipedia articles in the daily top 1,000 lists are eligible. Observed
+            views are partial weekly counts.
+          </p>
+        </section>
+        <WeeklyTable board={board} client:load />
+      </>
+    )}
+    {!slug && index.withheld_weeks.length > 0 && (
+      <section>
+        <h2>Withheld weeks</h2>
+        <ul>
+          {index.withheld_weeks.map((d) => (
+            <li>{d} · Withheld</li>
+          ))}
+        </ul>
+      </section>
+    )}
+    {(!slug || method) && (
+      <section>
+        <h2>What the rankings measure</h2>
+        <p>
+          We rank English Wikipedia articles by observed views in the daily top 1,000 lists. An
+          article may receive views on days it falls outside the list. The weekly count is partial.
+          Missing is not zero.
+        </p>
+        <p>
+          Weeks run Monday to Sunday in UTC. A complete week has all seven days and at least 900
+          articles per day. Five or six observed days make a week incomplete. We withhold weeks with
+          fewer than five.
+        </p>
+        <p>
+          Movement compares ranks. A streak marked “At least” is a lower bound because the available
+          history is short. Redirects and renames can affect series. An unresolved title has no
+          verified article link.
+        </p>
+        <p>
+          Automated traffic may be included. Pageviews are not people or customers. Language
+          editions are not countries. WikiTrends is not affiliated with the Wikimedia Foundation.
+        </p>
+        <a href="/data/v2/meta/weeks.json">Published week index (JSON)</a>
+      </section>
+    )}
+    {latest && <Freshness week={latest.week} />}
+  </div>
+</Base>

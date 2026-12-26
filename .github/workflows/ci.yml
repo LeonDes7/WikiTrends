@@ -86,6 +86,37 @@ jobs:
         run: |
           echo "files=$(find dist -type f | wc -l) bytes=$(du -sb dist | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  v2-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - name: Build synthetic V2 and exercise mocked browser routes with runner Chrome
+        env:
+          WIKITRENDS_V2_UI: "1"
+          COREPACK_ENABLE_NETWORK: "0"
+          npm_config_offline: "true"
+          PLAYWRIGHT_USE_CHROME: "1"
+        run: |
+          snapshot=$(node e2e/fixtures/weekly.ts)
+          export WIKITRENDS_V2_SNAPSHOT="$snapshot"
+          pnpm build
+          test -s dist/article/index.html
+          test -s dist/weekly/index.html
+          test -s dist/weekly/2026-12-14/index.html
+          grep -Fq "connect-src 'self' https://wikimedia.org https://en.wikipedia.org;" dist/_headers
+          pnpm test:e2e e2e/weekly.spec.ts e2e/articleAnalytics.spec.ts e2e/lookup.spec.ts
+
   workflows:
     runs-on: ubuntu-latest
     steps:

@@ -11,7 +11,8 @@ export default defineConfig({
     baseURL,
     headless: true,
     browserName: "chromium",
-    ...(!existsSync(chromium.executablePath()) && process.platform === "win32"
+    ...(process.env.PLAYWRIGHT_USE_CHROME === "1" ||
+    (!existsSync(chromium.executablePath()) && process.platform === "win32")
       ? { channel: "chrome" }
       : {}),
   },

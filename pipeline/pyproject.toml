@@ -11,7 +11,7 @@ dependencies = [
     "dbt-duckdb>=1.12.0",
     "duckdb>=2.0.1",
     "httpx>=0.29.0",
-    "psutil>=7.2.2 ; sys_platform == 'win32'",
+    "psutil>=7.2.2",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-dotenv>=1.2.4",

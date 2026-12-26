@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: github.ref == 'refs/heads/v2'
+    if: github.ref == 'refs/heads/v2' || github.ref == 'refs/heads/main'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -36,8 +36,10 @@ jobs:
   publish:
     needs: verify
     if: >-
-      github.ref == 'refs/heads/v2' &&
-      (inputs.operation == 'weekly' || inputs.operation == 'backfill') &&
+      (github.ref == 'refs/heads/v2' || github.ref == 'refs/heads/main') &&
+      (github.event_name == 'schedule' ||
+        (github.event_name == 'workflow_dispatch' &&
+          (inputs.operation == 'weekly' || inputs.operation == 'backfill'))) &&
       vars.WIKITRENDS_V2__ENABLED == '1'
     environment: v2-publish
     runs-on: ubuntu-latest
@@ -58,7 +60,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           WIKITRENDS_V2__ENABLED: ${{ vars.WIKITRENDS_V2__ENABLED }}
           WIKITRENDS_USER_AGENT__CONTACT: https://github.com/LeonDes7/WikiTrends
-          OPERATION: ${{ inputs.operation }}
+          OPERATION: ${{ github.event_name == 'schedule' && 'weekly' || inputs.operation || 'verify' }}
         run: .venv/bin/python -m wikitrends.weekly.operations "$OPERATION"
       - name: Record checkpoint and request counts
         if: always()

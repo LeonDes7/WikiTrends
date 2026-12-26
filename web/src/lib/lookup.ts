@@ -1,0 +1,147 @@
+import { articleCache } from "./articleCache";
+import { buckets, day, grainFor, iso, startFor, type ArticleSeries } from "./articleSeries";
+import { channel, invalid, LookupFailure, object } from "./lookupTransport";
+import type { RangeKey } from "./series";
+export { LookupFailure };
+
+const action = "https://en.wikipedia.org/w/api.php";
+const metrics =
+  "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/";
+const compact = (date: string) => date.replaceAll("-", "");
+export type SearchPage = { titles: string[]; nextOffset: number | null };
+
+function page(value: unknown) {
+  const { title, pageid, ns, missing, invalid: bad } = object(value);
+  if (missing === true || bad === true) throw new LookupFailure("not_found");
+  if (
+    typeof title !== "string" ||
+    !title.trim() ||
+    title.includes("|") ||
+    /^\.{1,2}$/.test(title.trim()) ||
+    typeof pageid !== "number" ||
+    !Number.isSafeInteger(pageid) ||
+    pageid <= 0 ||
+    ns !== 0
+  )
+    invalid();
+  return { title, pageId: pageid };
+}
+
+function daily(items: unknown, start: number, end: number, title: string) {
+  if (!Array.isArray(items)) invalid();
+  if (!items.length) throw new LookupFailure("no_views");
+  const values = new Map<number, number>();
+  for (const item of items) {
+    const { timestamp, views, article } = object(item);
+    if (
+      typeof timestamp !== "string" ||
+      !/^\d{8}00$/.test(timestamp) ||
+      typeof views !== "number" ||
+      !Number.isSafeInteger(views) ||
+      views < 0 ||
+      (article !== undefined && article !== title.replaceAll(" ", "_"))
+    )
+      invalid();
+    const date = timestamp.slice(0, 4) + "-" + timestamp.slice(4, 6) + "-" + timestamp.slice(6, 8);
+    const t = Date.parse(date);
+    if (!Number.isFinite(t) || iso(t) !== date || t < start || t > end || values.has(t)) invalid();
+    values.set(t, views);
+  }
+  return values;
+}
+
+export function createLookupClient() {
+  const send = channel();
+  const cache = articleCache();
+  const pending = new Map<string, Promise<ArticleSeries>>();
+  async function query(params: Record<string, string>) {
+    const url =
+      action +
+      "?" +
+      new URLSearchParams({
+        action: "query",
+        format: "json",
+        formatversion: "2",
+        origin: "*",
+        ...params,
+      });
+    const data = await send(url, "action");
+    if (data.error) invalid();
+    return { result: object(data.query), continuation: data.continue };
+  }
+  async function search(text: string, offset = 0): Promise<SearchPage> {
+    if (!text.trim()) return { titles: [], nextOffset: null };
+    if (!Number.isSafeInteger(offset) || offset < 0) invalid();
+    const { result, continuation } = await query({
+      list: "search",
+      srsearch: text.trim(),
+      srnamespace: "0",
+      srprop: "",
+      srlimit: "10",
+      sroffset: String(offset),
+    });
+    if (!Array.isArray(result.search) || result.search.length > 10) invalid();
+    const titles = result.search.map((item) => page(item).title);
+    const next = continuation === undefined ? null : object(continuation).sroffset;
+    if (
+      next !== null &&
+      (typeof next !== "number" || !Number.isSafeInteger(next) || next <= offset)
+    )
+      invalid();
+    return { titles: [...new Set(titles)], nextOffset: next };
+  }
+  async function load(requested: string, range: RangeKey, endDate: string): Promise<ArticleSeries> {
+    const end = Date.parse(endDate);
+    if (!requested || requested.includes("|")) throw new LookupFailure("not_found");
+    if (!Number.isFinite(end) || iso(end) !== endDate) invalid();
+    const hit = await cache.get(requested, range, endDate);
+    if (hit) return hit;
+    const {
+      result: { pages, redirects },
+    } = await query({ titles: requested, redirects: "1" });
+    if (
+      !Array.isArray(pages) ||
+      pages.length !== 1 ||
+      (redirects !== undefined && !Array.isArray(redirects))
+    )
+      invalid();
+    const { title, pageId } = page(pages[0]);
+    const redirected = Array.isArray(redirects) && redirects.length > 0;
+    const canonical = await cache.get(title, range, endDate, redirected ? requested : undefined);
+    if (canonical) return { ...canonical, requested, redirected };
+    const start = startFor(end, range);
+    const granularity = grainFor(range);
+    const path = encodeURIComponent(title.replaceAll(" ", "_"));
+    const data = await send(
+      metrics + path + "/daily/" + compact(iso(start)) + "/" + compact(endDate),
+      "views",
+    );
+    const values = daily(data.items, start, end, title);
+    const series: ArticleSeries = {
+      requested,
+      title,
+      pageId,
+      redirected,
+      granularity,
+      start: iso(start),
+      end: endDate,
+      points: buckets(start, end, granularity, values),
+      fetchedAt: new Date().toISOString(),
+      agent: "user",
+      access: "all-access",
+    };
+    await cache.put(series, range);
+    return series;
+  }
+  function article(input: string, range: RangeKey, endDate = iso(Date.now() - day)) {
+    const requested = input.trim();
+    const key = JSON.stringify([requested, range, endDate]);
+    const hit = pending.get(key);
+    if (hit) return hit;
+    const task = load(requested, range, endDate).finally(() => pending.delete(key));
+    pending.set(key, task);
+    return task;
+  }
+  return { article, search };
+}
+export const lookup = createLookupClient();

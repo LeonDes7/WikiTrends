@@ -1,0 +1,48 @@
+name: V2 publication monitor
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v2-publication-monitor
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/v2' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      stale: ${{ steps.age.outputs.stale }}
+      detail: ${{ steps.age.outputs.detail }}
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - run: uv sync --locked --no-dev
+      - id: age
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: .venv/bin/python -m wikitrends.weekly.operations monitor
+  alert:
+    needs: check
+    if: needs.check.outputs.stale == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Report stale publication once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DETAIL: ${{ needs.check.outputs.detail }}
+        run: |
+          title='V2 weekly publication stale or missing'
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if test -z "$existing"; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$DETAIL. Expected publication within 8 days."
+          fi
+          echo "::error::$DETAIL"
+          exit 1

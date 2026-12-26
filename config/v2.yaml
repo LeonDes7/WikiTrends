@@ -1,0 +1,21 @@
+v2:
+  enabled: false
+  tag_prefix: v2lake-
+  min_articles_per_day: 900
+  window_weeks: 54
+  raw_retention_weeks: 62
+  top_base_per_week: 7
+  top_retry_per_week: 14
+  resolution_base_per_week: 20
+  resolution_retry_per_week: 10
+  backfill_top_cap: 1134
+  backfill_resolution_cap: 1000
+  completeness_hours: 72
+  min_days_to_publish: 5
+  checkpoint_minutes: 30
+  max_runtime_minutes: 300
+  retention:
+    keep_daily_days: 56
+    keep_monthly: 12
+    keep_yearly: false
+    min_valid: 4

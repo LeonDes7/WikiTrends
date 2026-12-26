@@ -1,0 +1,23 @@
+name: V2 keepalive
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  heartbeat:
+    if: github.ref == 'refs/heads/v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check repository activity and Actions availability without changing schedules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pushed=$(gh api "repos/$GITHUB_REPOSITORY" --jq .pushed_at)
+          days=$(( ($(date -u +%s) - $(date -ud "$pushed" +%s)) / 86400 ))
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows" --jq '.workflows[] | [.name,.state] | @tsv' >> "$GITHUB_STEP_SUMMARY"
+          echo "Last repository push $pushed ($days days ago)" >> "$GITHUB_STEP_SUMMARY"
+          if (( days >= 50 )); then
+            echo "::warning::Review repository activity before scheduled workflows become inactive."
+          fi
