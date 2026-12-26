@@ -1,0 +1,95 @@
+name: V2 Pages preview
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot_id:
+        description: Full v2lake- release tag
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-pages-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/v2'
+    environment: v2-publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SNAPSHOT_ID: ${{ inputs.snapshot_id }}
+      ASTRO_TELEMETRY_DISABLED: "1"
+      WIKITRENDS_SITE_URL: https://v2-preview.wikitrends.pages.dev
+    steps:
+      - name: Validate release tag
+        run: |
+          [[ "$SNAPSHOT_ID" =~ ^v2lake-[A-Za-z0-9._-]+$ ]] || exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - run: uv sync --locked --no-dev
+        working-directory: pipeline
+      - name: Restore and verify pinned release
+        working-directory: pipeline
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          parent=$(mktemp -d "$RUNNER_TEMP/preview.XXXXXXXX")
+          .venv/bin/python -m wikitrends.weekly.restore --id "$SNAPSHOT_ID" --output "$parent"
+          echo "WIKITRENDS_V2_SNAPSHOT=$parent/$SNAPSHOT_ID" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - name: Build and verify preview
+        working-directory: web
+        env:
+          WIKITRENDS_V2_UI: "1"
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm build
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync, statSync} from "node:fs";
+          const headers = readFileSync("dist/_headers", "utf8");
+          assert.deepEqual(headers.match(/\bconnect-src\b[^;\r\n]*/gi),
+            ["connect-src 'self' https://wikimedia.org https://en.wikipedia.org"]);
+          const {weeks} = JSON.parse(readFileSync("dist/data/v2/meta/weeks.json", "utf8"));
+          assert(weeks.length > 0, "No published weeks");
+          const routes = ["", "article/", "weekly/", "weekly/methodology/",
+            ...weeks.map(w => "weekly/" + w.week_start + "/")];
+          for (const route of routes) {
+            const file = "dist/" + route + "index.html";
+            const stat = statSync(file);
+            assert(stat.isFile() && stat.size > 0, file);
+          }
+          JS
+      - name: Publish only to the v2-preview branch
+        shell: bash
+        working-directory: web
+        env:
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/pages-output.ndjson
+        run: |
+          test "$CF_PAGES_PROJECT" = wikitrends
+          : "${CLOUDFLARE_API_TOKEN:?Missing Pages token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
+          project="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CF_PAGES_PROJECT"
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project" |
+            jq -e '.success and .result.name == "wikitrends" and
+              (.result.production_branch | type == "string" and length > 0 and . != "v2-preview")' > /dev/null
+          npx --yes wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch v2-preview
+          jq -ser --arg sha "$GITHUB_SHA" --arg snapshot "$SNAPSHOT_ID" '
+            map(select(.type == "pages-deploy" and .pages_project == "wikitrends")) | last |
+            if .deployment_id and .url then
+              "### V2 preview\n\n- URL: \(.url)\n- Deployment ID: \(.deployment_id)\n- Git SHA: \($sha)\n- Snapshot ID: \($snapshot)"
+            else error("Missing Wrangler deployment record") end
+          ' "$WRANGLER_OUTPUT_FILE_PATH" >> "$GITHUB_STEP_SUMMARY"
