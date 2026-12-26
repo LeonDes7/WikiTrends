@@ -1,3 +1,4 @@
+import { ComparisonSummary, Metrics, Examples, EmptyCard } from "./ComparisonCards";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { lookup, LookupFailure, type SearchPage } from "../lib/lookup";
 import type { FailureKind } from "../lib/lookupTransport";
@@ -192,6 +193,8 @@ export default function ArticleLookup() {
     parse(typeof window === "undefined" ? "" : location.search),
   );
   const [replaceTitle, setReplaceTitle] = useState<string>();
+  const [slot, setSlot] = useState<number>();
+  const chosenColor = useRef<string | undefined>(undefined);
   const [notice, setNotice] = useState("");
   const [comparing, setComparing] = useState(false);
   const [palette, setPalette] = useState(new Map<string, string>());
@@ -224,10 +227,16 @@ export default function ArticleLookup() {
       window.dispatchEvent(new Event("article-selection"));
       setNotice("");
     }
+    const preferred = chosenColor.current;
+    chosenColor.current = undefined;
+    setSlot(undefined);
     setPalette((previous) => {
       const assigned = new Map([...previous].filter(([title]) => next.titles.includes(title)));
       for (const title of next.titles) {
-        const color = articleColors.find((c) => ![...assigned.values()].includes(c));
+        const color =
+          preferred && ![...assigned.values()].includes(preferred)
+            ? preferred
+            : articleColors.find((c) => ![...assigned.values()].includes(c));
         if (!assigned.has(title) && color) assigned.set(title, color);
       }
       return assigned;
@@ -322,10 +331,39 @@ export default function ArticleLookup() {
     const item = outcomes.get(title);
     return item?.status !== "fulfilled" || articles.includes(item.value);
   });
+  const compareView = comparing || selection.titles.length > 1;
+  const single = !compareView && articles.length === 1;
+  const showSearch = (!compareView && !single) || slot !== undefined || !!replaceTitle;
+  function edit(i: number, title?: string) {
+    setSlot(i);
+    setReplaceTitle(title);
+    setQuery("");
+    setResults(undefined);
+    setProblem(undefined);
+    requestAnimationFrame(() => document.getElementById("article-query")?.focus());
+  }
   const longer: RangeKey | undefined = ranges[ranges.indexOf(selection.range) + 1];
   return (
     <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
-      <h1>{comparing || selection.titles.length > 1 ? "Compare articles" : "Article lookup"}</h1>
+      <div className="article-head">
+        <h1>{compareView ? "Compare articles" : single ? "Article trends" : "Find an article"}</h1>
+        {single && (
+          <button
+            type="button"
+            className="btn primary-action"
+            onClick={() => {
+              const params = new URLSearchParams(serialize(selection));
+              params.set("compare", "1");
+              history.pushState(null, "", "?" + params);
+              setComparing(true);
+              window.dispatchEvent(new Event("article-selection"));
+              edit(articleColors.findIndex((c) => !colors.includes(c)));
+            }}
+          >
+            ＋ Compare
+          </button>
+        )}
+      </div>
       {notice && (
         <p role="status">
           {notice}{" "}
@@ -334,66 +372,142 @@ export default function ArticleLookup() {
           </a>
         </p>
       )}
-      {comparing && selected.length < 2 && (
-        <p>
-          Select {selected.length ? "another article" : "two or three articles"} to compare
-          pageviews on the same chart.
+      {compareView && (
+        <p className="text-muted">
+          Choose two or three articles to compare their pageviews on one chart.
         </p>
       )}
-      <form
-        className="grid gap-3 max-w-3xl"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!busy && query.trim()) void search(query.trim());
-        }}
-      >
-        {replaceTitle && (
-          <p>
-            Replacing {replaceTitle}{" "}
-            <button type="button" className="btn" onClick={() => setReplaceTitle(undefined)}>
-              Cancel
-            </button>
-          </p>
-        )}
-        <label htmlFor="article-query">
-          {!replaceTitle && articles.length > 0 && articles.length < 3
-            ? "Search English Wikipedia to compare another article"
-            : "Search English Wikipedia"}
-        </label>
-        <div className="flex gap-2">
-          <input
-            className="min-w-0 flex-1"
-            type="search"
-            required
-            id="article-query"
-            placeholder="Article title or keyword"
-            value={query}
-            maxLength={255}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown" && results) {
-                e.preventDefault();
-                document.querySelector<HTMLButtonElement>("#suggestions button")?.focus();
-              }
-              if (e.key === "Escape") setResults(undefined);
-            }}
-            onChange={(e) => {
-              if (busy === searching) {
-                generation.current++;
-                setBusy("");
-              }
-              setQuery(e.target.value);
-              setResults(undefined);
-            }}
-          />
-          <button className="btn primary-action" disabled={!!busy || !query.trim()}>
-            Search
-          </button>
+      {(articles.length > 0 || compareView) && (
+        <div className={compareView ? "compare-grid" : "single-card"}>
+          {(compareView ? articleColors : colors).map((color, i) => {
+            const a = articles[colors.indexOf(color)];
+            if (!a)
+              return (
+                <EmptyCard
+                  key={color}
+                  slot={i}
+                  active={slot === i}
+                  disabled={!!busy || selected.length >= 3}
+                  choose={() => edit(i)}
+                />
+              );
+            return (
+              <section className="metric-card" key={color} style={{ borderTopColor: color }}>
+                <div className="card-head">
+                  <h2 style={{ color }}>{a.title}</h2>
+                  <button
+                    className="text-accent"
+                    disabled={!!busy}
+                    aria-label={"Replace " + a.title}
+                    onClick={() => edit(articleColors.indexOf(color), a.requested)}
+                  >
+                    Replace
+                  </button>
+                  <button
+                    className="remove-title"
+                    disabled={!!busy}
+                    aria-label={"Remove " + a.title}
+                    onClick={() =>
+                      void open({ ...selection, titles: selected.filter((t) => t !== a.requested) })
+                    }
+                  >
+                    ×
+                  </button>
+                </div>
+                <WikipediaLink title={a.title} />
+                <Metrics article={a} />
+                {a.redirected && (
+                  <small>
+                    Redirected from {a.requested}. Counts exclude redirects and former titles.
+                  </small>
+                )}
+              </section>
+            );
+          })}
         </div>
-        <p className="text-muted text-sm">
-          Searching or opening an article shares your query or title and IP address with Wikimedia.
-          Compare up to three articles. Press Search for suggestions, then use ↑ and ↓ to navigate.
-        </p>
-      </form>
+      )}
+      <div className="flex flex-wrap gap-x-2 text-muted text-sm">
+        Wikimedia receives your query or article title and IP address.
+        <details>
+          <summary className="text-accent cursor-pointer">Privacy &amp; data usage</summary>
+          <p>
+            Requests go directly to Wikimedia. Results can stay in this browser for up to 24 hours.{" "}
+            <a className="text-accent underline" href="/about/#privacy">
+              Learn more
+            </a>
+          </p>
+        </details>
+      </div>
+      {showSearch && (
+        <form
+          className="grid gap-3 max-w-3xl"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy && query.trim()) void search(query.trim());
+          }}
+        >
+          {slot !== undefined && (
+            <p>
+              {replaceTitle ? "Replacing " + replaceTitle : "Article " + (slot + 1)}{" "}
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setSlot(undefined);
+                  setReplaceTitle(undefined);
+                  setResults(undefined);
+                  setProblem(undefined);
+                  setQuery("");
+                  if (busy === searching) {
+                    generation.current++;
+                    setBusy("");
+                  }
+                }}
+              >
+                Cancel
+              </button>
+            </p>
+          )}
+          <label htmlFor="article-query">
+            {!replaceTitle && articles.length > 0 && articles.length < 3
+              ? "Search English Wikipedia to compare another article"
+              : "Search English Wikipedia"}
+          </label>
+          <div className="flex gap-2">
+            <input
+              className="min-w-0 flex-1"
+              type="search"
+              required
+              id="article-query"
+              placeholder="Article title or keyword"
+              value={query}
+              maxLength={255}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown" && results) {
+                  e.preventDefault();
+                  document.querySelector<HTMLButtonElement>("#suggestions button")?.focus();
+                }
+                if (e.key === "Escape") setResults(undefined);
+              }}
+              onChange={(e) => {
+                if (busy === searching) {
+                  generation.current++;
+                  setBusy("");
+                }
+                setQuery(e.target.value);
+                setResults(undefined);
+              }}
+            />
+            <button className="btn primary-action" disabled={!!busy || !query.trim()}>
+              Search
+            </button>
+          </div>
+          <p className="key-help text-muted text-sm">
+            Press Enter to search, then use ↑ and ↓ to browse results.
+          </p>
+        </form>
+      )}
+      {compareView && !selected.length && !showSearch && <Examples />}
       <p role="status" className="min-h-5">
         {busy}
       </p>
@@ -443,57 +557,23 @@ export default function ArticleLookup() {
           <SearchResults
             results={results}
             more={() => void search(results.text, results)}
-            choose={(title) =>
+            choose={(title) => {
+              chosenColor.current = slot === undefined ? undefined : articleColors[slot];
               void open({
                 ...selection,
                 titles: replaceTitle
                   ? distinct(selected.map((t) => (t === replaceTitle ? title : t)))
                   : distinct([...(selected.length === 3 ? [] : selected), title]),
-              })
-            }
+              });
+            }}
           />
         </>
       )}
       {articles.length > 0 && (
         <section className="panel min-w-0 p-4 grid gap-4">
-          <div className="selection">
-            {articles.map((a, i) => (
-              <div key={a.title}>
-                <h2 style={{ color: colors[i] }}>{a.title}</h2>
-                <WikipediaLink title={a.title} />
-                <button
-                  type="button"
-                  className="replace"
-                  disabled={!!busy}
-                  aria-label={"Replace " + a.title}
-                  onClick={() => {
-                    setReplaceTitle(a.requested);
-                    setResults(undefined);
-                    setQuery("");
-                    document.getElementById("article-query")?.focus();
-                  }}
-                >
-                  Replace
-                </button>
-                <button
-                  disabled={!!busy}
-                  aria-label={"Remove " + a.title}
-                  onClick={() =>
-                    void open({ ...selection, titles: selected.filter((t) => t !== a.requested) })
-                  }
-                >
-                  ×
-                </button>
-                {a.redirected && (
-                  <small>
-                    Redirected from {a.requested}. Counts exclude redirects and former titles.
-                  </small>
-                )}
-              </div>
-            ))}
-          </div>
           <Controls selection={selection} change={change} />
           <ArticleChart colors={colors} articles={articles} selection={selection} />
+          {articles.length > 1 && <ComparisonSummary articles={articles} />}
         </section>
       )}
       {errors.length > 0 && !articles.length && selection.titles.length > 0 && (

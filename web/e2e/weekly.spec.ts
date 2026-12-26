@@ -19,6 +19,7 @@ for (const path of [
       return route.abort();
     });
     expect((await page.goto(path))?.status()).toBe(200);
+    if (path.includes("methodology")) await expect(page).toHaveURL(/about\/#methodology$/);
     await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
     const toggle = page.getByRole("button", { name: "Toggle navigation" });
     if (await toggle.isVisible()) {
@@ -26,22 +27,21 @@ for (const path of [
       await page.keyboard.press("Enter");
     }
     const current = page.locator("#nav [aria-current=page]");
-    await expect(current).toHaveText(
-      path === "/about/"
-        ? "About"
-        : path.includes("compare")
-          ? "Compare"
-          : path === "/article/"
-            ? "Article Lookup"
-            : path.includes("methodology")
-              ? "Methodology"
-              : "Weekly Rankings",
-    );
-    await page.locator("#nav a").nth(2).focus();
-    await page.keyboard.press("Tab");
-    await expect(page.locator("#nav a").nth(3)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.locator("#nav a").nth(4)).toBeFocused();
+    if (path === "/article/") await expect(current).toHaveCount(0);
+    else
+      await expect(current).toHaveText(
+        path.includes("about") || path.includes("methodology")
+          ? "About"
+          : path.includes("compare")
+            ? "Compare"
+            : "Rankings",
+      );
+    await expect(page.getByText("Latest publication")).toHaveCount(0);
+    await page.locator("#nav a").first().focus();
+    for (const i of [1, 2]) {
+      await page.keyboard.press("Tab");
+      await expect(page.locator("#nav a").nth(i)).toBeFocused();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

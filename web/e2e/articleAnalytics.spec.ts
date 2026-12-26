@@ -126,6 +126,9 @@ test("keeps charts lazy, pages search, compares titles and reuses IndexedDB on r
   await expect(page.getByText(/Redirected from Alpha/)).toBeVisible();
   await page.getByText("View pageview counts").click();
   await accessible(page);
+  await page.getByRole("button", { name: /＋ Compare/ }).click();
+  await expect(page.locator(".metric-card")).toHaveCount(1);
+  await expect(page.locator(".pick-card")).toHaveCount(2);
   await search();
   await page.getByRole("button", { name: "Load more" }).click();
   await page.getByRole("button", { name: "Beta" }).click();
@@ -216,20 +219,8 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
   await page.goto("/weekly/");
   await menu();
   const links = page.locator("#nav a");
-  await expect(links).toHaveText([
-    "Weekly Rankings",
-    "Article Lookup",
-    "Compare",
-    "Methodology",
-    "About",
-  ]);
-  for (const [i, path] of [
-    "/weekly/",
-    "/article/",
-    "/article/?compare=1",
-    "/weekly/methodology/",
-    "/about/",
-  ].entries()) {
+  await expect(links).toHaveText(["Rankings", "Compare", "About"]);
+  for (const [i, path] of ["/weekly/", "/article/?compare=1", "/about/"].entries()) {
     await links.nth(i).click();
     await expect(page).toHaveURL(baseURL + path);
     await menu();
@@ -328,4 +319,23 @@ test("direct excluded URLs show a neutral notice and preserve eligible peers", a
   await expect(page.getByRole("alert")).toContainText("unavailable");
   await expect(page.locator("#article-query")).toHaveValue("");
   await expect(page.locator("main")).not.toContainText(/pornhub/i);
+});
+
+test("comparison starters wait for a choice and keep series colors aligned", async ({
+  page,
+  baseURL,
+}) => {
+  const log = await mock(page, baseURL);
+  await page.goto("/article/?compare=1");
+  await expect(page.locator(".pick-card")).toHaveCount(3);
+  await expect(page.locator(".examples a")).toHaveCount(9);
+  expect(log.external).toEqual([]);
+  await page.locator(".pick-card").nth(1).click();
+  await expect(page.locator("#article-query")).toBeFocused();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("link", { name: /Minecraft vs Roblox/ }).click();
+  await expect(page.locator(".article-stats")).toHaveCount(2, { timeout: 12000 });
+  await expect(page.locator(".trend-chart canvas")).toBeVisible();
+  await expect(page.locator(".metric-card h2").first()).toHaveCSS("color", "rgb(56, 189, 248)");
+  expect(new URL(page.url()).searchParams.get("titles")).toBe("Minecraft|Roblox");
 });

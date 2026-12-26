@@ -41,11 +41,9 @@ test("article lookup recovers from a blocked request under the preview CSP", asy
     return route.abort();
   });
   await page.goto("/weekly/");
-  const toggle = page.getByRole("button", { name: "Toggle navigation" });
-  if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole("link", { name: "Article Lookup" }).click();
-  await page.getByLabel("Search English Wikipedia", { exact: true }).fill("Test");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const search = page.getByRole("searchbox", { name: "Find articles" });
+  await search.fill("Test");
+  await search.press("Enter");
   await page.getByRole("button", { name: "Test & title" }).click();
   await expect(page.getByRole("alert")).toContainText("Could not load");
   await expect(page.getByRole("link", { name: /Open on Wikipedia/ })).toHaveAttribute(

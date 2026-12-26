@@ -1,3 +1,4 @@
+import { Metrics } from "./ComparisonCards";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { expect, it } from "vitest";
 import ArticleLookup, {
@@ -103,6 +104,12 @@ it("renders the accessible normalized table with observed counts and gaps", () =
       new Map(Array.from({ length: 33 }, (_, i) => [t + i * day, 1])),
     ),
   };
+  const metrics = render(<Metrics article={a} />);
+  expect(metrics).toContain("Peak month");
+  expect(metrics.match(/<dd>31<\/dd>/g)).toHaveLength(3);
+  expect(
+    render(<Metrics article={{ ...a, points: a.points.slice(0, 1) }} />).match(/<dd>—<\/dd>/g),
+  ).toHaveLength(3);
   const html = render(
     <ArticleChart
       articles={[a]}

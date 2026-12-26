@@ -1,9 +1,7 @@
 import { useState, useEffect } from "react";
 const links = [
-  ["Weekly Rankings", "/weekly/"],
-  ["Article Lookup", "/article/"],
+  ["Rankings", "/weekly/"],
   ["Compare", "/article/?compare=1"],
-  ["Methodology", "/weekly/methodology/"],
   ["About", "/about/"],
 ] as const;
 export default function WeeklyHeader({ path }: { path: string }) {
@@ -25,15 +23,13 @@ export default function WeeklyHeader({ path }: { path: string }) {
   const active =
     path === "/article/"
       ? compare
+        ? 1
+        : -1
+      : path === "/about/" || path === "/weekly/methodology/"
         ? 2
-        : 1
-      : path === "/weekly/methodology/"
-        ? 3
         : path.startsWith("/weekly/")
           ? 0
-          : path === "/about/"
-            ? 4
-            : -1;
+          : -1;
   return (
     <header className="mast">
       <div className="wrap bar">
@@ -77,7 +73,7 @@ export default function WeeklyHeader({ path }: { path: string }) {
             aria-label="Find articles"
             title="Search sends your query and IP address to Wikimedia"
             name="q"
-            placeholder="Find articles…"
+            placeholder="Search Wikipedia…"
             required
             maxLength={255}
           />
