@@ -63,3 +63,52 @@ and known redirect behavior. These are acceptance thresholds, not results.
 An absent `config/source_decision.yaml` selects the API. A decision inconsistent
 with its measurements is a configuration error. Until the comparison is validated,
 aggregate differences trigger warnings. The historical check needs seven earlier dates.
+
+## V2 weekly discovery and ingestion (Spec 08)
+
+The weekly leaderboard covers English Wikipedia titles that appear in Wikimedia's
+daily all-access top 1,000. **Observed views are a partial count.** A title listed
+on two days contributes only those two counts. Its other five days remain unknown.
+The source can include automated traffic. Browser article charts use a separate
+user-view series and can give different totals.
+
+### Coverage and publication
+
+Weeks run Monday through Sunday in UTC. Backfill covers the 54 weeks ending with
+the latest week whose Sunday ended at least 72 hours ago. Stored days are reused
+unless explicitly refreshed. Each day gets one initial request and up to two retries.
+Invalid payloads are retained for inspection and excluded from ranking.
+
+| Stored days | Before 72 hours have elapsed | At or after 72 hours |
+| --- | --- | --- |
+| 7 | Complete | Complete |
+| 5 or 6 | Pending | Incomplete, with missing dates listed |
+| 0 to 4 | Pending | Withheld |
+
+Only complete and incomplete weeks can publish. For complete weeks the quality gate
+checks the delivered row count before exclusions. Any day below 900 articles triggers
+`volume_anomaly` and stops publication with exit code 4. Pending and withheld weeks
+leave the previous leaderboard available. A published week requires an explicit
+revision to change. Earlier snapshots preserve prior versions under the retention policy.
+
+### Ranking and history
+
+Normalize titles to NFC, replace spaces with underscores and apply the English
+first-letter rule. For repeated date and title pairs, keep the latest successful
+observation and flag the duplicate. Keep excluded rows for audit. Omit the main page,
+the dash placeholder, non-article namespaces and [listed titles](config/exclusions.yaml)
+from ranking.
+
+Order by observed views descending, then observed days descending, best daily rank
+ascending, mean daily rank rounded to two decimal places ascending, and title key in
+code-point order. Daily ranks retain their published values. Assign consecutive weekly
+ranks starting at 1 and keep at most 1,000 titles.
+
+For movement, match page IDs when available and fall back to title keys if resolution
+is missing. Titles sharing an ID remain separate and use the best previous rank.
+A positive rank delta means rising, a negative delta means falling and zero means steady.
+If the previous calendar week was unpublished, movement is unknown. Otherwise an
+article absent last week is returning if seen earlier, or new within retained history
+if unseen with at least four earlier published weeks. With less evidence it is unknown.
+Streaks count consecutive appearances through the current week. A gap in publication
+or the start of retained history censors the streak because its full length is unknown.

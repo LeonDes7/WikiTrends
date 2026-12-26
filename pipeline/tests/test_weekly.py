@@ -1,4 +1,5 @@
 import gzip
+import hashlib
 import json
 from datetime import UTC, date, datetime, timedelta
 
@@ -50,6 +51,21 @@ def restore(root):
 
 def index(root):
     return Index.model_validate_json(restore(root).read_bytes("export/meta/weeks.json"))
+
+
+EXPECTED = {
+    "leaderboard": "f87ed83c7759957fea577ff91c0fbb3a67318d7d28ffc97f8d4d54a7ba855b8a",
+    "week": "2c580b7399302dbaa8233845ff86ecf28d84946db543af6ee986be2e301a07a2",
+    "index": "9a4374a5848e6354ad754ff323a2680b39ee6da20ae560d392973aa50a0d82c4",
+    "board": "87101459d339f82a33a329457a1ae8e4e0f23d3cc67570cc65991abaf188fbfb",
+}
+
+
+def test_v2_schema_fingerprints() -> None:
+    assert SCHEMAS.keys() == EXPECTED.keys()
+    for name, model in SCHEMAS.items():
+        schema = json.dumps(model.model_json_schema(), sort_keys=True)
+        assert hashlib.sha256(schema.encode()).hexdigest() == EXPECTED[name], name
 
 
 def test_contracts():

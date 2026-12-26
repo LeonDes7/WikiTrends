@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added in Spec 08
+
+- V2 weekly discovery from English Wikipedia's daily top lists, with explicit coverage,
+  deduplication, title resolution, movement and streaks.
+- Resumable 54-week backfill, isolated local `v2lake-` checkpoints and a minimum
+  of 900 source articles per day for complete weeks.
+- Four versioned [V2 schemas](schemas/v2/) with SHA-256 contract checks and an
+  [offline verification and cutover handoff](.kiro/specs/08-weekly-discovery-ingestion/handoff.md).
+
 ### Added in Spec 06, Phase 6A
 
 - Unified daily refresh with full API-history restore and publication after validation.

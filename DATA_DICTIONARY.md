@@ -103,3 +103,29 @@ arrays begin at start, with one element per day, plus week and month records), a
 `meta/freshness.json` (latest complete date, UTC generation time, run ID, Git SHA, topic
 and missing-topic counts). A topic with no observations by the cutoff has a null daily
 start, empty history and null ranks.
+
+## V2 weekly discovery and ingestion (Spec 08)
+
+The weekly CLI uses `.cache/weekly-v2/`. Local releases under `v2-snapshots/` have
+`v2lake-` tags. The `latest` file identifies the promoted `exports/<snapshot_id>/`
+directory. Dates are UTC. The [V2 JSON contracts](schemas/v2/) use `schema_version: 1`.
+
+| Snapshot path | Grain and fields |
+| --- | --- |
+| `bronze/top_day/<date>.json.gz` | One stored or missing day. Includes HTTP status, attempts, request time, run ID, row count and payload. A missing day contributes no rows. |
+| `bronze/rejected/<date>.json.gz` | A rejected day with its invalid payload for inspection. |
+| `silver/v2_observations/<monday>.json.gz` | One observation per date and normalized title. Keeps source rank, views, source run ID, duplicate flag and exclusion reason. |
+| `gold/v2_weeks/<monday>.json` | Week boundaries, status, observed, missing and delayed dates, revision, publication time, leaderboard count, run ID and Git SHA. |
+| `export/meta/weeks.json` | Index of up to 54 published weeks with dates, revisions, relative board paths, latest week and withheld weeks. |
+| `export/weeks/<monday>-r<revision>.json` | A board contains a week record and up to 1,000 leaderboard records. |
+
+Each leaderboard record identifies the source title by `article_id`. Resolution adds
+`page_id`, `canonical_title` and `resolution_status`. An unresolved title retains its
+source name and has a null page ID. `observed_views`, `observed_days`, `best_daily_rank`
+and `avg_daily_rank` cover only daily appearances. `rank_delta` is previous rank minus
+current rank when both are known. Movement, streaks and flags follow the
+[weekly methodology](METHODOLOGY.md#v2-weekly-discovery-and-ingestion-spec-08).
+
+Local `ops/runs/<run_id>.json` files record request and retry counts, day outcomes,
+published weeks, records and uploaded bytes, stop reason, elapsed seconds and sampled
+peak resident memory in bytes. Raw and cleaned history spans up to 62 weeks.
