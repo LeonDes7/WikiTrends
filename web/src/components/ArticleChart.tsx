@@ -3,8 +3,9 @@ import { align, type Selection } from "../lib/articleCompare";
 import type { ArticleSeries } from "../lib/articleSeries";
 import { formatInteger } from "../lib/format";
 
+export const articleColors = ["#38bdf8", "#fbbf24", "#c4b5fd"];
 type Data = ReturnType<typeof align>;
-function Plot({ data }: { data: Data }) {
+function Plot({ data, colors }: { data: Data; colors: string[] }) {
   const node = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const empty = !data.series.some((s) => s.values.some((v) => v !== null));
@@ -15,7 +16,7 @@ function Plot({ data }: { data: Data }) {
     let dispose: (() => void) | undefined;
     import("./echartsRenderer")
       .then(({ mount }) => {
-        if (!cancelled) dispose = mount(target, data, ["#38bdf8", "#fbbf24", "#c4b5fd"]);
+        if (!cancelled) dispose = mount(target, data, colors, false);
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -24,7 +25,7 @@ function Plot({ data }: { data: Data }) {
       cancelled = true;
       dispose?.();
     };
-  }, [data, empty]);
+  }, [data, empty, colors]);
   if (empty) return <p>No complete values to plot for this range and scale.</p>;
   if (failed) return <p>Chart unavailable. Use the data table below.</p>;
   return <div className="trend-chart min-w-0" aria-hidden="true" ref={node} />;
@@ -33,9 +34,11 @@ function Plot({ data }: { data: Data }) {
 export default function ArticleChart({
   articles,
   selection,
+  colors = articleColors,
 }: {
   articles: ArticleSeries[];
   selection: Selection;
+  colors?: string[];
 }) {
   const data = useMemo(
     () => align(articles, selection.mode, selection.range),
@@ -53,7 +56,7 @@ export default function ArticleChart({
           Each article's peak is 100. A series without a positive peak has no normalized values.
         </p>
       )}
-      <Plot data={data} />
+      <Plot data={data} colors={colors} />
       <p className="text-sm text-muted">
         Gaps mark missing days or partial calendar periods. Weeks start on Monday. Day counts cover
         only the requested dates.

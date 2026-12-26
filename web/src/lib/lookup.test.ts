@@ -156,3 +156,12 @@ it("sums complete Monday weeks and leaves incomplete weeks null", async () => {
   expect(series.points.find((p) => p.date === "2026-12-07")?.views).toBe(7);
   expect(series.points.find((p) => p.date === "2026-12-14")?.views).toBeNull();
 });
+
+it("reports a retryable timeout separately from connection failures", async () => {
+  const client = setup();
+  request.mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"));
+  await expect(client.search("Timeout")).rejects.toMatchObject({
+    kind: "timeout",
+    retryable: true,
+  });
+});

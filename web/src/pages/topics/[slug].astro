@@ -5,6 +5,7 @@ import Base from "../../layouts/Base.astro";
 import TopicDetail from "../../components/TopicDetail";
 import { parseIndex } from "../../lib/contracts";
 export function getStaticPaths() {
+  if (import.meta.env.PUBLIC_WEEKLY_ENABLED) return [];
   const file = resolve("public/data/v1/index.json");
   if (!existsSync(file)) return [];
   const index = parseIndex(JSON.parse(readFileSync(file, "utf8")));

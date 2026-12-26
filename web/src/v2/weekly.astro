@@ -1,9 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
 import { snapshot } from "../lib/weeklySnapshot";
+import Freshness from "../components/Freshness";
 import WeeklyTable from "../components/WeeklyTable";
 import WeekSelector from "../components/WeekSelector";
-import Freshness from "../components/Freshness";
+
 import { coverage, published } from "../lib/weeklyFormat";
 import "./weekly.css";
 export function getStaticPaths() {
@@ -25,39 +26,53 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
 >
   <div class="weekly">
     <div>
-      <p>ENGLISH WIKIPEDIA · WEEKLY</p>
       <h1>{title}</h1>
       <a href={method ? "/weekly/" : "/weekly/methodology/"}>
-        {method ? "Back to weekly rankings" : "How weekly rankings work"}
+        {method ? "Back to weekly rankings" : "How it works"}
       </a>
     </div>
     {!method && !board && <p>No weeks published yet.</p>}
     {week && board && (
       <>
-        <WeekSelector entries={index.weeks} current={week.week_start} />
+        <WeekSelector
+          entries={index.weeks}
+          current={week.week_start}
+          withheld={index.withheld_weeks}
+          client:load
+        />
         <section>
           <h2>
             {week.week_start} to {week.week_end} UTC
           </h2>
           {week.status === "incomplete" && (
             <p class="missing-week">
-              <strong>Incomplete week.</strong> Missing dates: {week.missing_dates.join(", ")}.
-              Counts cover observed days only.
+              <strong>Incomplete week.</strong> Missing {week.missing_dates.join(", ")}.
             </p>
           )}
           <p>
-            {week.status} · {coverage(week)} · {week.leaderboard_count} ranked articles
+            {coverage(week)} · Updated <time datetime={week.published_at}>{published(week)}</time>
           </p>
-          <p>
-            Revision {week.revision} · Published{" "}
-            <time datetime={week.published_at}>{published(week)}</time>
-          </p>
-          <p>Observed dates: {week.observed_dates.join(", ")}</p>
-          {!week.missing_dates.length && <p>Missing dates: none</p>}
-          <p>
-            Only English Wikipedia articles in the daily top 1,000 lists are eligible. Observed
-            views are partial weekly counts.
-          </p>
+          <p>Only daily top 1,000 appearances count. Views may be partial.</p>
+          <details>
+            <summary>Data details</summary>
+            <p>
+              Revision {week.revision} · Published {week.published_at} · Source {week.source} ·
+              Schema {week.schema_version}
+            </p>
+            <p>
+              Run {week.run_id} · Git SHA {week.git_sha}
+            </p>
+            <p>Observed dates: {week.observed_dates.join(", ")}</p>
+            <p>
+              Missing dates: {week.missing_dates.join(", ") || "none"} · Delayed dates:{" "}
+              {week.delayed_dates.join(", ") || "none"}
+            </p>
+            <p>
+              History {week.left_censored ? "limited" : "available"} · {week.leaderboard_count}{" "}
+              ranked articles
+            </p>
+            <a href="/data/v2/meta/weeks.json">Publication index</a>
+          </details>
         </section>
         <WeeklyTable board={board} client:load />
       </>
@@ -72,6 +87,7 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
         </ul>
       </section>
     )}
+    {method && latest && <Freshness week={latest.week} />}
     {(!slug || method) && (
       <section>
         <h2>What the rankings measure</h2>
@@ -86,9 +102,11 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
           fewer than five.
         </p>
         <p>
-          Movement compares ranks. A streak marked “At least” is a lower bound because the available
-          history is short. Redirects and renames can affect series. An unresolved title has no
-          verified article link.
+          Movement compares ranks with the previous week. NEW means no match in retained history
+          with at least four earlier rankings available. Back means returning. N/A indicates
+          insufficient comparison history. A dash means unchanged. A streak marked “At least” is a
+          lower bound because the available history is short. Redirects and renames can affect
+          series. An unresolved title has no verified article link.
         </p>
         <p>
           Automated traffic may be included. Pageviews are not people or customers. Language
@@ -97,6 +115,5 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
         <a href="/data/v2/meta/weeks.json">Published week index (JSON)</a>
       </section>
     )}
-    {latest && <Freshness week={latest.week} />}
   </div>
 </Base>

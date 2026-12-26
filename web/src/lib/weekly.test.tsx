@@ -120,3 +120,18 @@ it("formats dates and directional movement without relying on color", () => {
   expect(movement({ ...first, movement: "rising", rank_delta: 2 })).toBe("↑ Rising 2");
   expect(movement(first)).toBe("New");
 });
+
+it("finds the largest gain beyond page one and distinguishes unavailable movement", () => {
+  const full = parseBoard(syntheticBoard());
+  const last = full.records.at(-1);
+  if (!last) throw Error("Missing last row");
+  Object.assign(last, { movement: "rising", rank_delta: 37, previous_rank: 142 });
+  const html = render(<WeeklyTable board={full} />);
+  expect(html).toContain("Synthetic 105");
+  expect(html).toContain("↑ 37 positions");
+  expect(html).toContain(">104</strong>");
+  for (const row of full.records) row.movement = "unknown";
+  const limited = render(<WeeklyTable board={full} />);
+  expect(limited).toContain("Limited rank history");
+  expect(limited).not.toContain(">0</strong>");
+});

@@ -40,10 +40,10 @@ test("article lookup recovers from a blocked request under the preview CSP", asy
     unexpected.push(url.origin);
     return route.abort();
   });
-  await page.goto("/");
+  await page.goto("/weekly/");
   const toggle = page.getByRole("button", { name: "Toggle navigation" });
   if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole("link", { name: "Article lookup" }).click();
+  await page.getByRole("link", { name: "Article Lookup" }).click();
   await page.getByLabel("Search English Wikipedia", { exact: true }).fill("Test");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("button", { name: "Test & title" }).click();
