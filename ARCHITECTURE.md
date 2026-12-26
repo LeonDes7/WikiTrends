@@ -3,7 +3,7 @@
 ## Production V2
 
 The [weekly pipeline](pipeline/src/wikitrends/weekly/) discovers articles from
-English Wikipedia daily top lists and groups observations into Monday?Sunday
+English Wikipedia daily top lists and groups observations into Monday–Sunday
 UTC weeks. [Coverage and ranking rules](METHODOLOGY.md#coverage-and-publication)
 govern publication. Python computes the rankings and DuckDB checks them independently.
 
