@@ -240,6 +240,14 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
   for (const width of widths) {
     await resize(width);
     const scroll = page.locator(".week-scroll");
+    const extra = await page
+      .locator("footer")
+      .evaluate(
+        (footer) =>
+          document.documentElement.scrollHeight -
+          (footer.getBoundingClientRect().bottom + window.scrollY),
+      );
+    expect(extra).toBeLessThanOrEqual(1);
     expect(await scroll.evaluate((e) => e.getBoundingClientRect().right <= innerWidth)).toBe(true);
     if (width <= 430)
       expect(await scroll.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
@@ -270,8 +278,8 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
     "href",
     /^https:\/\/en.wikipedia.org\/w\/index.php\?title=First/,
   );
-  await page.getByRole("button", { name: "Copy link" }).click();
-  await expect(page.getByRole("status")).toContainText(/Link copied|address bar/);
+  await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get("titles")).toBe("Alpha");
   await page.goto("/article/?titles=Alpha%7CBeta&mode=invalid");
   await expect(page.getByText(/settings were invalid/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Beta" })).toBeVisible({ timeout: 10000 });
