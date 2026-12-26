@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
-    if: github.ref == 'refs/heads/v2'
+    if: github.ref == 'refs/heads/v2' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:

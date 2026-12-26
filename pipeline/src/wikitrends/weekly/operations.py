@@ -89,15 +89,22 @@ def freshness(store: SnapshotStore, now: datetime) -> tuple[str, bool]:
         return f"{tag} week {start} published {stamp.isoformat()}", now - stamp > MAX_AGE
 
 
+def validate_context(ref: str | None, event: str | None) -> None:
+    if ref not in {"refs/heads/v2", "refs/heads/main"} or event not in {
+        "workflow_dispatch",
+        "schedule",
+    }:
+        raise ConfigError("Expected dispatch or schedule on v2 or main")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["monitor", "weekly", "backfill"])
     mode = parser.parse_args().mode
-    if (
-        os.environ.get("GITHUB_REF") != "refs/heads/v2"
-        or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
-    ):
-        raise ConfigError("Manual dispatch on v2 required")
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    validate_context(os.environ.get("GITHUB_REF"), event)
+    if mode == "backfill" and event != "workflow_dispatch":
+        raise ConfigError("Backfill requires manual dispatch")
     if mode != "monitor" and not enabled():
         raise ConfigError("V2 publishing disabled")
     repo = os.environ["GITHUB_REPOSITORY"]

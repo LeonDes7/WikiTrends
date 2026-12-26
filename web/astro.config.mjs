@@ -35,6 +35,14 @@ export default defineConfig({
         },
         "astro:build:done": ({ dir }) => {
           const root = fileURLToPath(dir);
+          if (weekly) {
+            const retired = ["rankings", "categories", "topics", "compare"];
+            const sources = ["/", ...retired.flatMap((path) => ["/" + path, "/" + path + "/*"])];
+            writeFileSync(
+              join(root, "_redirects"),
+              sources.map((path) => path + " /weekly/ 302\n").join(""),
+            );
+          }
           const hashes = new Set();
           for (const file of readdirSync(root, { recursive: true, encoding: "utf8" })) {
             if (!file.endsWith(".html")) continue;

@@ -20,7 +20,7 @@ from tests.test_weekly import execute
 from wikitrends.errors import ConfigError, DataQualityError
 from wikitrends.snapshots.models import FileEntry, SnapshotManifest
 from wikitrends.snapshots.store import SnapshotStore
-from wikitrends.weekly.operations import WeeklyReleases, freshness, main
+from wikitrends.weekly.operations import WeeklyReleases, freshness, main, validate_context
 from wikitrends.weekly.reconcile import reconcile
 from wikitrends.weekly.settings import ROOT, store
 
@@ -134,22 +134,74 @@ def test_release_isolation(monkeypatch):
             backend.delete_asset(release, "manifest.json")
 
 
+@pytest.mark.parametrize("ref", ["refs/heads/main", "refs/heads/v2"])
+@pytest.mark.parametrize("event", ["workflow_dispatch", "schedule"])
+def test_operation_context(ref, event):
+    validate_context(ref, event)
+
+
+@pytest.mark.parametrize(
+    ("ref", "event"),
+    [
+        ("refs/heads/feature", "workflow_dispatch"),
+        ("refs/tags/v2", "schedule"),
+        ("refs/heads/main", "pull_request"),
+        ("refs/heads/v2", "push"),
+        (None, "schedule"),
+        ("refs/heads/main", None),
+    ],
+)
+def test_unauthorized_context(ref, event):
+    with pytest.raises(ConfigError):
+        validate_context(ref, event)
+
+
 def test_manual_gates(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["operations", "backfill"])
     monkeypatch.setenv("GITHUB_REF", "refs/heads/v2")
     monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
     monkeypatch.setenv("WIKITRENDS_V2__ENABLED", "1")
-    with pytest.raises(ConfigError, match="Manual"):
+    with pytest.raises(ConfigError, match="Expected dispatch"):
+        main()
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    with pytest.raises(ConfigError, match="Backfill requires manual"):
         main()
     monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
     monkeypatch.setenv("WIKITRENDS_V2__ENABLED", "0")
     with pytest.raises(ConfigError, match="disabled"):
         main()
-    for file in ("v2-weekly.yml", "monitor.yml", "keepalive.yml"):
+
+
+def test_workflow_gates():
+    for file in ("v2-weekly.yml", "monitor.yml", "keepalive.yml", "v2-deploy.yml"):
         workflow = yaml.safe_load((ROOT / ".github/workflows" / file).read_text(encoding="utf8"))
         assert list(workflow[True]) == ["workflow_dispatch"]
         assert workflow["permissions"]["contents"] == "read"
+        if file == "keepalive.yml":
+            continue
+        inputs = (workflow[True]["workflow_dispatch"] or {}).get("inputs", {})
+        for job in workflow["jobs"].values():
+            if "environment" in job or "needs" not in job:
+                assert "refs/heads/v2" in job["if"] and "refs/heads/main" in job["if"]
+        if file == "v2-deploy.yml":
+            deploy = workflow["jobs"]["deploy"]
+            assert inputs["target"]["default"] == "preview"
+            assert inputs["target"]["options"] == ["preview", "production"]
+            assert deploy["environment"] == "v2-publish"
+            assert (
+                "inputs.target == 'production' && github.ref == 'refs/heads/main'" in deploy["if"]
+            )
         if file == "v2-weekly.yml":
+            assert inputs["operation"]["default"] == "verify"
+            steps = workflow["jobs"]["publish"]["steps"]
+            operation = next(
+                s["env"]["OPERATION"] for s in steps if "OPERATION" in s.get("env", {})
+            )
+            assert (
+                "github.event_name == 'schedule' && 'weekly' || inputs.operation || 'verify'"
+                in operation
+            )
+            assert "github.event_name == 'schedule'" in workflow["jobs"]["publish"]["if"]
             publish = workflow["jobs"]["publish"]
             assert publish["environment"] == "v2-publish"
             assert "vars.WIKITRENDS_V2__ENABLED" in publish["if"]
