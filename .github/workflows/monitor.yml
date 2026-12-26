@@ -1,5 +1,7 @@
 name: V2 publication monitor
 on:
+  schedule:
+    - cron: '0 14 * * *'
   workflow_dispatch:
 permissions:
   contents: read

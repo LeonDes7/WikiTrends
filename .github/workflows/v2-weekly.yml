@@ -1,5 +1,7 @@
 name: V2 weekly and backfill
 on:
+  schedule:
+    - cron: '0 12 * * 1,2,4'
   workflow_dispatch:
     inputs:
       operation:

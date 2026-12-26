@@ -37,14 +37,14 @@ Spec 12 is the migration. Its tasks follow the phases in Spec 07. Coding tasks (
     - **Property 27: Resume equivalence**
     - **Validates: Requirements 3.5**
 
-- [ ] 4. Automation and monitoring
+- [x] 4. Automation and monitoring
   - [x] 4.1 Add manual `keepalive.yml` and `monitor.yml` for a check of the latest `published_at`, with an issue when it is older than 8 days (OD-12-7)
     - _Requirements: 4.3_
   - [x] 4.2 Add the flagged e2e job to `ci.yml` for the weekly and article suites (OD-12-6)
     - _Requirements: 11.1_
   - [x] 4.3 Add the live publish job to `v2-weekly.yml` with a concurrency group. Do not add a schedule
     - _Requirements: 4.1, 4.2_
-  - [ ] 4.4 At phase 3, after the gate closes, add the cron schedule Monday, Tuesday and Thursday at 12:00 UTC for `v2-weekly.yml`, and a daily schedule for `monitor.yml` (OD-12-12). `keepalive.yml` stays manual-only
+  - [x] 4.4 At phase 3, after the gate closes, add the cron schedule Monday, Tuesday and Thursday at 12:00 UTC for `v2-weekly.yml`, and a daily schedule for `monitor.yml` (OD-12-12). `keepalive.yml` stays manual-only
     - _Requirements: 4.1_
 
 - [x] 5. Deployment with the V2 flag
@@ -60,19 +60,21 @@ Spec 12 is the migration. Its tasks follow the phases in Spec 07. Coding tasks (
     - Done 2026-12-26: deployment `14ce7fe3` (URL hash, the first 8 characters of the deployment ID), git SHA `cc63ce0`, snapshot `v2lake-20261226T033419Z-30be1b`, run `51904015667`, conclusion success. The full deployment UUID is in the job summary and is still to be recorded from it.
     - _Requirements: 5.4_
 
-- [ ] 6. Production validation
-  - [ ] 6.1 Run the HTTP and freshness checks on the live routes and record the results
-    - Preview portion done 2026-12-26 (see Verified preview deployment). Production checks stay open until cutover.
+- [x] 6. Production validation
+  - [x] 6.1 Run the HTTP and freshness checks on the live routes and record the results
+    - Done 2026-12-26 against `https://wikitrends.pages.dev`. HTTP 302 to `/weekly/` on `/`, `/rankings/`, `/categories/`, `/topics/` and `/compare/`, and on the slug paths `/topics/earth/`, `/categories/science/` and `/rankings/science/`. HTTP 200 on `/weekly/`, `/weekly/methodology/`, `/article/`, `/data/v2/meta/weeks.json` (54 weeks, latest `2026-12-14`, none withheld) and all 54 `/weekly/<monday>/` pages. V1 data files `/data/v1/*` still return 200 for rollback. Production `959389f4` listed as previous production: confirmed by the owner in the Pages dashboard.
+    - Preview portion done 2026-12-26 (see Verified preview deployment).
     - _Requirements: 6.1, 6.2_
-  - [ ] 6.2 Run the browser and axe-core checks on the live URL; run the lookup step only after OD-12-1 is approved
+  - [x] 6.2 Run the browser and axe-core checks on the live URL; run the lookup step only after OD-12-1 is approved
+    - Done 2026-12-26. Axe-core (WCAG 2.0, 2.1 and 2.2 A and AA tags) found no violations on `/weekly/`, `/weekly/methodology/`, `/article/` and `/weekly/2026-12-14/` at 390 and 1280 pixels. The V2-1 browser probe ran on production: search for `Earth`, opened the first result, which rendered the heading `Earth`, one chart canvas, and a 30-row data table, with no alerts, no failed requests and no console errors. Only `wikitrends.pages.dev`, `en.wikipedia.org` and `wikimedia.org` were contacted. That was the approved one-time probe under OD-12-1.
     - _Requirements: 6.3, 6.4_
 
-- [ ] 7. Rollback
+- [x] 7. Rollback
   - [x] 7.1 Rehearse the SnapshotStore rollback operation on an isolated V2 fixture copy, then restore and compare the digests
     - **Property 28: Rollback fidelity**
     - **Validates: Requirements 7.2**
-  - [ ] 7.2 Write the Pages rollback procedure with the V1 deployment identifier, re-verified before any use
-    - Open. The procedure is in the cutover checklist (R1). Re-verify on cutover day that `959389f4` is still listed and active in Production.
+  - [x] 7.2 Write the Pages rollback procedure with the V1 deployment identifier, re-verified before any use
+    - R1 documents the Pages rollback procedure. The owner confirmed in the Cloudflare Pages dashboard that `959389f4` remains listed as the previous production deployment. Check availability again before rollback.
     - _Requirements: 7.1, 7.3_
 
 - [ ] 8. V1 retirement
@@ -225,6 +227,21 @@ Ordered. Each step is gated and stays out of production until cutover.
 
 ### Final cutover checklist (ordered)
 
+Cutover status, 2026-12-26:
+
+- B1 done: production baseline before cutover was build `0996cea`, owner-reported.
+- B2 done (owner): `ingest-daily` and `backfill` disabled in the Actions UI. Both are `disabled_manually` in the API.
+- B3 done (owner, verified): `v2` merged into `main` by merge commit `7ca8eb45c0140040fe90f610737f16e45ccf5541` (PR #4, two parents). The only `schedule:` on `main` is in `ingest-daily.yml`, which is disabled.
+- B4 done (owner): `WIKITRENDS_V2__ENABLED` is `1`. Owner-reported, not verifiable through the API.
+- B5 done (owner, verified): production deploy run `51908852480` on `main`, target `production`, snapshot `v2lake-20261226T033419Z-30be1b`, conclusion success. Full deployment ID `50936f38-d422-438a-82d9-22c437c424f8`, deployment URL `https://50936f38.wikitrends.pages.dev`.
+- B6 passed (tasks 6.1 and 6.2). The owner confirmed the previous deployment `959389f4` in the dashboard.
+- B-1, B-2 and B-3 closed on `main`, verified: `operations.py` `validate_context` accepts `main` and the `schedule` event. `v2-weekly` maps `schedule` to weekly mode. `v2-deploy` has a production target that checks `production_branch == main`.
+- B-4 and B-5 decided by the owner: `v2-publish` allows `main` only, with no required reviewers, so scheduled publishing runs unattended. Redirects to `/weekly/` are live.
+- B7 enabled on `main` with owner approval. Weekly publication runs Monday, Tuesday and Thursday at 12:00 UTC (`0 12 * * 1,2,4`). The monitor runs daily at 14:00 UTC (`0 14 * * *`). Keepalive remains manual.
+- B8 not started.
+- Note: `ingest-daily` is disabled in the UI, not removed from the file. Removing the V1 schedule from the file remains task 8.1 (phase 5).
+
+
 Phase A, before your approval (all on `v2`, CI green on the commit to merge):
 
 - A1. Implemented B-1, B-2 and B-3 on `v2`. The weekly and monitor guards allow `v2` and `main`. Manual runs default to verification, future scheduled weekly runs to publication. Deploy remains manual with preview as default and production restricted to `main`. B-6 remains in force.
@@ -240,7 +257,7 @@ Phase B, after your final approval:
 - B5. Run the production mode of `v2-deploy` on `main` with snapshot `v2lake-20261226T033419Z-30be1b`, or the latest verified snapshot. Approve the run. Record the full deployment UUID from the job summary.
 - B6. Production checks: HTTP 302 from `/` to `/weekly/`, HTTP 200 on `/weekly/`, `/weekly/methodology/`, `/article/` and all 54 week pages. The redirects from B-5 work. The CSP is exactly the V2 list. `/data/v2/meta/weeks.json` is correct. axe-core passes on the V2 routes. Repeat the V2-1 browser probe on the production URL. `959389f4` is still listed as the previous production deployment.
 - B7. Only if B6 passes, commit the schedules on `main` (approval needed for that commit): weekly Monday, Tuesday and Thursday at 12:00 UTC, and monitor daily (OD-12-12). `keepalive.yml` stays manual.
-- B8. Observe four consecutive green weekly runs (OD-12-8). The first scheduled run is expected on Thursday 2026-12-31 at 12:00 UTC. By then, the week of 2026-12-21 is final.
+- B8. Observe four consecutive green weekly runs (OD-12-8). Track actual scheduled runs separately from CI.
 
 Rollback, if B6 fails:
 

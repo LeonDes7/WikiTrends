@@ -173,9 +173,15 @@ def test_manual_gates(monkeypatch):
 
 
 def test_workflow_gates():
+    schedules = {"v2-weekly.yml": "0 12 * * 1,2,4", "monitor.yml": "0 14 * * *"}
     for file in ("v2-weekly.yml", "monitor.yml", "keepalive.yml", "v2-deploy.yml"):
         workflow = yaml.safe_load((ROOT / ".github/workflows" / file).read_text(encoding="utf8"))
-        assert list(workflow[True]) == ["workflow_dispatch"]
+        triggers = workflow[True]
+        if file in schedules:
+            assert set(triggers) == {"workflow_dispatch", "schedule"}
+            assert triggers["schedule"] == [{"cron": schedules[file]}]
+        else:
+            assert set(triggers) == {"workflow_dispatch"}
         assert workflow["permissions"]["contents"] == "read"
         if file == "keepalive.yml":
             continue

@@ -14,7 +14,10 @@ def test_isolation(tmp_path: Path):
     assert not enabled()
     assert PROFILE.min_articles_per_day == 900
     for path in (ROOT / ".github/workflows").glob("v2-*.yml"):
-        assert list(yaml.safe_load(path.read_text())[True]) == ["workflow_dispatch"]
+        expected = {"workflow_dispatch"}
+        if path.name == "v2-weekly.yml":
+            expected.add("schedule")
+        assert set(yaml.safe_load(path.read_text())[True]) == expected
     assert store(tmp_path).latest_valid() is None
 
 
