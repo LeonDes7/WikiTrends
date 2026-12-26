@@ -1,0 +1,49 @@
+# Scheduled V2 Pages publication
+
+## Activation and access
+
+Leave the repository Actions variable `WIKITRENDS_V2_AUTO_PUBLISH` unset until the
+isolated preview is approved and the reviewed changes land on main. Then set it to
+`1`. The separate ingestion switch `WIKITRENDS_V2__ENABLED=1` is still required.
+Keep `CF_PAGES_PROJECT=wikitrends`, the existing Cloudflare account and token secrets,
+and the Pages production branch main. No new service or paid plan is needed.
+A changed week uses an additional build on the existing Actions and Pages quotas.
+
+Both live jobs use Settings → Environments → v2-publish. At review this environment
+allowed only main and had no required reviewers or wait timer. Required reviewers
+or approval rules at either job can stop unattended runs. A timer delays them.
+Keep these protections intact. A feature branch cannot rehearse a protected
+deployment directly. Restore and build the verified snapshot locally and upload
+only to a unique nonproduction Pages branch for pre-merge review.
+
+## Normal operation
+
+Monday, Tuesday and Thursday at 12:00 UTC, successful scheduled weekly ingestion on
+main hands the final snapshot ID and producer run ID to v2-deploy.yml. Manual
+ingestion and checkpoints without published weeks do not trigger deployment.
+The workflow restores that exact release, verifies provenance and blobs, validates
+the lake, builds with audience filtering and checks routes, redirects and CSP.
+
+Manual and automatic production runs share one Pages lock. Under the lock, check
+the current main SHA and immutable active Pages deployment. Require 54 consecutive
+weeks, no withheld weeks, valid filtered rankings and no revision regression.
+The three already incomplete historical weeks can age out unchanged. New and
+revised weeks must be complete. Automatic changes must come from this producer.
+An unchanged revision or a revision changing only publication metadata needs no
+upload. Manual production can also release a new frontend SHA with unchanged data.
+
+## Failure and recovery
+
+Check the scheduled run and the GitHub issue **V2 scheduled publication failed**.
+The daily monitor still tracks snapshot freshness. Review cancellations and
+pending approvals in Actions directly. Do not assume a later no-op will repair
+a failed upload. Compare the live week index with the candidate and check the
+Pages deployment ID first. Retry a failed deployment on current main or dispatch
+v2-deploy.yml on main with the exact validated v2lake- ID, preview first, then
+production. Investigate gaps greater than one week before recovering.
+
+To pause automatic uploads unset only the auto-publish variable and check for
+in-flight jobs. For rollback use Cloudflare Pages → wikitrends → Deployments and
+roll back to the previous healthy production deployment recorded in the run
+summary. Verify /weekly/, the archive and article lookup. Keep all historical
+snapshots and deployments. Resolve the failure before resuming automation.

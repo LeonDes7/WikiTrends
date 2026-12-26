@@ -9,10 +9,11 @@ from tempfile import TemporaryDirectory
 
 from wikitrends.errors import WikiTrendsError
 from wikitrends.lake.local import LocalLake
+from wikitrends.runctx import is_run_id
 from wikitrends.snapshots.store import SnapshotStore
 
 from .operations import WeeklyReleases
-from .settings import PROFILE
+from .settings import PROFILE, guard
 from .verify import verify
 
 
@@ -37,10 +38,18 @@ def restore(store: SnapshotStore, tag: str, parent: Path) -> Path:
     return target
 
 
+def verify_source(store: SnapshotStore, tag: str, run_id: str, sha: str) -> None:
+    sid = guard(tag).removeprefix(PROFILE.tag_prefix)
+    manifest = store.read_manifest(store.get(sid))
+    if not is_run_id(run_id) or manifest.run_id != run_id or manifest.git_sha != sha:
+        raise ValueError("Snapshot does not belong to this scheduled run")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--id", required=True, type=snapshot_tag)
     parser.add_argument("--output", required=True, type=Path, help="Existing parent directory")
+    parser.add_argument("--source-run", help="Require the scheduled pipeline run and CI SHA")
     args = parser.parse_args()
     repo = os.environ["GITHUB_REPOSITORY"]
     with closing(
@@ -51,9 +60,10 @@ def main() -> int:
         )
     ) as backend:
         try:
-            path = restore(
-                SnapshotStore(backend, tag_prefix=PROFILE.tag_prefix), args.id, args.output
-            )
+            store = SnapshotStore(backend, tag_prefix=PROFILE.tag_prefix)
+            if args.source_run is not None:
+                verify_source(store, args.id, args.source_run, os.environ["GITHUB_SHA"])
+            path = restore(store, args.id, args.output)
         except (WikiTrendsError, OSError, ValueError) as error:
             parser.error(str(error))
         print(path)

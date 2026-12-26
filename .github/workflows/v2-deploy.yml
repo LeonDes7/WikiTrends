@@ -1,5 +1,21 @@
 name: V2 Pages deployment
 on:
+  workflow_call:
+    inputs:
+      snapshot_id:
+        required: true
+        type: string
+      source_run:
+        required: true
+        type: string
+      target:
+        required: true
+        type: string
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
   workflow_dispatch:
     inputs:
       target:
@@ -23,13 +39,19 @@ concurrency:
 jobs:
   deploy:
     if: >-
-      github.event_name == 'workflow_dispatch' &&
-      ((inputs.target == 'preview' && (github.ref == 'refs/heads/v2' || github.ref == 'refs/heads/main')) ||
-       (inputs.target == 'production' && github.ref == 'refs/heads/main'))
+      (github.event_name == 'workflow_dispatch' &&
+       ((inputs.target == 'preview' && (github.ref == 'refs/heads/v2' || github.ref == 'refs/heads/main')) ||
+        (inputs.target == 'production' && github.ref == 'refs/heads/main'))) ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+       github.repository == 'LeonDes7/WikiTrends' &&
+       github.workflow_ref == 'LeonDes7/WikiTrends/.github/workflows/v2-weekly.yml@refs/heads/main' &&
+       inputs.target == 'production' && inputs.source_run != '' &&
+       vars.WIKITRENDS_V2__ENABLED == '1' && vars.WIKITRENDS_V2_AUTO_PUBLISH == '1')
     environment: v2-publish
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      SOURCE_RUN: ${{ inputs.source_run }}
       SNAPSHOT_ID: ${{ inputs.snapshot_id }}
       ASTRO_TELEMETRY_DISABLED: "1"
       TARGET: ${{ inputs.target }}
@@ -50,7 +72,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           parent=$(mktemp -d "$RUNNER_TEMP/v2-pages.XXXXXXXX")
-          .venv/bin/python -m wikitrends.weekly.restore --id "$SNAPSHOT_ID" --output "$parent"
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            args+=(--source-run "${SOURCE_RUN:?Missing pipeline run}")
+          fi
+          .venv/bin/python -m wikitrends.weekly.restore --id "$SNAPSHOT_ID" --output "$parent" "${args[@]}"
           echo "WIKITRENDS_V2_SNAPSHOT=$parent/$SNAPSHOT_ID" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -84,6 +110,12 @@ jobs:
             assert(stat.isFile() && stat.size > 0, file);
           }
           JS
+      - name: Confirm production still targets the trusted main commit
+        if: inputs.target == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Publish to the approved Pages target
         shell: bash
         working-directory: web
@@ -97,10 +129,8 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?Missing Pages token}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
           project="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CF_PAGES_PROJECT"
-          production_branch=$(
-            curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project" |
-              jq -er 'select(.success and .result.name == "wikitrends") | .result.production_branch | strings'
-          )
+          metadata=$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project")
+          production_branch=$(jq -er 'select(.success and .result.name == "wikitrends") | .result.production_branch | strings' <<< "$metadata")
           case "$TARGET:$GITHUB_REF" in
             preview:refs/heads/v2|preview:refs/heads/main)
               [[ -n "$production_branch" && "$production_branch" != v2-preview ]]
@@ -108,6 +138,16 @@ jobs:
               ;;
             production:refs/heads/main)
               [[ "$production_branch" == main ]]
+              ACTIVE_URL=$(jq -er '.result.canonical_deployment.url' <<< "$metadata")
+              ACTIVE_SHA=$(jq -er '.result.canonical_deployment.deployment_trigger.metadata.commit_hash' <<< "$metadata")
+              export ACTIVE_URL ACTIVE_SHA
+              echo "Rollback deployment: $ACTIVE_URL" >> "$GITHUB_STEP_SUMMARY"
+              decision=$(node scripts/pages-gate.ts)
+              if [[ "$decision" == unchanged ]]; then
+                echo "Already published or no data change: $SNAPSHOT_ID" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              [[ "$decision" == publish ]]
               npx --yes wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch main
               ;;
             *) exit 1 ;;

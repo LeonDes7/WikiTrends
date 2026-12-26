@@ -1,4 +1,4 @@
-"""Manual V2 release operations. Local weekly commands never select a remote store."""
+"""Scheduled and manual V2 release operations. Local weekly commands never select a remote store."""
 
 import argparse
 import json
@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 from wikitrends.errors import ConfigError, DataQualityError
 from wikitrends.lake.local import LocalLake
-from wikitrends.runctx import utcnow
+from wikitrends.runctx import is_run_id, utcnow
 from wikitrends.snapshots.github_backend import API, GitHubReleaseBackend, _release
 from wikitrends.snapshots.models import ReleaseInfo
 from wikitrends.snapshots.store import SnapshotStore
@@ -97,6 +97,26 @@ def validate_context(ref: str | None, event: str | None) -> None:
         raise ConfigError("Expected dispatch or schedule on v2 or main")
 
 
+def handoff(root: Path, published: int, sha: str) -> dict[str, str]:
+    """Only export the final checkpoint of this run, never a discovered latest release."""
+    if not published:
+        return {}
+    (metrics,) = (root / "ops/runs").glob("*.json")
+    record = json.loads(metrics.read_bytes())
+    tag = guard(PROFILE.tag_prefix + record["snapshot_id"])
+    run_id = record["run_id"]
+    if (
+        not is_run_id(run_id)
+        or metrics.stem != run_id
+        or record["reason"] != "complete"
+        or record["weeks_published"] != published
+        or record["git_sha"] != sha
+        or (root / "latest").read_text(encoding="ascii") != record["snapshot_id"]
+    ):
+        raise DataQualityError("Invalid weekly handoff")
+    return {"snapshot_id": tag, "source_run": run_id}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["monitor", "weekly", "backfill"])
@@ -124,7 +144,20 @@ def main() -> int:
         counts = run(root, mode, destination=store)
         record = json.loads(next((root / "ops/runs").glob("*.json")).read_bytes())
         print(json.dumps(record, sort_keys=True))
-        return int(counts.reason != "complete")
+        if counts.reason != "complete":
+            return 1
+        if (
+            mode == "weekly"
+            and event == "schedule"
+            and os.environ["GITHUB_REF"] == "refs/heads/main"
+        ):
+            values = handoff(root, counts.weeks_published, os.environ["GITHUB_SHA"])
+            with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf8") as output:
+                for key, value in values.items():
+                    print(f"{key}={value}", file=output)
+            if not values:
+                print("No published week changed; skipping Pages")
+        return 0
 
 
 if __name__ == "__main__":
