@@ -78,7 +78,7 @@ test("full-week metrics and filtering preserve official rank and history", async
   );
   await page.goto("/weekly/");
   const highlights = page.locator(".week-metrics strong");
-  await expect(highlights).toHaveText(["Synthetic 1", "Unavailable", "105", "105"]);
+  await expect(highlights).toHaveText(["Synthetic 1", "Unavailable", "Unavailable", "105"]);
   const rank = page.locator("tbody th").first();
   await page.getByRole("button", { name: "Last page" }).click();
   await expect(rank).toHaveText("101");

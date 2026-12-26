@@ -23,7 +23,10 @@ it("requires an explicit flag and a named restore and validates the full archive
   try {
     const data = readSnapshot(path);
     expect(data.files.size).toBe(3);
-    expect(data.latest).toEqual(board);
+    expect(data.latest?.records.map((r) => r.article_id)).toEqual(
+      board.records.map((r) => r.article_id),
+    );
+    expect(data.latest?.records[0]?.movement).toBe("unknown");
     unlinkSync(join(path, "export/weeks/2026-11-30-r1.json"));
     expect(() => readSnapshot(path)).toThrow("2026-11-30-r1");
   } finally {

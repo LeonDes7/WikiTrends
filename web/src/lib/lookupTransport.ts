@@ -1,5 +1,6 @@
 export const limits = { action: 256 * 1024, views: 1024 * 1024 };
 export type FailureKind =
+  | "excluded"
   | "not_found"
   | "no_views"
   | "rate_limited"

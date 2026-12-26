@@ -302,3 +302,22 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
   expect(log.unexpected).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test("direct excluded URLs show a neutral notice and preserve eligible peers", async ({
+  page,
+  baseURL,
+}) => {
+  const log = await mock(page, baseURL);
+  await page.goto("/article/?titles=%2EXXX%7CBeta");
+  await expect(page.getByRole("alert")).toContainText("unavailable");
+  await expect(page.getByRole("heading", { name: "Beta" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\.xxx/i);
+  await expect(page.locator("main a[href*=wikipedia]")).toHaveCount(1);
+  expect(log.external.every((url) => !url.toLowerCase().includes(".xxx"))).toBe(true);
+  await page.getByRole("button", { name: "Remove unavailable article" }).click();
+  await expect(page).not.toHaveURL(/xxx/i);
+  await page.goto("/article/?q=Pornhub");
+  await expect(page.getByRole("alert")).toContainText("unavailable");
+  await expect(page.locator("#article-query")).toHaveValue("");
+  await expect(page.locator("main")).not.toContainText(/pornhub/i);
+});

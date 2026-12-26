@@ -45,6 +45,31 @@ feature branch directly. For a branch preview, verify the Pages project is
 non-production branch name with Wrangler. Verify actual HTTP 302 responses and
 the CSP on the resulting preview origin. Do not change the production branch.
 
+## General-audience publication policy
+
+The release stays immutable. With a restored V2 snapshot configured as above, run
+`node scripts/audience-audit.ts` from `web/` before publishing. Check
+`.cache/audience-<release>/report.md` and `changes.json` at the repository root.
+These are internal review files. Never put them in `public/` or `dist/`.
+
+The public build filters the entire archive before it renders pages or writes weekly
+JSON. For each affected week it uses the same ordering as the Python ranker to
+fill vacancies from the restored silver observations. If those are unavailable,
+only the remaining published rows are shown. It derives rank change, streak and
+new-entry state chronologically from the eligible archive. The raw warehouse,
+release data, revision IDs and publication timestamps remain unchanged.
+
+Maintain `web/src/lib/audienceRules.ts` using reviewed whole titles, aliases and
+page IDs. Check namesakes, mixed-use platforms and mainstream works before adding
+a rule. Explicit allow entries take precedence. Verify evidence before adding a
+title and its direct Wikipedia categories to `cachedCategories`. Never infer
+membership from parent categories or substrings. New articles are tested against
+these rules at each build. The archive has no general category feed, so an unknown
+subject can remain until reviewed. Browser search checks known names and IDs.
+Article resolution requests only the listed direct categories in its normal API
+query and remembers blocked redirects for that browser session. Lookup results
+are not written to the archive. This is a curated policy with incomplete coverage.
+
 ## V1 rollback preview
 
 Unset `WIKITRENDS_V2_UI` and `WIKITRENDS_V2_SNAPSHOT` for the following steps.

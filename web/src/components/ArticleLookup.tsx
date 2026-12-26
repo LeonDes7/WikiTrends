@@ -8,6 +8,7 @@ import ArticleChart, { articleColors } from "./ArticleChart";
 
 const searching = "Searching Wikipedia…";
 const messages: Record<FailureKind, string> = {
+  excluded: "This article is unavailable under the general-audience policy.",
   not_found: "This title is missing or invalid on English Wikipedia.",
   no_views: "No pageviews were returned for this range.",
   rate_limited: "Wikimedia asked us to pause. A retry will wait for the cooldown.",
@@ -43,6 +44,12 @@ export function FailurePanel({
   retry: () => void;
   longer?: (() => void) | undefined;
 }) {
+  if (error.kind === "excluded")
+    return (
+      <p className="panel p-5" role="alert">
+        {messages.excluded} Try a different article.
+      </p>
+    );
   return (
     <section className="panel p-5 grid gap-3">
       <div role="alert">
@@ -296,8 +303,10 @@ export default function ArticleLookup() {
           titles: distinct([...(previous?.titles ?? []), ...result.titles]),
         });
     } catch (e) {
-      if (id === generation.current)
+      if (id === generation.current) {
+        if (failure(e).kind === "excluded") setQuery("");
         setProblem({ title: text, error: failure(e), retry: () => void search(text, previous) });
+      }
     } finally {
       if (id === generation.current) setBusy("");
     }
@@ -413,7 +422,7 @@ export default function ArticleLookup() {
                 void open({ ...selection, titles: selected.filter((t) => t !== title) })
               }
             >
-              Remove {title}
+              {error.kind === "excluded" ? "Remove unavailable article" : "Remove " + title}
             </button>
           )}
         </div>
