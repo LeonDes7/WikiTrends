@@ -9,7 +9,6 @@ Layout::
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import shutil
 from datetime import UTC, datetime
@@ -140,13 +139,3 @@ class LocalSnapshotBackend:
 
     def delete_asset(self, release: ReleaseInfo, name: str) -> None:
         self._asset_path(release, name).unlink(missing_ok=True)
-
-    def dump_state(self) -> str:
-        """Debug helper: JSON listing of releases and assets."""
-        return json.dumps(
-            {
-                r.tag: {"draft": r.draft, "assets": [a.name for a in self.list_assets(r)]}
-                for r in self.list_releases()
-            },
-            indent=1,
-        )

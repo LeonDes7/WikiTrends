@@ -97,10 +97,6 @@ class SnapshotManifest(BaseModel):
         """``(stored_in, sha256)`` pairs this snapshot needs for a full restore."""
         return {(f.stored_in, f.sha256) for f in self.files}
 
-    def own_blobs(self) -> dict[str, int]:
-        """Blobs stored in this snapshot's own release: sha256 -> size."""
-        return {f.sha256: f.bytes for f in self.files if f.stored_in == self.snapshot_id}
-
     def to_json_bytes(self) -> bytes:
         return json.dumps(self.model_dump(mode="json"), indent=1, sort_keys=True).encode()
 
