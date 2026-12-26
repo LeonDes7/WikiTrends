@@ -29,7 +29,7 @@ contacts Wikimedia. Never publish the synthetic preview.
 - Use the header search to open Wikipedia suggestions. In Article Lookup, submit
   a search and press Down to focus the results. Use Up, Down and Enter to select.
   Compare opens `/article/?compare=1`. Replace or remove selections, retry a failed
-  title, or use Copy link to share titles, range and scale. Normalization uses
+  title, or share the address bar URL with titles, range and scale. Normalization uses
   each article's own peak. Gaps remain missing.
 - The legacy dashboard, rankings, categories, topics and comparison paths have
   Pages redirects to weekly rankings. The local static fallback also forwards

@@ -193,7 +193,6 @@ export default function ArticleLookup() {
   );
   const [replaceTitle, setReplaceTitle] = useState<string>();
   const [notice, setNotice] = useState("");
-  const [copy, setCopy] = useState("");
   const [comparing, setComparing] = useState(false);
   const [palette, setPalette] = useState(new Map<string, string>());
   const [outcomes, setOutcomes] = useState(new Map<string, PromiseSettledResult<ArticleSeries>>());
@@ -225,7 +224,6 @@ export default function ArticleLookup() {
       window.dispatchEvent(new Event("article-selection"));
       setNotice("");
     }
-    setCopy("");
     setPalette((previous) => {
       const assigned = new Map([...previous].filter(([title]) => next.titles.includes(title)));
       for (const title of next.titles) {
@@ -291,7 +289,6 @@ export default function ArticleLookup() {
   async function search(text: string, previous?: Results) {
     const id = ++generation.current;
     setProblem(undefined);
-    setCopy("");
     setBusy(searching);
     setResults(undefined);
     try {
@@ -314,7 +311,6 @@ export default function ArticleLookup() {
   function change(next: Selection) {
     if (next.mode !== selection.mode) {
       history.replaceState(null, "", "?" + serialize(next) + (comparing ? "&compare=1" : ""));
-      setCopy("");
       setSelection(next);
     } else void open(next);
   }
@@ -399,7 +395,7 @@ export default function ArticleLookup() {
         </p>
       </form>
       <p role="status" className="min-h-5">
-        {busy || copy}
+        {busy}
       </p>
       {busy && selected.length > 0 && !articles.length && !errors.length && (
         <div className="panel trend-chart" aria-hidden="true" />
@@ -495,19 +491,6 @@ export default function ArticleLookup() {
                 )}
               </div>
             ))}
-            <button
-              className="btn"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(location.href);
-                  setCopy("Link copied.");
-                } catch {
-                  setCopy("Copy the link from your address bar.");
-                }
-              }}
-            >
-              Copy link
-            </button>
           </div>
           <Controls selection={selection} change={change} />
           <ArticleChart colors={colors} articles={articles} selection={selection} />

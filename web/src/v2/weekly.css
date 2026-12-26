@@ -94,6 +94,8 @@
   letter-spacing: -0.02em;
 }
 .week-scroll {
+  /* Keep absolutely positioned screen reader labels inside the table scroller. */
+  position: relative;
   overflow: auto;
   max-height: 72vh;
   border: 1px solid var(--color-border);
