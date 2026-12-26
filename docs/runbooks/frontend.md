@@ -25,15 +25,15 @@ contacts Wikimedia. Never publish the synthetic preview.
   gives a lower bound or an unavailable new-entry count. Returning is distinct from new.
 - Filtering and sorting operate locally before slicing into 100-row pages.
   Rank always shows the published position. Movement sorts by signed rank change,
-  with missing changes last. Data details includes coverage dates, revision, run and commit.
-- Use the header search to open Wikipedia suggestions. In Article Lookup, submit
+  with missing changes last. Data details shows coverage dates. Publication IDs remain in the weekly JSON.
+- Use the header search to open Wikipedia suggestions. On the article page, submit
   a search and press Down to focus the results. Use Up, Down and Enter to select.
-  Compare opens `/article/?compare=1`. Replace or remove selections, retry a failed
+  Compare opens `/article/?compare=1`. Choose a color slot or a suggested pair. From a chart, + Compare keeps the current title. Replace or remove selections, retry a failed
   title, or share the address bar URL with titles, range and scale. Normalization uses
   each article's own peak. Gaps remain missing.
 - The legacy dashboard, rankings, categories, topics and comparison paths have
   Pages redirects to weekly rankings. The local static fallback also forwards
-  the old methodology URL to `/weekly/methodology/`.
+  both methodology URLs to `/about/#methodology`.
 
 For an authorized Pages preview, use a separate clean checkout and a verified
 restore of a real `v2lake-` release. Set `WIKITRENDS_V2_SNAPSHOT` to that release

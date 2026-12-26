@@ -13,7 +13,6 @@ export const GET: APIRoute = async ({ site }) => {
         "/about/",
         "/article/",
         "/weekly/",
-        "/weekly/methodology/",
         ...(await import("../lib/weeklySnapshot"))
           .snapshot()
           .index.weeks.map((e) => "/weekly/" + e.week_start + "/"),

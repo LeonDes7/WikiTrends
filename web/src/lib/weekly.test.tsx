@@ -11,7 +11,6 @@ import { articleLink, compareLink } from "./weeklyLinks";
 import { selectWeek } from "./weeklySelect";
 import WeekSelector from "../components/WeekSelector";
 import WeeklyTable from "../components/WeeklyTable";
-import Freshness from "../components/Freshness";
 const index = parseWeeklyIndex(syntheticIndex);
 const board = parseBoard(syntheticBoard());
 const [first, second] = board.records;
@@ -113,7 +112,7 @@ it("shows all weeks newest first, skipping withheld dates", () => {
   expect(html).toContain("Next week");
   expect(html).not.toContain("Previous week");
   expect(html).not.toContain("2026-12-07");
-  expect(render(<Freshness week={board.week} />)).toContain("incomplete");
+  expect(coverage(board.week)).toContain("6 of 7");
 });
 it("formats dates and directional movement without relying on color", () => {
   expect(coverage(board.week)).toBe("6 of 7 days observed");
