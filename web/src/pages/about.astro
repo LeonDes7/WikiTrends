@@ -8,23 +8,52 @@ import Base from "../layouts/Base.astro";
 >
   <article class="reader">
     <h1>About WikiTrends</h1>
-    <p>
-      WikiTrends helps you explore which English Wikipedia topics are attracting attention. Browse
-      the <a href="/categories/">categories</a>, inspect a topic’s history or{" "}
-      <a href="/compare/">compare up to three topics</a> over time.
-    </p>
-    <h2>How the site works</h2>
-    <p>
-      A batch pipeline collects public Wikimedia data. DuckDB and dbt turn the observations into
-      checked tables and small JSON files. Astro builds static pages designed for Cloudflare Pages.
-      Your browser searches and charts those files locally. No account is required.
-    </p>
-    <h2>Data and licensing</h2>
-    <p>
-      Pageview data comes from the Wikimedia Foundation and topic identifiers come from Wikidata
-      under CC0. WikiTrends is independent of the Wikimedia Foundation. The project code is licensed
-      under Apache-2.0.
-    </p>
-    <a href="/methodology/">How we calculate rankings and trends →</a>
+    {import.meta.env.PUBLIC_WEEKLY_ENABLED ? (
+      <>
+        <p>
+          WikiTrends is an independent, open-source guide to English Wikipedia readership. Explore{" "}
+          <a href="/weekly/">weekly rankings</a> or{" "}
+          <a href="/article/?compare=1">compare up to three articles</a>.
+        </p>
+        <h2>Two ways to explore pageviews</h2>
+        <p>
+          Rankings use observations from daily top 1,000 lists. Counts can be partial even in
+          complete weeks. <a href="/weekly/methodology/">Read the methodology</a> before comparing
+          ranks.
+        </p>
+        <p>
+          <a href="/article/">Article lookup</a> requests pageviews directly from Wikimedia.
+          Searches and article requests share your query or title and IP address with Wikimedia.
+          Results may be cached in your browser for 24 hours.
+        </p>
+        <h2>Open data</h2>
+        <p>
+          Weekly pages are published as static files. No account is required. Wikimedia pageview
+          data is available under CC0. WikiTrends is independent of the Wikimedia Foundation.
+        </p>
+      </>
+    ) : (
+      <>
+        {" "}
+        <p>
+          WikiTrends helps you explore which English Wikipedia topics are attracting attention.
+          Browse the <a href="/categories/">categories</a>, inspect a topic’s history or{" "}
+          <a href="/compare/">compare up to three topics</a> over time.
+        </p>
+        <h2>How the site works</h2>
+        <p>
+          A batch pipeline collects public Wikimedia data. DuckDB and dbt turn the observations into
+          checked tables and small JSON files. Astro builds static pages designed for Cloudflare
+          Pages. Your browser searches and charts those files locally. No account is required.
+        </p>
+        <h2>Data and licensing</h2>
+        <p>
+          Pageview data comes from the Wikimedia Foundation and topic identifiers come from Wikidata
+          under CC0. WikiTrends is independent of the Wikimedia Foundation. The project code is
+          licensed under Apache-2.0.
+        </p>
+        <a href="/methodology/">How we calculate rankings and trends →</a>
+      </>
+    )}
   </article>
 </Base>

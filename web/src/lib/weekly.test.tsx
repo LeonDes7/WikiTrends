@@ -23,7 +23,10 @@ it("requires an explicit flag and a named restore and validates the full archive
   try {
     const data = readSnapshot(path);
     expect(data.files.size).toBe(3);
-    expect(data.latest).toEqual(board);
+    expect(data.latest?.records.map((r) => r.article_id)).toEqual(
+      board.records.map((r) => r.article_id),
+    );
+    expect(data.latest?.records[0]?.movement).toBe("unknown");
     unlinkSync(join(path, "export/weeks/2026-11-30-r1.json"));
     expect(() => readSnapshot(path)).toThrow("2026-11-30-r1");
   } finally {
@@ -119,4 +122,19 @@ it("formats dates and directional movement without relying on color", () => {
   expect(movement({ ...first, movement: "falling", rank_delta: -3 })).toBe("↓ Falling 3");
   expect(movement({ ...first, movement: "rising", rank_delta: 2 })).toBe("↑ Rising 2");
   expect(movement(first)).toBe("New");
+});
+
+it("finds the largest gain beyond page one and distinguishes unavailable movement", () => {
+  const full = parseBoard(syntheticBoard());
+  const last = full.records.at(-1);
+  if (!last) throw Error("Missing last row");
+  Object.assign(last, { movement: "rising", rank_delta: 37, previous_rank: 142 });
+  const html = render(<WeeklyTable board={full} />);
+  expect(html).toContain("Synthetic 105");
+  expect(html).toContain("↑ 37 positions");
+  expect(html).toContain(">104</strong>");
+  for (const row of full.records) row.movement = "unknown";
+  const limited = render(<WeeklyTable board={full} />);
+  expect(limited).toContain("Limited rank history");
+  expect(limited).not.toContain(">0</strong>");
 });

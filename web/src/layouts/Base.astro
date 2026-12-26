@@ -1,5 +1,7 @@
 ---
 import "../styles/global.css";
+import "../v2/shell.css";
+import WeeklyHeader from "../components/WeeklyHeader";
 import Header from "../components/Header";
 import DataStatus from "../components/DataStatus";
 interface Props {
@@ -8,14 +10,25 @@ interface Props {
 }
 const {
   title,
-  description = "Explore daily English Wikipedia pageviews and trends among tracked topics.",
+  description = import.meta.env.PUBLIC_WEEKLY_ENABLED
+    ? "Explore weekly English Wikipedia rankings and article pageviews."
+    : "Explore daily English Wikipedia pageviews and trends among tracked topics.",
 } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const weekly = import.meta.env.PUBLIC_WEEKLY_ENABLED;
+const path = Astro.url.pathname;
+const redirect =
+  weekly && /^\/(?:$|(?:rankings|topics|categories|compare|methodology)(?:\/|$))/.test(path)
+    ? path.startsWith("/methodology")
+      ? "/weekly/methodology/"
+      : "/weekly/"
+    : null;
+const canonical = new URL(redirect ?? Astro.url.pathname, Astro.site).href;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
+    {redirect && <meta http-equiv="refresh" content={"0;url=" + redirect} />}
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
@@ -29,27 +42,33 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta name="twitter:card" content="summary" />
     <title>{title} · WikiTrends</title>
   </head>
-  <body class="min-h-screen flex flex-col">
+  <body class:list={["min-h-screen flex flex-col", { v2: weekly }]}>
     <a
       class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-surface focus:p-3"
       href="#main"
     >
       Skip to content
     </a>
-    <Header client:load path={Astro.url.pathname} />
+    {redirect ? null : weekly ? (
+      <WeeklyHeader client:load path={path} />
+    ) : (
+      <Header client:load path={path} />
+    )}
     <main class="wrap grow" id="main">
-      <slot />
+      {redirect ? <a href={redirect}>Continue to WikiTrends</a> : <slot />}
     </main>
     <footer>
       <div class="wrap">
-        {!Astro.url.pathname.startsWith("/weekly/") && <DataStatus client:load />}
+        {!weekly && <DataStatus client:load />}
         <nav class="flex gap-4 text-accent" aria-label="Project">
-          <a href="/methodology/">Methodology</a>
+          <a href={weekly ? "/weekly/methodology/" : "/methodology/"}>Methodology</a>
           <a href="/about/">About</a>
         </nav>
         <p>
-          Rankings cover tracked English Wikipedia topics only. Pageviews count page loads,
-          including repeat visits. Gaps indicate missing data.
+          {weekly
+            ? "Weekly rankings cover English Wikipedia articles observed in daily top 1,000 lists."
+            : "Rankings cover tracked English Wikipedia topics only."}{" "}
+          Pageviews count page loads, including repeat visits. Gaps indicate missing data.
         </p>
         <p>
           Wikimedia pageview data (CC0) · Independent of the Wikimedia Foundation · Code licensed

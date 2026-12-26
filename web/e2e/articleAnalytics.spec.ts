@@ -174,3 +174,150 @@ test("a missing title is distinct from transport failure", async ({ page, baseUR
   expect(log.external).toHaveLength(1);
   expect(log.unexpected).toEqual([]);
 });
+
+test("V2 navigation, global search, CSP, legacy redirects and responsive sizing", async ({
+  page,
+  baseURL,
+}) => {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  page.on("request", (request) => {
+    if (request.url().includes("/data/v1/")) problems.push(request.url());
+  });
+  page.on("requestfailed", (request) => problems.push(request.url()));
+  page.on("response", (response) => {
+    if (response.status() >= 400) problems.push(response.url());
+  });
+  const log = await mock(page, baseURL);
+  const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
+  async function resize(width: number) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+      String(width),
+    ).toBeLessThanOrEqual(1);
+  }
+  async function menu() {
+    await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+    const button = page.getByRole("button", { name: "Toggle navigation" });
+    if (await button.isVisible()) await button.click();
+  }
+  await page.goto("/weekly/");
+  await menu();
+  const links = page.locator("#nav a");
+  await expect(links).toHaveText([
+    "Weekly Rankings",
+    "Article Lookup",
+    "Compare",
+    "Methodology",
+    "About",
+  ]);
+  for (const [i, path] of [
+    "/weekly/",
+    "/article/",
+    "/article/?compare=1",
+    "/weekly/methodology/",
+    "/about/",
+  ].entries()) {
+    await links.nth(i).click();
+    await expect(page).toHaveURL(baseURL + path);
+    await menu();
+    await expect(links.nth(i)).toHaveAttribute("aria-current", "page");
+  }
+  await page.locator(".brand").click();
+  await expect(page).toHaveURL(baseURL + "/weekly/");
+  for (const width of widths) {
+    await resize(width);
+    const scroll = page.locator(".week-scroll");
+    expect(await scroll.evaluate((e) => e.getBoundingClientRect().right <= innerWidth)).toBe(true);
+    if (width <= 430)
+      expect(await scroll.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    for (const name of ["Next page", "Last page"]) {
+      const control = page.getByRole("button", { name });
+      await control.scrollIntoViewIfNeeded();
+      await expect(control).toBeInViewport({ ratio: 0.99 });
+    }
+  }
+  const redirects = readFileSync("dist/_redirects", "utf8").trim().split("\n");
+  for (const path of ["/", "/rankings", "/categories", "/topics", "/compare"]) {
+    expect(redirects).toContain(path + " /weekly/ 302");
+    if (path !== "/") expect(redirects).toContain(path + "/* /weekly/ 302");
+    await page.goto(path === "/" ? path : path + "/");
+    await expect(page).toHaveURL(baseURL + "/weekly/");
+    await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  }
+  const global = page.getByLabel("Find articles").filter({ visible: true }).first();
+  await global.fill("Alpha");
+  await global.press("Enter");
+  await expect(page.locator("#suggestions button")).toBeVisible();
+  const input = page.getByRole("searchbox", { name: /Search English/ });
+  await input.press("ArrowDown");
+  await expect(page.locator("#suggestions button")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".trend-chart canvas")).toBeVisible();
+  await expect(page.getByText("Open on Wikipedia ↗")).toHaveAttribute(
+    "href",
+    /^https:\/\/en.wikipedia.org\/w\/index.php\?title=First/,
+  );
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByRole("status")).toContainText(/Link copied|address bar/);
+  await page.goto("/article/?titles=Alpha%7CBeta&mode=invalid");
+  await expect(page.getByText(/settings were invalid/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Beta" })).toBeVisible({ timeout: 10000 });
+  for (const width of widths) {
+    await resize(width);
+    await expect
+      .poll(() =>
+        page
+          .locator(".trend-chart canvas")
+          .first()
+          .evaluate((c) => Math.abs(c.clientWidth - (c.closest(".trend-chart")?.clientWidth ?? 0))),
+      )
+      .toBeLessThanOrEqual(1);
+  }
+  expect(log.external.length).toBeLessThanOrEqual(5);
+  const beta = page.getByRole("heading", { name: "Beta" });
+  const color = await beta.evaluate((el) => getComputedStyle(el).color);
+  await page.getByRole("button", { name: "Remove First" }).click();
+  await expect(beta).toHaveCSS("color", color);
+  await page.getByRole("button", { name: "Replace Beta" }).click();
+  await expect(input).toBeFocused();
+  await input.fill("Alpha");
+  await input.press("Enter");
+  await page.getByRole("button", { name: "Alpha", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "First" })).toBeVisible();
+  await expect(beta).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get("titles")).toBe("Alpha");
+  expect(log.unexpected).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test("direct excluded URLs show a neutral notice and preserve eligible peers", async ({
+  page,
+  baseURL,
+}) => {
+  const log = await mock(page, baseURL);
+  await page.goto("/article/?titles=%2EXXX%7CBeta");
+  await expect(page.getByRole("alert")).toContainText("unavailable");
+  await expect(page.getByRole("heading", { name: "Beta" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\.xxx/i);
+  await expect(page.locator("main a[href*=wikipedia]")).toHaveCount(1);
+  expect(log.external.every((url) => !url.toLowerCase().includes(".xxx"))).toBe(true);
+  await page.getByRole("button", { name: "Remove unavailable article" }).click();
+  await expect(page).not.toHaveURL(/xxx/i);
+  await page.goto("/article/?q=Pornhub");
+  await expect(page.getByRole("alert")).toContainText("unavailable");
+  await expect(page.locator("#article-query")).toHaveValue("");
+  await expect(page.locator("main")).not.toContainText(/pornhub/i);
+});

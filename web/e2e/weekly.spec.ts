@@ -8,6 +8,8 @@ for (const path of [
   "/weekly/2026-11-30/",
   "/weekly/methodology/",
   "/article/",
+  "/about/",
+  "/article/?compare=1",
 ]) {
   test("keyboard and WCAG A/AA " + path, async ({ page, baseURL }) => {
     const external: string[] = [];
@@ -24,17 +26,27 @@ for (const path of [
       await page.keyboard.press("Enter");
     }
     const current = page.locator("#nav [aria-current=page]");
-    await expect(current).toHaveText(path === "/article/" ? "Article lookup" : "Weekly");
-    await page.locator("#nav a").nth(3).focus();
+    await expect(current).toHaveText(
+      path === "/about/"
+        ? "About"
+        : path.includes("compare")
+          ? "Compare"
+          : path === "/article/"
+            ? "Article Lookup"
+            : path.includes("methodology")
+              ? "Methodology"
+              : "Weekly Rankings",
+    );
+    await page.locator("#nav a").nth(2).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#nav a").nth(3)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.locator("#nav a").nth(4)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.locator("#nav a").nth(5)).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
-    expect(violations.map((v) => [v.id, v.nodes[0]?.failureSummary])).toEqual([]);
+    expect(violations.map((v) => [v.id, v.nodes[0]?.html, v.nodes[0]?.failureSummary])).toEqual([]);
     expect(external).toEqual([]);
   });
 }
@@ -56,6 +68,41 @@ test("weekly archive, partial coverage and paged results", async ({ page }) => {
   await page.getByRole("link", { name: /Previous week/ }).click();
   await expect(page).toHaveURL(/2026-11-30\/$/);
   await expect(page.locator(".missing-week")).toHaveCount(0);
-  await page.locator("summary").press("Enter");
-  await expect(page.locator("details a")).toHaveCount(2);
+  await page.getByLabel("Published week").selectOption("2026-12-14");
+  await expect(page).toHaveURL(/2026-12-14\/$/);
+});
+
+test("full-week metrics and filtering preserve official rank and history", async ({ page }) => {
+  await page.route("**/*", (r) =>
+    new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort(),
+  );
+  await page.goto("/weekly/");
+  const highlights = page.locator(".week-metrics strong");
+  await expect(highlights).toHaveText(["Synthetic 1", "Unavailable", "Unavailable", "105"]);
+  const rank = page.locator("tbody th").first();
+  await page.getByRole("button", { name: "Last page" }).click();
+  await expect(rank).toHaveText("101");
+  await page.getByRole("button", { name: "First page" }).click();
+  await expect(rank).toHaveText("1");
+  const filter = page.getByLabel("Filter by article title");
+  await filter.fill("Synthetic 105");
+  await expect(rank).toHaveText("105");
+  await expect(highlights.last()).toHaveText("105");
+  await filter.fill("absent");
+  await expect(page.getByText("No matching articles")).toBeVisible();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  const views = page.getByRole("button", { name: "Observed views" });
+  await views.click();
+  await views.click();
+  await expect(rank).toHaveText("105");
+  const selector = page.getByLabel("Published week");
+  await expect(selector.locator('option[value="2026-12-07"]')).toBeDisabled();
+  await selector.selectOption("2026-11-30");
+  await expect(highlights.last()).toHaveText("4");
+  await page.goBack();
+  await expect(highlights.last()).toHaveText("105");
+  await page.goForward();
+  await expect(highlights.last()).toHaveText("4");
+  await page.getByRole("link", { name: "Latest week" }).click();
+  await expect(page).toHaveURL(/\/weekly\/$/);
 });

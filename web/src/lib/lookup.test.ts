@@ -36,7 +36,7 @@ it("limits CSP and anonymous GETs to the audited origins", async () => {
   expect(request).toHaveBeenCalledTimes(2);
   expect(series).toMatchObject({ redirected: true, title: "A/B ?", pageId: 42 });
   expect(series.points.map((p) => p.views)).toEqual([0, null, 9, null, null, null, null]);
-  expect(request.mock.calls[0]?.[0]).toBe(
+  expect(String(request.mock.calls[0]?.[0]).split("&prop=")[0]).toBe(
     "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&titles=A+%26+B&redirects=1",
   );
   expect(request.mock.calls[1]?.[0]).toBe(
@@ -155,4 +155,65 @@ it("sums complete Monday weeks and leaves incomplete weeks null", async () => {
   const series = await setup().article("Example", "1y", "2026-12-31");
   expect(series.points.find((p) => p.date === "2026-12-07")?.views).toBe(7);
   expect(series.points.find((p) => p.date === "2026-12-14")?.views).toBeNull();
+});
+
+it("reports a retryable timeout separately from connection failures", async () => {
+  const client = setup();
+  request.mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"));
+  await expect(client.search("Timeout")).rejects.toMatchObject({
+    kind: "timeout",
+    retryable: true,
+  });
+});
+
+it("blocks known titles before network, filters suggestions and rejects redirected identities", async () => {
+  const client = setup();
+  await expect(client.article("%2Exxx", "7d")).rejects.toMatchObject({ kind: "excluded" });
+  await expect(client.search(".XXX")).rejects.toMatchObject({ kind: "excluded" });
+  expect(request).not.toHaveBeenCalled();
+  request.mockResolvedValueOnce(
+    Response.json({
+      query: {
+        search: [
+          { title: "New name", pageid: 574533, ns: 0 },
+          { title: "XVideos", pageid: 29, ns: 0 },
+          { title: "XXX (2002 film)", pageid: 415156, ns: 0 },
+        ],
+      },
+    }),
+  );
+  expect((await client.search("X")).titles).toEqual(["XXX (2002 film)"]);
+  request.mockResolvedValueOnce(
+    Response.json({
+      query: {
+        pages: [{ title: ".xxx", pageid: 574533, ns: 0 }],
+        redirects: [{ from: "An alias", to: ".xxx" }],
+      },
+    }),
+  );
+  await expect(client.article("An alias", "30d")).rejects.toMatchObject({ kind: "excluded" });
+  expect(request).toHaveBeenCalledTimes(2);
+});
+it("uses direct category membership during resolution and caches exclusions", async () => {
+  const client = setup();
+  request.mockResolvedValueOnce(
+    Response.json({
+      query: {
+        pages: [
+          {
+            title: "Novel",
+            pageid: 893,
+            ns: 0,
+            categories: [{ title: "Category:Pornographic websites" }],
+          },
+        ],
+      },
+    }),
+  );
+  for (const name of ["Novel", "NOVEL"])
+    await expect(client.article(name, "30d")).rejects.toMatchObject({ kind: "excluded" });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(new URL(String(request.mock.calls[0]?.[0])).searchParams.get("clcategories")).toContain(
+    "Category:Pornographic websites",
+  );
 });

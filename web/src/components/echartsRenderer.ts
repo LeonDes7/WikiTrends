@@ -33,7 +33,7 @@ export function tooltipRows(data: ChartData, index: number) {
     return topic.label + " · " + formatInteger(raw[index]) + " views" + score + flag + peak;
   });
 }
-export function mount(node: HTMLDivElement, data: ChartData, colors: string[]) {
+export function mount(node: HTMLDivElement, data: ChartData, colors: string[], showLegend = true) {
   const chart = init(node, undefined, { renderer: "canvas" });
   const normalized = data.mode === "normalized";
   const lines: LineSeriesOption[] = data.series.map(({ topic, summary, values }, i) => {
@@ -69,9 +69,9 @@ export function mount(node: HTMLDivElement, data: ChartData, colors: string[]) {
     animation: false,
     color: colors,
     backgroundColor: "#111827",
-    grid: { left: 58, right: 26, top: 45, bottom: 38 },
+    grid: { left: 58, right: 26, top: showLegend ? 45 : 20, bottom: 38 },
     legend: {
-      show: lines.length > 1,
+      show: showLegend && lines.length > 1,
       top: 4,
       type: "plain",
       selectedMode: false,
@@ -105,7 +105,13 @@ export function mount(node: HTMLDivElement, data: ChartData, colors: string[]) {
       data: data.dates,
       axisTick: { show: false },
       axisLine: { lineStyle: { color: border } },
-      axisLabel: { color: muted, hideOverlap: true, formatter: formatDate },
+      axisLabel: {
+        color: muted,
+        hideOverlap: true,
+        alignMinLabel: "left",
+        alignMaxLabel: "right",
+        formatter: formatDate,
+      },
     },
     yAxis: {
       type: "value",

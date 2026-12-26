@@ -1,3 +1,4 @@
+import { exclusion, categoryQuery, normalizeTitle } from "./audience";
 import { articleCache } from "./articleCache";
 import { buckets, day, grainFor, iso, startFor, type ArticleSeries } from "./articleSeries";
 import { channel, invalid, LookupFailure, object } from "./lookupTransport";
@@ -53,6 +54,10 @@ function daily(items: unknown, start: number, end: number, title: string) {
 export function createLookupClient() {
   const send = channel();
   const cache = articleCache();
+  const classified = new Set<string>();
+  function blocked(title: string, id?: number) {
+    return exclusion(title, id) || classified.has(normalizeTitle(title));
+  }
   const pending = new Map<string, Promise<ArticleSeries>>();
   async function query(params: Record<string, string>) {
     const url =
@@ -70,6 +75,7 @@ export function createLookupClient() {
     return { result: object(data.query), continuation: data.continue };
   }
   async function search(text: string, offset = 0): Promise<SearchPage> {
+    if (blocked(text)) throw new LookupFailure("excluded");
     if (!text.trim()) return { titles: [], nextOffset: null };
     if (!Number.isSafeInteger(offset) || offset < 0) invalid();
     const { result, continuation } = await query({
@@ -81,7 +87,10 @@ export function createLookupClient() {
       sroffset: String(offset),
     });
     if (!Array.isArray(result.search) || result.search.length > 10) invalid();
-    const titles = result.search.map((item) => page(item).title);
+    const titles = result.search
+      .map(page)
+      .filter((p) => !blocked(p.title, p.pageId))
+      .map((p) => p.title);
     const next = continuation === undefined ? null : object(continuation).sroffset;
     if (
       next !== null &&
@@ -94,11 +103,19 @@ export function createLookupClient() {
     const end = Date.parse(endDate);
     if (!requested || requested.includes("|")) throw new LookupFailure("not_found");
     if (!Number.isFinite(end) || iso(end) !== endDate) invalid();
+    if (blocked(requested)) throw new LookupFailure("excluded");
     const hit = await cache.get(requested, range, endDate);
+    if (hit && blocked(hit.title, hit.pageId)) throw new LookupFailure("excluded");
     if (hit) return hit;
     const {
       result: { pages, redirects },
-    } = await query({ titles: requested, redirects: "1" });
+    } = await query({
+      titles: requested,
+      redirects: "1",
+      prop: "categories",
+      clcategories: categoryQuery,
+      cllimit: "max",
+    });
     if (
       !Array.isArray(pages) ||
       pages.length !== 1 ||
@@ -106,6 +123,21 @@ export function createLookupClient() {
     )
       invalid();
     const { title, pageId } = page(pages[0]);
+    const categories = object(pages[0]).categories;
+    const direct = Array.isArray(categories) ? categories.map((c) => String(object(c).title)) : [];
+    const chain = Array.isArray(redirects)
+      ? redirects
+          .flatMap((r) => [object(r).from, object(r).to])
+          .filter((s): s is string => typeof s === "string")
+      : [];
+    if (
+      exclusion(requested, pageId, title, direct) ||
+      chain.some((name) => blocked(name)) ||
+      classified.has(normalizeTitle(title))
+    ) {
+      for (const name of [requested, title, ...chain]) classified.add(normalizeTitle(name));
+      throw new LookupFailure("excluded");
+    }
     const redirected = Array.isArray(redirects) && redirects.length > 0;
     const canonical = await cache.get(title, range, endDate, redirected ? requested : undefined);
     if (canonical) return { ...canonical, requested, redirected };

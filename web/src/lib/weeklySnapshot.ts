@@ -1,6 +1,8 @@
-import { readFileSync, realpathSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { publicRankings } from "./publicRankings.ts";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { parseBoard, parseWeeklyIndex } from "./weeklyData";
+import { parseBoard, parseWeeklyIndex } from "./weeklyData.ts";
 export function readSnapshot(path: string | undefined) {
   if (!path || !/^v2lake-\d{8}T\d{6}Z-[a-f0-9]{6}$/.test(basename(resolve(path))))
     throw Error("Set WIKITRENDS_V2_SNAPSHOT to a restored v2lake- snapshot directory");
@@ -19,9 +21,26 @@ export function readSnapshot(path: string | undefined) {
     }
   }
   const index = read("meta/weeks.json", parseWeeklyIndex);
-  const boards = index.weeks.map((entry) => read(entry.file, (input) => parseBoard(input, entry)));
+  const rawBoards = index.weeks.map((entry) =>
+    read(entry.file, (input) => parseBoard(input, entry)),
+  );
+  const audit = publicRankings(rawBoards, (start) => {
+    const file = join(root, "silver", "v2_observations", start + ".json.gz");
+    if (!existsSync(file)) return [];
+    if (realpathSync(file) !== file) throw Error("Unsafe observation path");
+    return JSON.parse(
+      gunzipSync(readFileSync(file), { maxOutputLength: 32 * 1024 * 1024 }).toString("utf8"),
+    );
+  });
+  const boards = audit.map(({ board }) => {
+    const entry = index.weeks.find((e) => e.week_start === board.week.week_start);
+    if (!entry) throw Error("Missing publication");
+    const checked = parseBoard(board, entry);
+    files.set(entry.file, JSON.stringify(checked));
+    return checked;
+  });
   const latest = boards.find((b) => b.week.week_start === index.latest_week);
-  return { index, boards, latest, files };
+  return { index, boards, latest, files, audit };
 }
 let cached: ReturnType<typeof readSnapshot> | undefined;
 export const snapshot = () => (cached ??= readSnapshot(process.env.WIKITRENDS_V2_SNAPSHOT));

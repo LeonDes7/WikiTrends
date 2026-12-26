@@ -1,4 +1,78 @@
-# Offline frontend preview
+# Frontend preview
+
+## V2 weekly dashboard
+
+Build from an isolated checkout with dependencies installed. From `web/` in PowerShell,
+use the following for a local synthetic preview only.
+
+```powershell
+$env:WIKITRENDS_V2_UI = "1"
+$env:WIKITRENDS_V2_SNAPSHOT = node e2e/fixtures/weekly.ts
+corepack pnpm build
+corepack pnpm test:e2e e2e/weekly.spec.ts e2e/articleAnalytics.spec.ts e2e/lookup.spec.ts
+corepack pnpm preview --host 127.0.0.1 --port 4391
+```
+
+Open `http://127.0.0.1:4391/weekly/`. Browser tests mock Wikimedia and apply the
+built CSP. In an ordinary preview, submitting a search or opening a selected article
+contacts Wikimedia. Never publish the synthetic preview.
+
+- The archive groups weeks by year. Previous and Next skip withheld dates.
+  Each published Monday has a permanent URL under `/weekly/YYYY-MM-DD/`.
+  Latest week returns to `/weekly/`.
+- The cards describe the entire selected leaderboard. Biggest riser uses the
+  largest positive rank gain, breaking ties in published order. Unknown history
+  gives a lower bound or an unavailable new-entry count. Returning is distinct from new.
+- Filtering and sorting operate locally before slicing into 100-row pages.
+  Rank always shows the published position. Movement sorts by signed rank change,
+  with missing changes last. Data details includes coverage dates, revision, run and commit.
+- Use the header search to open Wikipedia suggestions. In Article Lookup, submit
+  a search and press Down to focus the results. Use Up, Down and Enter to select.
+  Compare opens `/article/?compare=1`. Replace or remove selections, retry a failed
+  title, or use Copy link to share titles, range and scale. Normalization uses
+  each article's own peak. Gaps remain missing.
+- The legacy dashboard, rankings, categories, topics and comparison paths have
+  Pages redirects to weekly rankings. The local static fallback also forwards
+  the old methodology URL to `/weekly/methodology/`.
+
+For an authorized Pages preview, use a separate clean checkout and a verified
+restore of a real `v2lake-` release. Set `WIKITRENDS_V2_SNAPSHOT` to that release
+directory and `WIKITRENDS_SITE_URL` to the preview origin before building.
+Check `dist/_headers`, `dist/_redirects`, sitemap and all weekly paths. The existing
+protected deployment workflow accepts only main or v2, so it cannot preview a
+feature branch directly. For a branch preview, verify the Pages project is
+`wikitrends` and its production branch is `main` before using a dedicated,
+non-production branch name with Wrangler. Verify actual HTTP 302 responses and
+the CSP on the resulting preview origin. Do not change the production branch.
+
+## General-audience publication policy
+
+The release stays immutable. With a restored V2 snapshot configured as above, run
+`node scripts/audience-audit.ts` from `web/` before publishing. Check
+`.cache/audience-<release>/report.md` and `changes.json` at the repository root.
+These are internal review files. Never put them in `public/` or `dist/`.
+
+The public build filters the entire archive before it renders pages or writes weekly
+JSON. For each affected week it uses the same ordering as the Python ranker to
+fill vacancies from the restored silver observations. If those are unavailable,
+only the remaining published rows are shown. It derives rank change, streak and
+new-entry state chronologically from the eligible archive. The raw warehouse,
+release data, revision IDs and publication timestamps remain unchanged.
+
+Maintain `web/src/lib/audienceRules.ts` using reviewed whole titles, aliases and
+page IDs. Check namesakes, mixed-use platforms and mainstream works before adding
+a rule. Explicit allow entries take precedence. Verify evidence before adding a
+title and its direct Wikipedia categories to `cachedCategories`. Never infer
+membership from parent categories or substrings. New articles are tested against
+these rules at each build. The archive has no general category feed, so an unknown
+subject can remain until reviewed. Browser search checks known names and IDs.
+Article resolution requests only the listed direct categories in its normal API
+query and remembers blocked redirects for that browser session. Lookup results
+are not written to the archive. This is a curated policy with incomplete coverage.
+
+## V1 rollback preview
+
+Unset `WIKITRENDS_V2_UI` and `WIKITRENDS_V2_SNAPSHOT` for the following steps.
 
 With the project dependencies already installed, run `corepack pnpm dev` from `web/`.
 Without a dataset, the dashboard shows the unpublished state when the JSON URLs return 404.

@@ -1,6 +1,14 @@
 export const limits = { action: 256 * 1024, views: 1024 * 1024 };
 export type FailureKind =
-  "not_found" | "no_views" | "rate_limited" | "unavailable" | "network" | "invalid" | "too_large";
+  | "excluded"
+  | "not_found"
+  | "no_views"
+  | "rate_limited"
+  | "unavailable"
+  | "network"
+  | "timeout"
+  | "invalid"
+  | "too_large";
 export class LookupFailure extends Error {
   constructor(
     readonly kind: FailureKind,
@@ -9,7 +17,7 @@ export class LookupFailure extends Error {
     super(kind);
   }
   get retryable() {
-    return ["network", "unavailable", "rate_limited"].includes(this.kind);
+    return ["network", "timeout", "unavailable", "rate_limited"].includes(this.kind);
   }
 }
 export function invalid(): never {
@@ -90,7 +98,9 @@ export function channel() {
         return await bounded(response, limits[type]);
       } catch (e) {
         if (e instanceof LookupFailure) throw e;
-        throw new LookupFailure("network");
+        throw new LookupFailure(
+          e instanceof Error && e.name === "TimeoutError" ? "timeout" : "network",
+        );
       }
     });
     queue = result.then(

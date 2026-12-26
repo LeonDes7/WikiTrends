@@ -4,13 +4,16 @@ import type { FailureKind } from "../lib/lookupTransport";
 import type { ArticleSeries } from "../lib/articleSeries";
 import { distinct, parse, serialize, type Selection } from "../lib/articleCompare";
 import { ranges, type RangeKey } from "../lib/series";
-import ArticleChart from "./ArticleChart";
+import ArticleChart, { articleColors } from "./ArticleChart";
 
+const searching = "Searching Wikipedia…";
 const messages: Record<FailureKind, string> = {
+  excluded: "This article is unavailable under the general-audience policy.",
   not_found: "This title is missing or invalid on English Wikipedia.",
   no_views: "No pageviews were returned for this range.",
   rate_limited: "Wikimedia asked us to pause. A retry will wait for the cooldown.",
   unavailable: "Wikimedia could not serve this request. Try again later.",
+  timeout: "Wikimedia took too long to respond. Retry or choose a shorter range.",
   network: "Check your connection and try again, or open Wikipedia directly.",
   invalid: "The response contained invalid data.",
   too_large: "The response exceeded the size limit.",
@@ -23,7 +26,7 @@ function WikipediaLink({ title }: { title: string }) {
       target="_blank"
       rel="noopener noreferrer"
     >
-      Open on Wikipedia &nearr;
+      Open on Wikipedia ↗
     </a>
   );
 }
@@ -41,6 +44,12 @@ export function FailurePanel({
   retry: () => void;
   longer?: (() => void) | undefined;
 }) {
+  if (error.kind === "excluded")
+    return (
+      <p className="panel p-5" role="alert">
+        {messages.excluded} Try a different article.
+      </p>
+    );
   return (
     <section className="panel p-5 grid gap-3">
       <div role="alert">
@@ -76,7 +85,21 @@ export function SearchResults({
   return (
     <section className="grid gap-2">
       {results.titles.length > 0 && (
-        <ul className="panel divide-y divide-border">
+        <ul
+          id="suggestions"
+          aria-label="Article suggestions"
+          className="panel divide-y divide-border"
+          onKeyDown={(event) => {
+            const options = Array.from(event.currentTarget.querySelectorAll("button"));
+            if (event.key === "Escape") document.getElementById("article-query")?.focus();
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            event.preventDefault();
+            const i = options.indexOf(event.target as HTMLButtonElement);
+            options[
+              (i + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length
+            ]?.focus();
+          }}
+        >
           {results.titles.map((title) => (
             <li key={title}>
               <button
@@ -168,6 +191,11 @@ export default function ArticleLookup() {
   const [selection, setSelection] = useState<Selection>(() =>
     parse(typeof window === "undefined" ? "" : location.search),
   );
+  const [replaceTitle, setReplaceTitle] = useState<string>();
+  const [notice, setNotice] = useState("");
+  const [copy, setCopy] = useState("");
+  const [comparing, setComparing] = useState(false);
+  const [palette, setPalette] = useState(new Map<string, string>());
   const [outcomes, setOutcomes] = useState(new Map<string, PromiseSettledResult<ArticleSeries>>());
   const { articles, errors } = useMemo(() => {
     const articles: ArticleSeries[] = [];
@@ -190,8 +218,23 @@ export default function ArticleLookup() {
     previous?: typeof outcomes,
   ) {
     const id = ++generation.current;
-    if (push)
-      history.pushState(null, "", next.titles.length ? "?" + serialize(next) : location.pathname);
+    if (push) {
+      const params = new URLSearchParams(next.titles.length ? serialize(next) : "");
+      if (new URLSearchParams(location.search).has("compare")) params.set("compare", "1");
+      history.pushState(null, "", location.pathname + (params.size ? "?" + params : ""));
+      window.dispatchEvent(new Event("article-selection"));
+      setNotice("");
+    }
+    setCopy("");
+    setPalette((previous) => {
+      const assigned = new Map([...previous].filter(([title]) => next.titles.includes(title)));
+      for (const title of next.titles) {
+        const color = articleColors.find((c) => ![...assigned.values()].includes(c));
+        if (!assigned.has(title) && color) assigned.set(title, color);
+      }
+      return assigned;
+    });
+    setReplaceTitle(undefined);
     setSelection(next);
     setProblem(undefined);
     setResults(undefined);
@@ -215,7 +258,28 @@ export default function ArticleLookup() {
     setBusy("");
   }, []);
   useEffect(() => {
-    const navigate = () => void open(parse(location.search), false);
+    const navigate = () => {
+      const params = new URLSearchParams(location.search);
+      const next = parse(location.search);
+      setComparing(params.has("compare"));
+      const raw = params.getAll("titles").flatMap((t) => t.split("|"));
+      const invalid =
+        raw.length > 3 ||
+        raw.some((t) => !t.trim() || t.length > 255) ||
+        (["range", "mode"] as const).some((k) => params.has(k) && params.get(k) !== next[k]);
+      setNotice(
+        invalid
+          ? "Some link settings were invalid. Showing up to three valid titles with supported settings."
+          : "",
+      );
+      next.titles = next.titles.filter((t) => t.length <= 255);
+      void open(next, false);
+      const text = params.get("q")?.trim().slice(0, 255);
+      if (text && !next.titles.length) {
+        setQuery(text);
+        void search(text);
+      }
+    };
     navigate();
     window.addEventListener("popstate", navigate);
     return () => {
@@ -227,7 +291,8 @@ export default function ArticleLookup() {
   async function search(text: string, previous?: Results) {
     const id = ++generation.current;
     setProblem(undefined);
-    setBusy("Searching Wikipedia…");
+    setCopy("");
+    setBusy(searching);
     setResults(undefined);
     try {
       const result = await lookup.search(text, previous?.nextOffset ?? 0);
@@ -238,22 +303,47 @@ export default function ArticleLookup() {
           titles: distinct([...(previous?.titles ?? []), ...result.titles]),
         });
     } catch (e) {
-      if (id === generation.current)
+      if (id === generation.current) {
+        if (failure(e).kind === "excluded") setQuery("");
         setProblem({ title: text, error: failure(e), retry: () => void search(text, previous) });
+      }
     } finally {
       if (id === generation.current) setBusy("");
     }
   }
   function change(next: Selection) {
     if (next.mode !== selection.mode) {
-      history.replaceState(null, "", "?" + serialize(next));
+      history.replaceState(null, "", "?" + serialize(next) + (comparing ? "&compare=1" : ""));
+      setCopy("");
       setSelection(next);
     } else void open(next);
   }
-  const selected = articles.map((a) => a.requested);
+  const colors = useMemo(
+    () => articles.map((a) => palette.get(a.requested) ?? "#38bdf8"),
+    [articles, palette],
+  );
+  const selected = selection.titles.filter((title) => {
+    const item = outcomes.get(title);
+    return item?.status !== "fulfilled" || articles.includes(item.value);
+  });
   const longer: RangeKey | undefined = ranges[ranges.indexOf(selection.range) + 1];
   return (
-    <div className="grid min-w-0 gap-5 [overflow-wrap:anywhere]">
+    <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
+      <h1>{comparing || selection.titles.length > 1 ? "Compare articles" : "Article lookup"}</h1>
+      {notice && (
+        <p role="status">
+          {notice}{" "}
+          <a className="text-accent" href="/article/">
+            Reset lookup
+          </a>
+        </p>
+      )}
+      {comparing && selected.length < 2 && (
+        <p>
+          Select {selected.length ? "another article" : "two or three articles"} to compare
+          pageviews on the same chart.
+        </p>
+      )}
       <form
         className="grid gap-3 max-w-3xl"
         onSubmit={(e) => {
@@ -261,8 +351,16 @@ export default function ArticleLookup() {
           if (!busy && query.trim()) void search(query.trim());
         }}
       >
+        {replaceTitle && (
+          <p>
+            Replacing {replaceTitle}{" "}
+            <button type="button" className="btn" onClick={() => setReplaceTitle(undefined)}>
+              Cancel
+            </button>
+          </p>
+        )}
         <label htmlFor="article-query">
-          {articles.length > 0 && articles.length < 3
+          {!replaceTitle && articles.length > 0 && articles.length < 3
             ? "Search English Wikipedia to compare another article"
             : "Search English Wikipedia"}
         </label>
@@ -274,7 +372,22 @@ export default function ArticleLookup() {
             id="article-query"
             placeholder="Article title or keyword"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            maxLength={255}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" && results) {
+                e.preventDefault();
+                document.querySelector<HTMLButtonElement>("#suggestions button")?.focus();
+              }
+              if (e.key === "Escape") setResults(undefined);
+            }}
+            onChange={(e) => {
+              if (busy === searching) {
+                generation.current++;
+                setBusy("");
+              }
+              setQuery(e.target.value);
+              setResults(undefined);
+            }}
           />
           <button className="btn primary-action" disabled={!!busy || !query.trim()}>
             Search
@@ -282,21 +395,37 @@ export default function ArticleLookup() {
         </div>
         <p className="text-muted text-sm">
           Searching or opening an article shares your query or title and IP address with Wikimedia.
-          Compare up to three articles. Copy the page URL to share your selection.
+          Compare up to three articles. Press Search for suggestions, then use ↑ and ↓ to navigate.
         </p>
       </form>
-      {busy && <p role="status">{busy}</p>}
+      <p role="status" className="min-h-5">
+        {busy || copy}
+      </p>
+      {busy && selected.length > 0 && !articles.length && !errors.length && (
+        <div className="panel trend-chart" aria-hidden="true" />
+      )}
       {errors.map(({ title, error }) => (
-        <FailurePanel
-          key={title}
-          busy={!!busy}
-          title={title}
-          error={error}
-          retry={() => {
-            if (!busy) void open(selection, false, title, outcomes);
-          }}
-          longer={longer ? () => void open({ ...selection, range: longer }) : undefined}
-        />
+        <div key={title}>
+          <FailurePanel
+            busy={!!busy}
+            title={title}
+            error={error}
+            retry={() => {
+              if (!busy) void open(selection, false, title, outcomes);
+            }}
+            longer={longer ? () => void open({ ...selection, range: longer }) : undefined}
+          />
+          {selected.length > 1 && (
+            <button
+              className="btn"
+              onClick={() =>
+                void open({ ...selection, titles: selected.filter((t) => t !== title) })
+              }
+            >
+              {error.kind === "excluded" ? "Remove unavailable article" : "Remove " + title}
+            </button>
+          )}
+        </div>
       ))}
       {problem && (
         <FailurePanel
@@ -307,11 +436,13 @@ export default function ArticleLookup() {
       {results && (
         <>
           <p>
-            {selected.length === 3
-              ? "Choose a title to start a new comparison."
-              : selected.length
-                ? "Choose an article to add to the chart."
-                : "Choose an article to see pageviews."}
+            {replaceTitle
+              ? "Choose a replacement article."
+              : selected.length === 3
+                ? "Choose a title to start a new comparison."
+                : selected.length
+                  ? "Choose an article to add to the chart."
+                  : "Choose an article to see pageviews."}
           </p>
           <SearchResults
             results={results}
@@ -319,7 +450,9 @@ export default function ArticleLookup() {
             choose={(title) =>
               void open({
                 ...selection,
-                titles: distinct([...(selected.length === 3 ? [] : selected), title]),
+                titles: replaceTitle
+                  ? distinct(selected.map((t) => (t === replaceTitle ? title : t)))
+                  : distinct([...(selected.length === 3 ? [] : selected), title]),
               })
             }
           />
@@ -327,29 +460,57 @@ export default function ArticleLookup() {
       )}
       {articles.length > 0 && (
         <section className="panel min-w-0 p-4 grid gap-4">
-          {articles.map((a) => (
-            <div key={a.title}>
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-xl font-semibold mr-auto">{a.title}</h2>
+          <div className="selection">
+            {articles.map((a, i) => (
+              <div key={a.title}>
+                <h2 style={{ color: colors[i] }}>{a.title}</h2>
                 <WikipediaLink title={a.title} />
                 <button
-                  className="btn"
+                  type="button"
+                  className="replace"
+                  disabled={!!busy}
+                  aria-label={"Replace " + a.title}
+                  onClick={() => {
+                    setReplaceTitle(a.requested);
+                    setResults(undefined);
+                    setQuery("");
+                    document.getElementById("article-query")?.focus();
+                  }}
+                >
+                  Replace
+                </button>
+                <button
                   disabled={!!busy}
                   aria-label={"Remove " + a.title}
                   onClick={() =>
                     void open({ ...selection, titles: selected.filter((t) => t !== a.requested) })
                   }
                 >
-                  Remove
+                  ×
                 </button>
+                {a.redirected && (
+                  <small>
+                    Redirected from {a.requested}. Counts exclude redirects and former titles.
+                  </small>
+                )}
               </div>
-              {a.redirected && (
-                <p>Redirected from {a.requested}. Counts exclude redirects and former titles.</p>
-              )}
-            </div>
-          ))}
+            ))}
+            <button
+              className="btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(location.href);
+                  setCopy("Link copied.");
+                } catch {
+                  setCopy("Copy the link from your address bar.");
+                }
+              }}
+            >
+              Copy link
+            </button>
+          </div>
           <Controls selection={selection} change={change} />
-          <ArticleChart articles={articles} selection={selection} />
+          <ArticleChart colors={colors} articles={articles} selection={selection} />
         </section>
       )}
       {errors.length > 0 && !articles.length && selection.titles.length > 0 && (

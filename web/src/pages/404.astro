@@ -7,9 +7,15 @@ import Base from "../layouts/Base.astro";
     <h1>404 · Page not found</h1>
     <p>This address doesn’t match a published page.</p>
     <nav class="flex flex-wrap gap-5" aria-label="Find another page">
-      <a href="/">Home</a>
-      <a href="/rankings/">Rankings</a>
-      <a href="/categories/">Categories</a>
+      {import.meta.env.PUBLIC_WEEKLY_ENABLED ? (
+        <a href="/weekly/">Weekly rankings</a>
+      ) : (
+        <>
+          <a href="/">Home</a>
+          <a href="/rankings/">Rankings</a>
+          <a href="/categories/">Categories</a>
+        </>
+      )}
     </nav>
   </article>
 </Base>
