@@ -61,17 +61,29 @@ Spec 11 adds the V2 weekly pages to `web/` behind the build flag `WIKITRENDS_V2_
   - [x] 8.2 Add axe-core and keyboard tests for each V2 route at 390 and 1280 pixels
     - _Requirements: 8.2, 8.3_
 
-- [ ] 9. Offline tests and verification
+- [x] 9. Offline tests and verification
   - [x] 9.1 Add synthetic fixtures under `web/e2e/fixtures/`, each labelled synthetic, and check that no production build includes them
     - _Requirements: 9.1_
   - [x] 9.2 Add Vitest tests for formatting, movement labels, selector and link builders, and Playwright tests for each V2 route
     - _Requirements: 9.2, 9.3_
-  - [ ] 9.3 Run Vitest, eslint, prettier, `astro check` and the build on Linux, and the flagged build locally on Windows, with no workflow change
+  - [x] 9.3 Run Vitest, eslint, prettier, `astro check` and the build on Linux, and the flagged build locally on Windows, with no workflow change
     - _Requirements: 10.1_
 
 ## Verification scope
 
 Windows verification covered both flag values, isolated synthetic fixtures and a byte comparison against `main` at `f2f50ce`. The existing Ubuntu web job covers the default build. Task 9.3 awaits that job on the implementation commit. The comparison and flagged browser tests run locally. No workflow changes.
+
+### Closure (commit cfb5011, 2026-12-25)
+
+- Flag: `weeklyEnabled()` in `web/src/lib/weeklyFlag.ts` is true only when `WIKITRENDS_V2_UI` is exactly `1`. The default is off.
+- Flag-off equivalence, reproduced on 2026-12-25: a clean export of `main` (`f2f50ce`) and of `cfb5011`, each built with `pnpm build` and the flag unset. The repository's `web/e2e/equivalence.mjs` reported `Identical build: 44 files`. The file list and every file's bytes match.
+- Loader and parsers: `readSnapshot()` in `weeklySnapshot.ts` checks the `v2lake-` name, rejects symlinks, and parses every file through the Spec 08 contracts. `weekly.test.tsx` has seven tests covering these checks.
+- Pages: `/weekly/` shows the latest Published_Week, a top-100 table with Previous and Next page buttons, a "Compare top 3" link when three resolved titles exist, and the withheld list. `/weekly/<monday>/` adds the revision, the completeness line and the incomplete banner. `/weekly/methodology/` lists every limit in Requirement 6.1.
+- Freshness: the panel shows the week's status, revision, publication time, run identifier and git SHA. An incomplete latest week appears as the status word "incomplete". This meets the requirement in its minimal form.
+- Decisions: OD-11-1 to OD-11-7 are recorded as owner-approved in `design.md`.
+- ECharts isolation: `WeeklyTable.tsx`, `WeekSelector.tsx`, `Freshness.tsx`, `Header.tsx`, `Base.astro` and `web/src/v2/weekly.astro` do not import ECharts. Only the `/article/` route loads `echartsRenderer`, lazily.
+- Test coverage: Vitest runs in CI and passes. `web/e2e/weekly.spec.ts` covers keyboard navigation, axe-core for WCAG 2.2 AA on five routes, paging, the banner, and the compare link. The suite skips itself when no flagged build exists, and CI builds only the default site. So the Playwright suite does not run in CI. The owner accepted the earlier local runs. Adding a flagged CI job needs a workflow change, which is listed in Spec 12.
+- Spec 11 is complete with the caveat above.
 
 ## Notes
 

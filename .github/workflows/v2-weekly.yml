@@ -1,6 +1,16 @@
-name: V2 weekly offline verification
+name: V2 weekly and backfill
 on:
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Verify offline or run an approved live operation
+        type: choice
+        required: true
+        default: verify
+        options: [verify, weekly, backfill]
+concurrency:
+  group: v2lake-writer
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -25,14 +35,36 @@ jobs:
       - run: uv run --offline pytest -m "not live and not dbt"
   publish:
     needs: verify
+    if: >-
+      github.ref == 'refs/heads/v2' &&
+      (inputs.operation == 'weekly' || inputs.operation == 'backfill') &&
+      vars.WIKITRENDS_V2__ENABLED == '1'
+    environment: v2-publish
     runs-on: ubuntu-latest
+    timeout-minutes: 330
     permissions:
       contents: write
+    defaults:
+      run:
+        working-directory: pipeline
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
-      - name: Validate local V2 snapshot publication with fake sources
-        working-directory: pipeline
-        run: uv run --locked python -m tests.weekly_benchmark
+      - run: uv sync --locked --no-dev
+      - name: Checkpoint approved operation to v2lake- releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WIKITRENDS_V2__ENABLED: ${{ vars.WIKITRENDS_V2__ENABLED }}
+          WIKITRENDS_USER_AGENT__CONTACT: https://github.com/LeonDes7/WikiTrends
+          OPERATION: ${{ inputs.operation }}
+        run: .venv/bin/python -m wikitrends.weekly.operations "$OPERATION"
+      - name: Record checkpoint and request counts
+        if: always()
+        run: |
+          for record in "$RUNNER_TEMP"/weekly-v2/ops/runs/*.json; do
+            if test -f "$record"; then
+              python -m json.tool "$record" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done

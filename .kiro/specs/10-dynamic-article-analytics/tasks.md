@@ -127,6 +127,14 @@ Items at the time of review:
 - **10.3 resolved under OD-11-6.** The homepage and About match `main`. The flag-off build matches the reference output including V1 routes and synthetic data. Only flagged builds add weekly and article URLs to the sitemap.
 - **Partial comparison failure resolved.** Each title reports its own result. A temporary failure offers a retry for that title while successful series remain visible. Unit and mocked Chromium tests cover partial success and recovery.
 
+### Closure (commit cfb5011, 2026-12-25)
+
+- Commit `cfb5011ac930d120e50e7a6eea573fa1c2303f87` on branch `v2`. CI run `51882107013` is completed with conclusion success. All seven jobs passed, including `web` on `ubuntu-latest`.
+- Partial comparison failure: `loadComparison()` in `ArticleLookup.tsx` keeps successful series when one title fails, and retries only the failed title. Test: "preserves successes on either side of a failed title and retries only that title" in `ArticleLookup.test.tsx`.
+- Task 10.1: accepted on the Ubuntu CI web job and the local Windows verification, as the owner stated for this closure.
+- Task 10.3: `web/src/pages/index.astro`, `web/src/pages/about.astro` and `web/public/_headers` are identical to `main`. The default CSP is restored to `connect-src 'self'`. Shared V1 files changed on `v2` (`Base.astro`, `Header.tsx`, `astro.config.mjs`, `sitemap.xml.ts`, and the type-only change in `echartsRenderer.ts` approved under OD-10-1) add only flag-gated output. Their flag-off equivalence is verified under Spec 11 (Property 23).
+- Spec 10 is complete.
+
 ## Task Dependency Graph
 
 ```json

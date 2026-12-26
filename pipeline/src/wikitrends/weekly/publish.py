@@ -9,6 +9,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from wikitrends.errors import DataQualityError
 from wikitrends.lake.local import LocalLake, atomic_write_bytes
+from wikitrends.snapshots.local_backend import LocalSnapshotBackend
 from wikitrends.snapshots.store import SnapshotStore
 
 from .clean import Observation
@@ -18,6 +19,7 @@ from .parquet import write_partition
 from .plan import WEEK, days
 from .rank import History
 from .settings import PROFILE
+from .verify import verify
 
 
 def gate(board: Board, records: dict[date, Day], observations: list[Observation]) -> None:
@@ -116,6 +118,9 @@ def checkpoint(
         staging = LocalLake(Path(tmp))
         for key in retained:
             staging.write_file(key, lake.path(key))
+        # Verify the exact retained set before a remote checkpoint becomes visible.
+        if not isinstance(store.backend, LocalSnapshotBackend):
+            verify(staging)
         result = store.publish(
             staging, run_id=run_id, git_sha=sha, force=True, carry_forward=True, delete_paths=remove
         )

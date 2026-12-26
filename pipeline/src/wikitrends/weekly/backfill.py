@@ -20,6 +20,7 @@ from wikitrends.http.cache import ResponseCache
 from wikitrends.lake.local import LocalLake, atomic_write_bytes
 from wikitrends.ops.gap_ledger import GapLedger
 from wikitrends.runctx import git_sha, new_run_id, utcnow
+from wikitrends.snapshots.store import SnapshotStore
 
 from .clean import clean
 from .collect import Counts, Day, Source, collect
@@ -61,6 +62,7 @@ class Session:
         self.withheld: set[date] = set()
         self.cache: Cache = {}
         self.counts = Counts()
+        self.snapshot_id: str | None = None
         self.peak = 0
         self.process = psutil.Process()
 
@@ -112,6 +114,7 @@ class Session:
             sha=self.sha,
             remove=remove,
         )
+        self.snapshot_id = (self.root / "latest").read_text(encoding="ascii")
         self.last = self.clock()
 
     def tick(self) -> None:
@@ -139,7 +142,7 @@ class Session:
         dates = days(start)
         if start < date(2015, 7, 1) or dates[-1] >= self.now.date():
             raise ValueError("Expected a closed UTC week")
-        if command in {"collect", "backfill"} or refresh:
+        if command in {"collect", "backfill", "weekly"} or refresh:
             collect(source, start, self.records, refresh=refresh)
         records = [self.records[d] for d in dates if d in self.records]
         observed = [r.date for r in records if r.status == "stored"]
@@ -187,6 +190,9 @@ class Session:
     def metrics(self) -> None:
         values = {
             **asdict(self.counts),
+            "run_id": self.run_id,
+            "git_sha": self.sha,
+            "snapshot_id": self.snapshot_id,
             "duration_s": self.clock() - self.started,
             "peak_memory_bytes": max(self.peak, self.process.memory_info().rss),
         }
@@ -203,19 +209,24 @@ def run(
     refresh: bool = False,
     revise: bool = False,
     now: datetime | None = None,
+    destination: SnapshotStore | None = None,
     transport: httpx.BaseTransport | None = None,
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Counts:
     if transport is None and not enabled():
         raise ConfigError("v2.enabled is false")
-    if command not in {"collect", "rank", "publish", "backfill"}:
+    if command not in {"collect", "rank", "publish", "backfill", "weekly"}:
         raise ValueError("Unknown weekly command")
     if command == "backfill" and (start or refresh or revise):
         raise ValueError("Backfill cannot revise history")
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=root) as tmp:
         session = Session(root, LocalLake(Path(tmp) / "lake"), now or utcnow(), clock, sleep)
+        if destination is not None:
+            if destination.tag_prefix != PROFILE.tag_prefix:
+                raise ConfigError("Only v2lake- destinations are allowed")
+            session.store = destination
         try:
             session.restore()
             settings = load_settings(ROOT / "config/pipeline.yaml").model_copy(
@@ -248,7 +259,8 @@ def run(
                     session.counts.reason = "time_limit"
                 if command != "rank":
                     session.save()
-                    session.store.prune(PROFILE.retention, dry_run=False)
+                    if destination is None:
+                        session.store.prune(PROFILE.retention, dry_run=False)
         except DataQualityError:
             session.counts.reason = "gate_failed"
             raise
