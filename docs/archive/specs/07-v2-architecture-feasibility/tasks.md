@@ -17,7 +17,7 @@ Spec 08 must not start until all of these are true:
 
 ## Phase 12A update (2026-12-26 UTC)
 
-OD-12-1 conditionally approved V2-1 under the production probe and client safeguards in the design. [Both CLI restores](../12-operations-production-migration/restore-reconciliation.md) reconcile the file counts at `cfb5011`. Use `WIKITRENDS_V2__ENABLED` and the existing `wikitrends` Pages target. Other cutover gates remain independent.
+OD-12-1 conditionally approved V2-1 under the production probe and client safeguards in the design. [Both CLI restores](../../../../.kiro/specs/12-operations-production-migration/restore-reconciliation.md) reconcile the file counts at `cfb5011`. Use `WIKITRENDS_V2__ENABLED` and the existing `wikitrends` Pages target. Other cutover gates remain independent.
 
 ## Tasks
 

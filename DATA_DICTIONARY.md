@@ -1,5 +1,8 @@
 # Data Dictionary
 
+See the [production V2 contracts](#v2-weekly-discovery-and-ingestion-spec-08).
+The opening sections document V1 for rollback and historical interpretation.
+
 The analytics models and grain tests live in `warehouse/models/analytics/`.
 All analytics dates are UTC. Each table below is a single Parquet file sorted by its grain.
 

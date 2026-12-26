@@ -1,11 +1,23 @@
 # Architecture
 
-Approved by the owner 2026-12-24; scope revised the same day (13 specs → 6, see
-[ROADMAP.md](ROADMAP.md)). Implemented: Spec 01 (foundation) and Spec 02 (ingestion, not yet
-validated against live services). Specs 03 through 05 are implemented offline. Phase 6A is verified offline. Phase 6B awaits owner approval.
+## Production V2
 
-Background and earlier alternatives: [docs/phase-0/PHASE_0_REPORT.md](docs/phase-0/PHASE_0_REPORT.md)
-(written for the larger original scope). Source facts: [DATA_SOURCES.md](DATA_SOURCES.md).
+The [weekly pipeline](pipeline/src/wikitrends/weekly/) discovers articles from
+English Wikipedia daily top lists and groups observations into Monday–Sunday
+UTC weeks. [Coverage and ranking rules](METHODOLOGY.md#coverage-and-publication)
+govern publication. Python computes the rankings and DuckDB checks them independently.
+
+Scheduled GitHub Actions runs publish validated checkpoints to GitHub Releases.
+The [publication workflow](docs/runbooks/automatic-publication.md) restores
+the exact changed snapshot, verifies its manifest and partitions, and builds
+the Astro site. Audience filtering and public movement calculations happen
+during the build. Cloudflare Pages serves the static result. React handles
+interactive tables and live lookup, with paced requests to Wikimedia and
+Wikipedia. The deployed site requires no application server.
+
+The following numbered reference retains the V1 design for recovery and
+contract history. V2 uses the weekly layout in section 4 and replay rules
+in section 8. The [roadmap](ROADMAP.md) records outstanding work.
 
 ## 1. Summary
 

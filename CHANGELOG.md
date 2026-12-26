@@ -12,7 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Resumable 54-week backfill, isolated local `v2lake-` checkpoints and a minimum
   of 900 source articles per day for complete weeks.
 - Four versioned [V2 schemas](schemas/v2/) with SHA-256 contract checks and an
-  [offline verification and cutover handoff](.kiro/specs/08-weekly-discovery-ingestion/handoff.md).
+  [offline verification and cutover handoff](docs/archive/specs/08-weekly-discovery-ingestion/handoff.md).
 
 ### Added in Spec 06, Phase 6A
 

@@ -8,12 +8,12 @@ change that file (with a short rationale) before changing the architecture in co
 | Path | Contents |
 |---|---|
 | `pipeline/` | Python package `wikitrends` (ingestion, orchestration CLI, export) |
-| `warehouse/` | dbt project (`dbt-duckdb`) |
+| `warehouse/` | V1 dbt models and regression tests |
 | `schemas/` | JSON Schemas for published data contracts |
 | `web/` | Astro + React + TypeScript site |
 | `config/` | Versioned configuration (topics, categories, exclusions, pipeline settings) |
 | `docs/` | Guidelines, diagrams, runbooks, benchmarks, ADRs |
-| `.kiro/specs/` | Specs (requirements, design, tasks) — plain Markdown |
+| `.kiro/specs/` | Active specifications. Completed records live in `docs/archive/specs/`. |
 | `research/` | Phase 0 scripts and evidence; not production code |
 
 ## Python
@@ -51,7 +51,7 @@ change that file (with a short rationale) before changing the architecture in co
 | Level | Tool | Rule |
 |---|---|---|
 | Unit | pytest, Hypothesis, Vitest | Every formula, parser and policy (retry, limiter) |
-| Integration | pytest with recorded HTTP fixtures (`respx`) | **No live network in CI** |
+| Integration | pytest with local fakes and recorded HTTP fixtures | **No live network in CI** |
 | Data | dbt tests + dbt unit tests | Grain uniqueness, not-null keys, accepted values, ranges |
 | Replay | pytest | Same bronze in → identical silver/gold content hashes out |
 | E2E | Playwright + axe-core | Core journeys on a built site with fixture data |

@@ -1,10 +1,4 @@
-# WikiTrends deployment
-
-For production V2, follow the [automatic publication runbook](docs/runbooks/automatic-publication.md).
-Scheduled ingestion hands changed snapshots to the protected Pages workflow.
-Manual deployment remains available for recovery and frontend releases.
-
-## Historical V1 Phase 6B launch checklist
+# V1 launch history
 
 V1 `ingest-daily` and `backfill` are disabled in Actions. The historical
 daily workflow retains its 07:00 UTC cron expression. The steps below apply only to V1.
@@ -77,7 +71,7 @@ A snapshot commits before the Pages upload. On an upload failure the previous
 deployment stays in service. For same-day recovery restore the last validated
 snapshot into an empty lake, validate, export, rebuild with the approved site URL
 and use the approved upload procedure. Repeating daily ingestion with no new
-date intentionally fails. For bad data see [snapshot rollback](docs/runbooks/snapshots.md)
+date intentionally fails. For bad data see [snapshot rollback](../runbooks/snapshots.md)
 and restore the previous Pages deployment. Disable deployment during investigation.
 
 - [ ] Verify the scheduled `ingest-daily` run in GitHub Actions and review its job summary.

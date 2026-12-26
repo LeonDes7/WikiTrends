@@ -38,7 +38,7 @@ Items marked [Built] are not rebuilt in this spec.
 The owner approved D9-1, D9-2 and D9-3 before implementation. D9-1 preserves JSON
 and JSON.gz alongside Parquet. D9-2 departs from Spec 07's dbt plan by using the
 existing DuckDB dependency in `pipeline/` for an independent SQL reference. D9-3
-is recorded in [Architecture section 4](../../../ARCHITECTURE.md#4-layers).
+is recorded in [Architecture section 4](../../../../ARCHITECTURE.md#4-layers).
 
 ## Architecture
 
