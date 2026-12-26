@@ -17,6 +17,8 @@ def test_isolation(tmp_path: Path):
         expected = {"workflow_dispatch"}
         if path.name == "v2-weekly.yml":
             expected.add("schedule")
+        if path.name == "v2-deploy.yml":
+            expected.add("workflow_call")
         assert set(yaml.safe_load(path.read_text())[True]) == expected
     assert store(tmp_path).latest_valid() is None
 

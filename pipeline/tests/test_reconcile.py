@@ -20,8 +20,9 @@ from tests.test_weekly import execute
 from wikitrends.errors import ConfigError, DataQualityError
 from wikitrends.snapshots.models import FileEntry, SnapshotManifest
 from wikitrends.snapshots.store import SnapshotStore
-from wikitrends.weekly.operations import WeeklyReleases, freshness, main, validate_context
+from wikitrends.weekly.operations import WeeklyReleases, freshness, handoff, main, validate_context
 from wikitrends.weekly.reconcile import reconcile
+from wikitrends.weekly.restore import verify_source
 from wikitrends.weekly.settings import ROOT, store
 
 SID = "20261225T045839Z-f85fba"
@@ -94,7 +95,18 @@ def test_remote_checkpoint_is_atomic_and_resumable(monkeypatch, tmp_path):
         previous = remote.latest_valid()
         assert previous.release.tag.startswith("v2lake-")
         assert remote.read_manifest(previous).git_sha == "b" * 40
-        assert execute(tmp_path / "job2", fake, "weekly", destination=remote).top_requests == 0
+        values = handoff(tmp_path / "job1", 1, "b" * 40)
+        assert values["snapshot_id"] == previous.release.tag
+        verify_source(remote, values["snapshot_id"], values["source_run"], "b" * 40)
+        with pytest.raises(ValueError, match="scheduled run"):
+            verify_source(remote, values["snapshot_id"], SID, "b" * 40)
+        with pytest.raises(ValueError, match="scheduled run"):
+            verify_source(remote, values["snapshot_id"], values["source_run"], "c" * 40)
+        with pytest.raises(DataQualityError):
+            handoff(tmp_path / "job1", 1, "c" * 40)
+        skipped = execute(tmp_path / "job2", fake, "weekly", destination=remote)
+        assert skipped.top_requests == skipped.weeks_published == 0
+        assert handoff(tmp_path / "job2", skipped.weeks_published, "b" * 40) == {}
         latest = remote.latest_valid()
 
         def reject(lake):
@@ -180,6 +192,9 @@ def test_workflow_gates():
         if file in schedules:
             assert set(triggers) == {"workflow_dispatch", "schedule"}
             assert triggers["schedule"] == [{"cron": schedules[file]}]
+        elif file == "v2-deploy.yml":
+            assert set(triggers) == {"workflow_dispatch", "workflow_call"}
+            assert all(v["required"] for v in triggers["workflow_call"]["inputs"].values())
         else:
             assert set(triggers) == {"workflow_dispatch"}
         assert workflow["permissions"]["contents"] == "read"
@@ -191,6 +206,16 @@ def test_workflow_gates():
                 assert "refs/heads/v2" in job["if"] and "refs/heads/main" in job["if"]
         if file == "v2-deploy.yml":
             deploy = workflow["jobs"]["deploy"]
+            assert workflow["concurrency"] == {
+                "group": "v2-pages-${{ inputs.target }}",
+                "cancel-in-progress": False,
+            }
+            assert (
+                "github.workflow_ref == 'LeonDes7/WikiTrends/"
+                ".github/workflows/v2-weekly.yml@refs/heads/main'" in deploy["if"]
+            )
+            assert "github.event_name == 'schedule'" in deploy["if"]
+            assert "vars.WIKITRENDS_V2_AUTO_PUBLISH == '1'" in deploy["if"]
             assert inputs["target"]["default"] == "preview"
             assert inputs["target"]["options"] == ["preview", "production"]
             assert deploy["environment"] == "v2-publish"
@@ -198,6 +223,19 @@ def test_workflow_gates():
                 "inputs.target == 'production' && github.ref == 'refs/heads/main'" in deploy["if"]
             )
         if file == "v2-weekly.yml":
+            call = workflow["jobs"]["deploy"]
+            assert call["uses"] == "./.github/workflows/v2-deploy.yml"
+            assert call["needs"] == "publish"
+            assert "github.event_name == 'schedule'" in call["if"]
+            assert "github.ref == 'refs/heads/main'" in call["if"]
+            assert "needs.publish.outputs.snapshot_id != ''" in call["if"]
+            assert "vars.WIKITRENDS_V2_AUTO_PUBLISH == '1'" in call["if"]
+            assert call["with"] == {
+                "target": "production",
+                "snapshot_id": "${{ needs.publish.outputs.snapshot_id }}",
+                "source_run": "${{ needs.publish.outputs.source_run }}",
+            }
+            assert workflow["jobs"]["alert"]["permissions"] == {"issues": "write"}
             assert inputs["operation"]["default"] == "verify"
             steps = workflow["jobs"]["publish"]["steps"]
             operation = next(

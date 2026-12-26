@@ -1,6 +1,13 @@
-# Phase 6B launch checklist
+# WikiTrends deployment
 
-V1 `ingest-daily` is scheduled for 07:00 UTC and also supports manual dispatch.
+For production V2, follow the [automatic publication runbook](docs/runbooks/automatic-publication.md).
+Scheduled ingestion hands changed snapshots to the protected Pages workflow.
+Manual deployment remains available for recovery and frontend releases.
+
+## Historical V1 Phase 6B launch checklist
+
+V1 `ingest-daily` and `backfill` are disabled in Actions. The historical
+daily workflow retains its 07:00 UTC cron expression. The steps below apply only to V1.
 Live ingestion and deployment have separate approval gates. The target is a free
 `*.pages.dev` site with no custom domain or paid services.
 
