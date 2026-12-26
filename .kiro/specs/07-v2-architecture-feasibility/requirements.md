@@ -59,7 +59,7 @@ runs unattended.
 
 #### Acceptance Criteria
 
-1. WHEN all 7 days of a Week are stored, THE Ranker SHALL publish the Week with status `complete`.
+1. WHEN all 7 days of a Week are stored and every stored day has at least 900 source articles (owner-approved threshold, 2026-12-25), THE Ranker SHALL publish the Week with status `complete`. A complete Week with a day below 900 SHALL NOT be published (Spec 08 gate, exit code 4).
 2. IF 5 or 6 days are stored 72 hours after the Week ends, THEN THE Ranker SHALL publish the Week with status `incomplete` and list the missing dates.
 3. IF fewer than 5 days are stored, THEN THE Ranker SHALL withhold the Week and keep the previous publication live.
 4. WHEN a Week is published, THE V2_System SHALL treat its records as immutable unless a maintainer requests a recorded revision.

@@ -295,7 +295,7 @@ Origin: `https://wikitrends-v2-preview.hingzhang47.workers.dev`, a Cloudflare Wo
 
 ```mermaid
 flowchart LR
-  T[Top API] --> C[Collector] --> R[(raw daily)] --> D[(top_daily, DuckDB/dbt)]
+   T[Top API] --> C[Collector] --> R[(raw daily)] --> D[(daily observations)]
   D --> K[Ranker] --> W[(weekly_leaderboard)]
   A[Action API] --> K
   W --> Q{validate} --> E[JSON] --> P[Astro build] --> S[Cloudflare Pages]
@@ -311,7 +311,7 @@ A weekly workflow runs Monday, with retries Tuesday and Thursday so late Sunday 
 | Component | Reuses                                                  | New                          |
 | --------- | ------------------------------------------------------- | ---------------------------- |
 | Collector | `WikimediaClient`, `top_api`, gap ledger, bronze writer | Week planning                |
-| Ranker    | DuckDB, dbt                                             | Weekly models, badge logic   |
+| Ranker    | Python (`weekly/rank.py`); DuckDB SQL cross-check (Spec 09) | Ranking, movement and streak functions; no dbt project |
 | Publisher | export contracts, gate, `SnapshotStore`                 | V2 schemas, `v2lake-` prefix |
 | Site      | Astro, React, Tailwind, ECharts, table components       | Week picker, article route   |
 
@@ -335,6 +335,8 @@ client has one counter, so Spec 08 must add per-source budgets.
 | --------------------- | ------------------------------------------------------ | --------------- | -------- | -------------------------------------------------------- |
 | Top_Source            | 7 (one per day; later slots request only missing days) | 14              | 21       | Keep stored days; next slot resumes; apply Requirement 3 |
 | Action API resolution | 20 (1,000 titles, 50 per request)                      | 10              | 30       | Publish with title matching and `unresolved`             |
+| Top_Source, whole backfill (Spec 08) | 3 per day, 1,134 in total | n/a | 1,134 | Stop; the next run resumes from stored days |
+| Action API resolution, whole backfill (Spec 08) | 1,000 requests | n/a | 1,000 | Remaining Weeks publish with `unresolved` |
 
 Every attempt, including a retry after 404, 429, 5xx or a timeout, counts against its budget.
 Pacing stays shared: 60 requests/minute across both hosts.
@@ -407,7 +409,7 @@ are not combined; a renamed article's series starts at the rename.
 | Data                     | Grain                            | Retention                                      | Size                                            |
 | ------------------------ | -------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
 | Raw Top responses (gzip) | day                              | 62 weeks                                       | under 10 MB [Est]                               |
-| `top_daily` Parquet      | day × title                      | 62 weeks, ≤ 434,000 rows                       | under 10 MB [Est]                               |
+| Daily observations, Parquet (Spec 09; JSON.gz is the primary copy) | day x title | 62 weeks, under 434,000 rows | under 10 MB [Est] |
 | `weekly_leaderboard`     | week × rank                      | 54 weeks, ≤ 54,000 rows                        | 13.0 MB JSON, 1.6 MB gzip [Live-data prototype] |
 | Title resolution         | week × title                     | with its week                                  | under 3 MB [Est]                                |
 | Published JSON           | week file (about 240 KB) + index | 54 weeks                                       | about 13 MB, about 60 files                     |
@@ -528,7 +530,7 @@ authorization.
 ## Testing Strategy
 
 Offline pytest with `fake_wikimedia`; Hypothesis, at least 100 examples, for Properties 1-6 and 8;
-Vitest (with generated cases) for Property 7; dbt tests for grains; Playwright for the CSP, error
+Vitest (with generated cases) for Property 7; DuckDB checks for grains (Spec 09); Playwright for the CSP, error
 panel and article route; a preview-site browser check for real CORS; one opt-in live smoke test.
 
 ## Dependencies and Open Decisions

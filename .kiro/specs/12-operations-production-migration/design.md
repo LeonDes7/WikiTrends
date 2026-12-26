@@ -46,14 +46,16 @@ Recorded 2026-12-26 UTC against `cfb5011`. These decisions supersede the initial
 |---|---|---|
 | OD-12-1 | Approved conditionally | V2-1 allows plain browser GETs to wikimedia.org and en.wikipedia.org only, with disclosure, shared 60/min pacing, Retry-After handling and a repeat probe on production. |
 | OD-12-2 | Approved and reconciled | [Read-only CLI restores and file-by-file evidence](restore-reconciliation.md). |
-| OD-12-3 | Approved for 12B only | Manual protected 54-week backfill. No live execution in 12A. |
+| OD-12-3 | Approved for 12B; written go 2026-12-26 | Manual protected 54-week backfill, budgets 1,134 Top, 1,000 resolution, 60 per minute, 330 minutes. Budgets are per dispatch in the code (blocker B-1 for chunking). No live execution in 12A. |
 | OD-12-4 | Approved target | Existing Cloudflare Pages project `wikitrends`. Deployment needs a later gate. |
 | OD-12-5 | Approved | Keep `WIKITRENDS_V2__ENABLED`, `WIKITRENDS_V2_UI` and `WIKITRENDS_V2_SNAPSHOT`. |
-| OD-12-6 | Approved as amended | Dispatch only for v2-weekly.yml (including backfill), monitor.yml and keepalive.yml. Add one synthetic flagged CI job. No deployment workflow or schedule. |
+| OD-12-6 | Approved as amended | Dispatch only for v2-weekly.yml (including backfill), monitor.yml and keepalive.yml. Add one synthetic flagged CI job. OD-12-11 subsequently allows the preview workflow only. No schedules. |
 | OD-12-7 | Approved | Alert strictly after 8 days since latest publication. |
 | OD-12-8 | Approved | Require four green weekly runs and owner sign-off before retiring V1. |
 | OD-12-9 | Approved | Keep every lake-* release until specific written authorization. |
 | OD-12-10 | TBD | No cutover date or authorization until all gates close. |
+| OD-12-11 | Approved 2026-12-26, task 5.1 | Manual preview only on the existing `wikitrends` Pages project. The protected `v2-publish` job targets `v2-preview`. Production remains disabled. Amends OD-12-6 only for this path. |
+| OD-12-12 | Approved 2026-12-26 for cutover only | `monitor.yml` gets a daily schedule at cutover. `keepalive.yml` stays manual-only. No schedule before the phase 3 gate. |
 
 ## Original alternatives
 
@@ -77,6 +79,20 @@ Recorded 2026-12-26 UTC against `cfb5011`. These decisions supersede the initial
 - Review the job summary for counts, reason and snapshot ID. A time or budget stop requires review before another dispatch. A failed staging check leaves the previous valid release available.
 - The monitor reads the latest valid V2 export index and matching board, where the publication timestamp lives. Age over eight days or an empty publication triggers an issue and a failed job. Missing or corrupt snapshots fail the read job. Only the separate alert job can write issues. Manual keepalive reports workflow states and warns after 50 days without a push. It never manufactures commits or changes schedules.
 - The browser job installs locked dependencies during setup and uses Chrome on the runner. The build and tests run with offline package settings and synthetic data. Playwright intercepts external article requests.
+
+## OD-12-11 preview safeguards
+
+The workflow accepts a full V2 release tag and checks it before checkout. Use the read-only entry point from `pipeline/` with `GITHUB_REPOSITORY` and a contents-read `GITHUB_TOKEN` in the environment.
+
+```text
+python -m wikitrends.weekly.restore --id <v2lake-tag> --output <existing-temporary-parent>
+```
+
+The command restores the selected valid manifest into a fresh staging directory, checks each file size and SHA-256 through SnapshotStore and runs the Spec 09 integrity checks. It promotes the directory to `<existing-temporary-parent>/<v2lake-tag>` after verification. An existing destination, revoked or unknown ID, or failed check stops the restore. There is no fallback to the latest release.
+
+The protected job builds with the flag on and the verified directory. It checks CSP, the home page, article lookup, methodology, weekly index and every indexed week. Only the final step receives Pages credentials. It requires the project name `wikitrends` and checks the [Pages project production branch](https://developers.cloudflare.com/api/pages/methods/get/) before targeting `v2-preview`. The deployment URL and ID come from [Wrangler structured output](https://developers.cloudflare.com/changelog/post/2025-11-03-wrangler-output-file/). The summary also records the dispatch SHA and input tag.
+
+[GitHub manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) requires the workflow on the default branch. Adding it there requires separate authorization. The implementation stays on `v2` and no deployment was dispatched.
 
 ## Architecture
 
