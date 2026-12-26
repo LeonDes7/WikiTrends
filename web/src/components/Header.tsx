@@ -60,8 +60,17 @@ export default function Header({ path }: { path: string }) {
             <path d="M2 5h20M2 12h20M2 19h20" stroke="currentColor" strokeWidth="2" />
           </svg>
         </button>
-        <nav id="nav" aria-label="Main" className={menu ? "shown" : ""}>
-          {["Home", "Rankings", "Categories", "Compare"].map((label) => {
+        <nav
+          id="nav"
+          aria-label="Main"
+          className={
+            import.meta.env.PUBLIC_WEEKLY_ENABLED && menu ? "shown flex-wrap" : menu ? "shown" : ""
+          }
+        >
+          {(import.meta.env.PUBLIC_WEEKLY_ENABLED
+            ? ["Home", "Rankings", "Categories", "Compare", "Weekly", "Article"]
+            : ["Home", "Rankings", "Categories", "Compare"]
+          ).map((label) => {
             const href = label === "Home" ? "/" : "/" + label.toLowerCase() + "/";
             return (
               <a
@@ -71,7 +80,9 @@ export default function Header({ path }: { path: string }) {
                   (href === "/" ? path === href : path.startsWith(href)) ? "page" : undefined
                 }
               >
-                {label}
+                {import.meta.env.PUBLIC_WEEKLY_ENABLED && label === "Article"
+                  ? "Article lookup"
+                  : label}
               </a>
             );
           })}

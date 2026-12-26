@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
+test.skip(!existsSync("dist/article/index.html"), "Requires the flagged build");
 test("article lookup recovers from a blocked request under the preview CSP", async ({
   page,
   baseURL,
@@ -40,7 +41,9 @@ test("article lookup recovers from a blocked request under the preview CSP", asy
     return route.abort();
   });
   await page.goto("/");
-  await page.getByRole("link", { name: /Look up any/ }).click();
+  const toggle = page.getByRole("button", { name: "Toggle navigation" });
+  if (await toggle.isVisible()) await toggle.click();
+  await page.getByRole("link", { name: "Article lookup" }).click();
   await page.getByLabel("Search English Wikipedia", { exact: true }).fill("Test");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("button", { name: "Test & title" }).click();

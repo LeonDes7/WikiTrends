@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { lookup, LookupFailure, type SearchPage } from "../lib/lookup";
 import type { FailureKind } from "../lib/lookupTransport";
 import type { ArticleSeries } from "../lib/articleSeries";
@@ -12,8 +12,8 @@ const messages: Record<FailureKind, string> = {
   rate_limited: "Wikimedia asked us to pause. A retry will wait for the cooldown.",
   unavailable: "Wikimedia could not serve this request. Try again later.",
   network: "Check your connection and try again, or open Wikipedia directly.",
-  invalid: "The response contained invalid data. No results are shown.",
-  too_large: "The response exceeded the size limit. No results are shown.",
+  invalid: "The response contained invalid data.",
+  too_large: "The response exceeded the size limit.",
 };
 function WikipediaLink({ title }: { title: string }) {
   return (
@@ -33,7 +33,9 @@ export function FailurePanel({
   title,
   retry,
   longer,
+  busy = false,
 }: {
+  busy?: boolean;
   error: LookupFailure;
   title: string;
   retry: () => void;
@@ -47,7 +49,7 @@ export function FailurePanel({
       </div>
       <div className="flex flex-wrap gap-4 items-center">
         {error.retryable && (
-          <button className="btn" onClick={retry}>
+          <button className="btn" disabled={busy} onClick={retry}>
             Retry
           </button>
         )}
@@ -142,17 +144,51 @@ function failure(e: unknown) {
   return e instanceof LookupFailure ? e : new LookupFailure("invalid");
 }
 
+export async function loadComparison<T>(
+  titles: string[],
+  request: (title: string) => Promise<T>,
+  previous: Map<string, PromiseSettledResult<T>> = new Map(),
+  retry?: string,
+  progress?: (partial: Map<string, PromiseSettledResult<T>>) => void,
+) {
+  const results = new Map(previous);
+  for (const title of titles) {
+    if (retry && title !== retry) continue;
+    try {
+      results.set(title, { status: "fulfilled", value: await request(title) });
+    } catch (reason) {
+      results.set(title, { status: "rejected", reason });
+    }
+    if (title !== titles.at(-1) && !retry) progress?.(new Map(results));
+  }
+  return results;
+}
+
 export default function ArticleLookup() {
   const [selection, setSelection] = useState<Selection>(() =>
     parse(typeof window === "undefined" ? "" : location.search),
   );
-  const [articles, setArticles] = useState<ArticleSeries[]>([]);
+  const [outcomes, setOutcomes] = useState(new Map<string, PromiseSettledResult<ArticleSeries>>());
+  const { articles, errors } = useMemo(() => {
+    const articles: ArticleSeries[] = [];
+    const errors = [];
+    for (const [title, result] of outcomes) {
+      if (result.status === "rejected") errors.push({ title, error: failure(result.reason) });
+      else if (!articles.some((a) => a.title === result.value.title)) articles.push(result.value);
+    }
+    return { articles, errors };
+  }, [outcomes]);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Results>();
   const [problem, setProblem] = useState<Failure>();
   const [busy, setBusy] = useState("");
   const generation = useRef(0);
-  const open = useCallback(async function load(next: Selection, push = true) {
+  const open = useCallback(async function load(
+    next: Selection,
+    push = true,
+    retry?: string,
+    previous?: typeof outcomes,
+  ) {
     const id = ++generation.current;
     if (push)
       history.pushState(null, "", next.titles.length ? "?" + serialize(next) : location.pathname);
@@ -160,22 +196,22 @@ export default function ArticleLookup() {
     setProblem(undefined);
     setResults(undefined);
     setQuery("");
-    setArticles([]);
+    if (!retry) setOutcomes(new Map());
     setBusy(next.titles.length ? "Loading pageviews…" : "");
-    const loaded: ArticleSeries[] = [];
-    for (const title of next.titles) {
-      try {
-        const series = await lookup.article(title, next.range);
-        if (id !== generation.current) return;
-        if (!loaded.some((s) => s.title === series.title)) loaded.push(series);
-      } catch (e) {
-        if (id !== generation.current) return;
-        setProblem({ title, error: failure(e), retry: () => void load(next, false) });
-        setBusy("");
-        return;
-      }
-    }
-    setArticles(loaded);
+    const results = await loadComparison(
+      next.titles,
+      async (title) => {
+        if (id !== generation.current) throw Error("Superseded");
+        return lookup.article(title, next.range);
+      },
+      previous,
+      retry,
+      (partial) => {
+        if (id === generation.current) setOutcomes(partial);
+      },
+    );
+    if (id !== generation.current) return;
+    setOutcomes(results);
     setBusy("");
   }, []);
   useEffect(() => {
@@ -250,6 +286,18 @@ export default function ArticleLookup() {
         </p>
       </form>
       {busy && <p role="status">{busy}</p>}
+      {errors.map(({ title, error }) => (
+        <FailurePanel
+          key={title}
+          busy={!!busy}
+          title={title}
+          error={error}
+          retry={() => {
+            if (!busy) void open(selection, false, title, outcomes);
+          }}
+          longer={longer ? () => void open({ ...selection, range: longer }) : undefined}
+        />
+      ))}
       {problem && (
         <FailurePanel
           {...problem}
@@ -304,7 +352,7 @@ export default function ArticleLookup() {
           <ArticleChart articles={articles} selection={selection} />
         </section>
       )}
-      {problem && !articles.length && selection.titles.length > 0 && (
+      {errors.length > 0 && !articles.length && selection.titles.length > 0 && (
         <button
           className="btn justify-self-start"
           onClick={() => void open({ ...selection, titles: [] })}

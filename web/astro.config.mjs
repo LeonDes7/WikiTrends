@@ -7,6 +7,8 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
+import { weeklyEnabled, weeklyHeaders } from "./src/lib/weeklyFlag.ts";
+const weekly = weeklyEnabled(process.env.WIKITRENDS_V2_UI);
 // Fully static output: Cloudflare Pages serves files only, no server functions.
 const site = process.env.WIKITRENDS_SITE_URL || "http://localhost:4321";
 export default defineConfig({
@@ -17,6 +19,20 @@ export default defineConfig({
     {
       name: "static-headers",
       hooks: {
+        "astro:config:setup": ({ injectRoute }) => {
+          if (!weekly) return;
+          if (
+            process.env.WIKITRENDS_V2_SNAPSHOT?.includes("v2lake-20000101T000000Z-000000") &&
+            !["localhost", "127.0.0.1"].includes(new URL(site).hostname)
+          )
+            throw Error("Synthetic fixtures require a local preview");
+          for (const [pattern, file] of Object.entries({
+            "/article": "article.astro",
+            "/weekly/[...slug]": "weekly.astro",
+            "/data/v2/[...file]": "export.ts",
+          }))
+            injectRoute({ pattern, entrypoint: "./src/v2/" + file, prerender: true });
+        },
         "astro:build:done": ({ dir }) => {
           const root = fileURLToPath(dir);
           const hashes = new Set();
@@ -31,7 +47,7 @@ export default defineConfig({
             }
           }
           const path = join(root, "_headers");
-          const template = readFileSync("public/_headers", "utf8");
+          const template = weeklyHeaders(readFileSync("public/_headers", "utf8"), weekly);
           const result = template.replace(
             "script-src 'self';",
             "script-src 'self' " + [...hashes].sort().join(" ") + ";",
@@ -49,7 +65,22 @@ export default defineConfig({
     },
   ],
   vite: {
-    plugins: [tailwindcss()],
+    define: { "import.meta.env.PUBLIC_WEEKLY_ENABLED": JSON.stringify(weekly) },
+    plugins: [
+      // Keep utilities from flagged routes out of the V1 stylesheet and its content hash.
+      !weekly && {
+        name: "v1-style-sources",
+        enforce: "pre",
+        transform(code, id) {
+          if (!id.endsWith("/styles/global.css")) return;
+          return (
+            code +
+            '\n@source not "../components/{Article*,Weekly*,WeekSelector*,Freshness*}.tsx";\n@source not "../v2";\n@source not "../lib/{weekly*,lookup*,article*}.{ts,tsx}";\n@source not "../../e2e/{fixtures/**,article*,lookup*,weekly*,equivalence*}.{ts,mjs}";'
+          );
+        },
+      },
+      tailwindcss(),
+    ],
     build: {
       rolldownOptions: {
         output: {

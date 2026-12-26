@@ -1,7 +1,40 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
+test.skip(!existsSync("dist/article/index.html"), "Requires the flagged build");
+test("a missing comparison member leaves both successful series visible", async ({
+  page,
+  baseURL,
+}) => {
+  await mock(page, baseURL);
+  await page.goto("/article/?titles=Alpha%7CGone%7CBeta");
+  await expect(page.getByRole("alert")).toContainText("Gone");
+  for (const title of ["First", "Beta"])
+    await expect(page.getByRole("button", { name: "Remove " + title })).toBeVisible({
+      timeout: 12000,
+    });
+  await expect(page.locator("canvas").first()).toBeVisible();
+});
+test("retry restores one failed series without clearing its peers", async ({ page, baseURL }) => {
+  const log = await mock(page, baseURL);
+  await page.route("https://en.wikipedia.org/**", (route) =>
+    new URL(route.request().url()).searchParams.get("titles") === "Broken"
+      ? route.abort()
+      : route.fallback(),
+  );
+  await page.goto("/article/?titles=Alpha%7CBroken%7CBeta");
+  await expect(page.getByRole("alert")).toContainText("Broken");
+  const peer = page.getByRole("button", { name: "Remove Beta" });
+  await expect(peer).toBeVisible({ timeout: 10000 });
+  await page.unroute("https://en.wikipedia.org/**");
+  const before = log.external.length;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(peer).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Broken" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(log.external.slice(before).every((url) => url.includes("Broken"))).toBe(true);
+});
 async function mock(page: Page, baseURL: string | undefined) {
   const policy = readFileSync("dist/_headers", "utf8")
     .split("Content-Security-Policy: ")[1]

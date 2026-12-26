@@ -75,8 +75,8 @@ Spec 10 completes V2 article analytics in `web/`. Every task is offline: mocked 
   - [x] 9.1 Key series by the resolved title, keep the redirect notice, and test that former-title history is not merged
     - _Requirements: 9.1, 9.2, 9.3_
 
-- [ ] 10. Verification
-  - [ ] 10.1 Run Vitest, eslint, prettier, `astro check` and the build in CI on Linux and Windows, with no live request
+- [x] 10. Verification
+  - [x] 10.1 Run Vitest, eslint, prettier, `astro check` and the build in Ubuntu CI and locally on Windows (owner accepted), with no live request
     - _Requirements: 10.1_
   - [x] 10.2 Run the mocked Playwright tests and the axe-core checks for the article page and the comparison view
     - _Requirements: 5.5, 10.1_
@@ -95,6 +95,37 @@ Spec 10 completes V2 article analytics in `web/`. Every task is offline: mocked 
 
 - Live requests, production enablement and the Spec 07 V2-1 approval are outside this spec.
 - Spec 10 completion does not authorize cutover. The Phase 3 snapshot restore reconciliation for `lake-20261225T045839Z-f85fba` still gates cutover.
+
+### Audit at c2da229 (2026-12-25)
+
+Historical review before owner acceptance: **Spec 10 was not complete.** The eight deliverables are satisfied. Task 10.1 and task 10.3 are open.
+
+- Commit `c2da229af728256712aa7371adee52169af74761` on branch `v2`. CI run `51877585660` is completed with conclusion success. All seven jobs passed: `web`, `python (ubuntu-latest)`, `ingestion-dry-run`, `secrets`, `python (windows-latest)`, `workflows`, `dbt`. Verified through the GitHub API.
+- OD-10-1 to OD-10-6 are recorded as approved in `design.md`, option A each.
+
+Deliverables, checked against the code and tests at `c2da229`:
+
+1. Bucket completeness: `buckets()` in `articleSeries.ts` marks a bucket partial when its span leaves the range, and complete only when no day is missing. `chartPoints()` draws partial buckets as gaps. Test 17.
+2. Seven error kinds: `FailureKind` in `lookupTransport.ts`, mapped in `channel()` and `daily()`. `FailurePanel` shows retry only for `network`, `unavailable` and `rate_limited`. Test 18.
+3. Shared pacing: one `channel()` serves both hosts, spaced at one request per second, so at most 60 requests in any rolling minute. A 429 pauses the whole queue for at least 60 seconds. Test 19.
+4. Streaming caps: `bounded()` rejects a `Content-Length` above the cap, and stops reading when the stream passes it. Limits are 256 KB for search and 1 MB for pageviews. Test 20.
+5. Lazy trend chart: `ArticleChart` loads `echartsRenderer` through a dynamic import. The only change to a V1 file is the type change approved under OD-10-1, which is type-only. Playwright test `keeps charts lazy`.
+6. Dynamic comparison: `articleCompare.ts` parses and serializes up to three distinct `titles`. Test "shares distinct Unicode titles".
+7. Search pages: ten results per page, `sroffset` continuation, duplicates removed across pages, and an "All results shown" message at the end. Test "uses ten-result pages".
+8. Cache: IndexedDB store `wikitrends-articles`, 24-hour lifetime, 20 entries, with memory fallback when storage fails. Test 22, plus the Playwright reload test.
+
+Items at the time of review:
+
+- **10.1 (not satisfied).** The task requires CI on Linux and Windows. The `web` job in `ci.yml` runs on `ubuntu-latest` only. The Windows web run was local, as the notes say. Owner decision: add a Windows web job (changes `ci.yml`, which the owner has asked to keep unchanged), or accept the local Windows run as evidence.
+- **10.3 (not satisfied, unchecked).** `index.astro` and `about.astro` differ from `main`. Commit `29dea50` added a link to `/article/` on the V1 homepage and rewrote a V1 paragraph about browser searches. The spec requires V1 routes to stay unchanged. Owner decision: revert both pages on `v2`, or move the link and text behind a V2 build flag. Spec 11 proposes the flag.
+- **10.2 (satisfied by local evidence, not CI).** The notes record eight Playwright tests passing on Chromium, and axe-core checks on the article and comparison views. CI does not run Playwright (`ci.yml` has no e2e step), so these checks are not repeated in CI.
+- **Partial comparison failure.** In `ArticleLookup.tsx`, `open()` keeps loaded series only when every title loads. If one title fails, the others are dropped from the chart. This is not a listed requirement, but it is a defect in the comparison feature. Fix in a later change.
+
+## Owner resolution and Spec 11 follow-up
+
+- **10.1 accepted.** The owner accepted Ubuntu CI plus local Windows web verification. Keep `ci.yml` unchanged.
+- **10.3 resolved under OD-11-6.** The homepage and About match `main`. The flag-off build matches the reference output including V1 routes and synthetic data. Only flagged builds add weekly and article URLs to the sitemap.
+- **Partial comparison failure resolved.** Each title reports its own result. A temporary failure offers a retry for that title while successful series remain visible. Unit and mocked Chromium tests cover partial success and recovery.
 
 ## Task Dependency Graph
 

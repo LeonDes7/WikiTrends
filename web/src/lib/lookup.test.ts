@@ -1,3 +1,4 @@
+import { weeklyHeaders } from "./weeklyFlag";
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { createLookupClient, LookupFailure } from "./lookup";
@@ -15,7 +16,7 @@ afterEach(() => {
 const resolved = () =>
   Response.json({ query: { redirects: [{}], pages: [{ title: "A/B ?", pageid: 42, ns: 0 }] } });
 it("limits CSP and anonymous GETs to the audited origins", async () => {
-  const headers = readFileSync("public/_headers", "utf8");
+  const headers = weeklyHeaders(readFileSync("public/_headers", "utf8"), true);
   expect(headers.match(/connect-src[^;]+/g)).toEqual([
     "connect-src 'self' https://wikimedia.org https://en.wikipedia.org",
   ]);

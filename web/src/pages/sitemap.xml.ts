@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { existsSync, readFileSync } from "node:fs";
 import { categories, categoryHref, topicHref } from "../lib/categories";
 import { parseIndex } from "../lib/contracts";
-export const GET: APIRoute = ({ site }) => {
+export const GET: APIRoute = async ({ site }) => {
   const path = "public/data/v1/index.json";
   const topics = existsSync(path) ? parseIndex(JSON.parse(readFileSync(path, "utf8"))).topics : [];
   const routes = [
@@ -12,6 +12,16 @@ export const GET: APIRoute = ({ site }) => {
     "/compare/",
     "/methodology/",
     "/about/",
+    ...(import.meta.env.PUBLIC_WEEKLY_ENABLED
+      ? [
+          "/article/",
+          "/weekly/",
+          "/weekly/methodology/",
+          ...(await import("../lib/weeklySnapshot"))
+            .snapshot()
+            .index.weeks.map((e) => "/weekly/" + e.week_start + "/"),
+        ]
+      : []),
     ...categories.map((c) => categoryHref(c.key)),
     ...topics.map((t) => topicHref(t.slug)),
   ];

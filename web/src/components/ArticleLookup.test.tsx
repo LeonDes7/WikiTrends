@@ -1,10 +1,37 @@
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { expect, it } from "vitest";
-import ArticleLookup, { Controls, FailurePanel, SearchResults } from "./ArticleLookup";
+import ArticleLookup, {
+  loadComparison,
+  Controls,
+  FailurePanel,
+  SearchResults,
+} from "./ArticleLookup";
 import ArticleChart from "./ArticleChart";
 import { LookupFailure } from "../lib/lookup";
 import { buckets, day, type ArticleSeries } from "../lib/articleSeries";
 
+it("preserves successes on either side of a failed title and retries only that title", async () => {
+  const titles = ["First", "Broken", "Last"];
+  const results = await loadComparison(titles, async (title) => {
+    if (title === "Broken") throw new LookupFailure("network");
+    return title;
+  });
+  expect(
+    [...results.values()].map((r) => (r.status === "fulfilled" ? r.value : r.reason.kind)),
+  ).toEqual(["First", "network", "Last"]);
+  const calls: string[] = [];
+  const recovered = await loadComparison(
+    titles,
+    async (t) => {
+      calls.push(t);
+      return t;
+    },
+    results,
+    "Broken",
+  );
+  expect(calls).toEqual(["Broken"]);
+  expect([...recovered.values()]).toEqual(titles.map((value) => ({ status: "fulfilled", value })));
+});
 it("renders the search disclosure without chart code or article requests", () => {
   const html = render(<ArticleLookup />);
   expect(html).toContain("IP address");
