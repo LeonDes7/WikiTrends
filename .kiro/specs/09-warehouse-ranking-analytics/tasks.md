@@ -38,16 +38,30 @@ Spec 09 adds Parquet layers, an independent SQL reference, grain checks on resto
   - [x] 4.2 Write the interrupted-and-resumed backfill test against an uninterrupted build
     - _Requirements: 4.3_
 
-- [ ] 5. Verification
-  - [x] Run local offline verification in an isolated Windows directory. Ruff, formatting, mypy and actionlint passed. Pytest including dbt passed 286 tests with the live test deselected.
-  - [ ] 5.1 Run ruff, format, mypy and the offline pytest suite in `ci.yml` on Linux and Windows
+- [x] 5. Verification
+  - Local offline verification in an isolated Windows directory: Ruff, formatting, mypy and actionlint passed. Pytest including dbt passed 286 tests with the live test deselected.
+  - [x] 5.1 Run ruff, format, mypy and the offline pytest suite in `ci.yml` on Linux and Windows
     - _Requirements: 5.1, 5.2, 5.3_
-    - The CI result is recorded on the pushed commit. Python jobs cover both platforms and the separate dbt job runs on Ubuntu.
+    - CI run 51874643894 on commit 9635432: success. Both python jobs ran ruff, format, mypy and pytest. The dbt job passed.
 
 ## Notes
 
 - Every task is offline. Live backfill, live collection, scheduling and cutover are outside this spec.
 - The Phase 3 snapshot restore reconciliation for `lake-20261225T045839Z-f85fba` is outside this spec and still gates cutover.
+
+## Closure (commit 9635432, 2026-12-25)
+
+- Commit `9635432edd42f90aee46e71ed9aa94d4554e74c0` (branch `v2`, descends from `d69aecc`) adds the Parquet writers, the SQL reference, the restored-snapshot checks, the replay tests and the ARCHITECTURE section. It changes no V1 module, V1 workflow or V1 dbt file.
+- GitHub Actions run `51874643894` (`CI`, head `9635432`): completed, conclusion success. All seven jobs passed: `workflows`, `secrets`, `ingestion-dry-run`, `python (ubuntu-latest)`, `python (windows-latest)`, `web`, `dbt`. Both python jobs ran `ruff check`, `ruff format --check`, `mypy` and `pytest -m "not live and not dbt"`.
+- Owner decisions D9-1, D9-2 and D9-3 are recorded as approved in `design.md`. The ARCHITECTURE section (V2 weekly analytics, Spec 09) matches them.
+- Deliverables against the spec:
+  - Task 1 (Parquet): `weekly/parquet.py` column types. `write_layers` in `publish.py` writes silver and gold Parquet with zstd and a fixed row order, next to the JSON. Only JSON goes under `export/`. `test_parquet_json` (Property 13) and `test_compressed_partitions_and_failed_write` cover it.
+  - Task 2 (SQL reference): `weekly/reference.py` computes totals, ranks, rank delta, movement and streaks in DuckDB. It imports only the `Leader` model, not `rank.py`. `test_sql_equivalence` and `test_exact_halves` (Property 14) run 100 examples each. `test_cutoff_tie` covers the 1,000-title cut.
+  - Task 3 (checks): `weekly/verify.py` runs S1 to S3 and G1 to G4 on every restored snapshot, before `Session` uses its history. Silver and gold JSON equivalence are also checked. Failures raise `DataQualityError` (exit code 4), and the verification is read-only. `test_corrupt_restore` (nine rules) and `test_bad_day_counts` (Property 15) cover them.
+  - Task 4 (replay): `test_replay_hashes` compares Parquet bytes and JSON with wall-clock fields removed (Property 16). `test_resumed_backfill_matches` compares an interrupted and resumed backfill with an uninterrupted one.
+  - Task 5 (verification): closed by the CI run above.
+- Not part of Spec 09, and still open on the V2 cutover gate: V2-1 (browser-direct lookup approval and privacy disclosure) and the Phase 3 snapshot restore reconciliation for `lake-20261225T045839Z-f85fba`. Passing CI does not authorize cutover.
+- Spec 09 is complete.
 
 ## Task Dependency Graph
 

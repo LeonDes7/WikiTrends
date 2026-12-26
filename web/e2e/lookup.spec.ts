@@ -25,7 +25,7 @@ test("article lookup recovers from a blocked request under the preview CSP", asy
     const headers = { "access-control-allow-origin": "*" };
     if (url.origin === "https://en.wikipedia.org" && url.searchParams.get("origin") === "*") {
       const query = url.searchParams.has("list")
-        ? { search: [{ title: "Test & title" }] }
+        ? { search: [{ title: "Test & title", ns: 0, pageid: 2 }] }
         : { pages: [{ title: "Resolved", ns: 0, pageid: 1 }], redirects: [{}] };
       return route.fulfill({ headers, json: { query } });
     }

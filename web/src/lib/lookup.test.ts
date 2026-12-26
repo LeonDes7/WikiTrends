@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { createLookupClient, LookupError } from "./lookup";
+import { createLookupClient, LookupFailure } from "./lookup";
 
 const request = vi.fn<typeof fetch>();
 function setup() {
@@ -49,9 +49,57 @@ it("limits CSP and anonymous GETs to the audited origins", async () => {
       signal: expect.any(AbortSignal),
     });
 });
+it("uses one resolved history across aliases without extending its lifetime", async () => {
+  vi.useFakeTimers();
+  const client = setup();
+  request
+    .mockResolvedValueOnce(resolved())
+    .mockResolvedValueOnce(
+      Response.json({ items: [{ timestamp: "2026120100", article: "A/B_?", views: 9 }] }),
+    )
+    .mockResolvedValueOnce(resolved());
+  const first = client.article("Former", "7d", "2026-12-07");
+  await vi.advanceTimersByTimeAsync(1000);
+  expect((await first).title).toBe("A/B ?");
+  expect((await client.article("A/B ?", "7d", "2026-12-07")).redirected).toBe(false);
+  await vi.advanceTimersByTimeAsync(3600000);
+  const alias = await client.article("Other", "7d", "2026-12-07");
+  expect(alias).toMatchObject({ redirected: true, title: "A/B ?", requested: "Other" });
+  expect(await client.article("Other", "7d", "2026-12-07")).toEqual(alias);
+  expect(request).toHaveBeenCalledTimes(3);
+  await vi.advanceTimersByTimeAsync(23 * 3600000);
+  request.mockResolvedValueOnce(Response.json({ query: { pages: [{ missing: true }] } }));
+  await expect(client.article("Other", "7d", "2026-12-07")).rejects.toMatchObject({
+    kind: "not_found",
+  });
+  expect(request).toHaveBeenCalledTimes(4);
+});
+
+it("does not persist invalid pageviews or retry in the background", async () => {
+  vi.useFakeTimers();
+  const client = setup();
+  request
+    .mockResolvedValueOnce(resolved())
+    .mockResolvedValueOnce(Response.json({ items: [{ timestamp: "2026120100", views: -3 }] }));
+  const get = () => client.article("Former", "7d", "2026-12-07");
+  const first = expect(get()).rejects.toMatchObject({ kind: "invalid" });
+  await vi.advanceTimersByTimeAsync(3000);
+  await first;
+  expect(request).toHaveBeenCalledTimes(2);
+  request
+    .mockResolvedValueOnce(resolved())
+    .mockResolvedValueOnce(Response.json({ items: [{ timestamp: "2026120100", views: 3 }] }));
+  const second = get();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect((await second).points[0]?.views).toBe(3);
+  expect(request).toHaveBeenCalledTimes(4);
+});
+
 it("encodes search input and returns titles only", async () => {
-  request.mockResolvedValueOnce(Response.json({ query: { search: [{ title: "Example" }] } }));
-  expect(await setup().search("a&origin=bad")).toEqual(["Example"]);
+  request.mockResolvedValueOnce(
+    Response.json({ query: { search: [{ title: "Example", pageid: 1, ns: 0 }] } }),
+  );
+  expect(await setup().search("a&origin=bad")).toEqual({ titles: ["Example"], nextOffset: null });
   const url = new URL(String(request.mock.calls[0]?.[0]));
   expect(url.origin + url.pathname).toBe("https://en.wikipedia.org/w/api.php");
   expect(url.searchParams.getAll("origin")).toEqual(["*"]);
@@ -72,7 +120,7 @@ it.each([429, 503])("honors numeric and HTTP-date Retry-After on %i", async (sta
     await vi.advanceTimersByTimeAsync(89999);
     expect(request).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    await expect(pending).resolves.toEqual([]);
+    await expect(pending).resolves.toEqual({ titles: [], nextOffset: null });
     await vi.advanceTimersByTimeAsync(1000);
   }
 });
@@ -82,16 +130,17 @@ it("allows a retry after rate limiting and preserves monthly gaps", async () => 
   request
     .mockResolvedValueOnce(new Response(null, { status: 429 }))
     .mockResolvedValueOnce(resolved())
-    .mockResolvedValueOnce(Response.json({ items: [] }));
+    .mockResolvedValueOnce(Response.json({ items: [{ timestamp: "2026123100", views: 1 }] }));
   const get = () => client.article("A", "3y", "2026-12-31");
-  await expect(get()).rejects.toBeInstanceOf(LookupError);
+  await expect(get()).rejects.toBeInstanceOf(LookupFailure);
   const retry = get();
   await vi.advanceTimersByTimeAsync(59999);
   expect(request).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1);
+  await vi.advanceTimersByTimeAsync(1000);
   const series = await retry;
   expect(series.points).toHaveLength(36);
-  expect(series.points[0]).toEqual({ date: "2024-01-01", views: null, complete: false });
+  expect(series.points[0]).toMatchObject({ date: "2024-01-01", views: null, complete: false });
 });
 it("sums complete Monday weeks and leaves incomplete weeks null", async () => {
   request.mockResolvedValueOnce(resolved()).mockResolvedValueOnce(

@@ -7,7 +7,11 @@ import {
   MarkPointComponent,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import type { ChartData } from "../lib/series";
+import type { ChartData as TopicChart } from "../lib/series";
+type Line = TopicChart["series"][number];
+type ChartData = Omit<TopicChart, "series"> & {
+  series: (Omit<Line, "topic"> & { topic: Pick<Line["topic"], "label" | "slug"> })[];
+};
 import { formatDate, formatCompact, formatInteger, MISSING } from "../lib/format";
 
 use([

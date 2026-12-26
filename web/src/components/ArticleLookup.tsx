@@ -1,112 +1,235 @@
-import { useState } from "react";
-import { lookup, LookupError } from "../lib/lookup";
-import { formatInteger } from "../lib/format";
-import { buildSparklineSegments } from "../lib/sparkline";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { lookup, LookupFailure, type SearchPage } from "../lib/lookup";
+import type { FailureKind } from "../lib/lookupTransport";
+import type { ArticleSeries } from "../lib/articleSeries";
+import { distinct, parse, serialize, type Selection } from "../lib/articleCompare";
+import { ranges, type RangeKey } from "../lib/series";
+import ArticleChart from "./ArticleChart";
 
-type Series = Awaited<ReturnType<typeof lookup.article>>;
-type Range = Parameters<typeof lookup.article>[1];
-type Task = { text: string; range?: Range };
-type State =
-  | { kind: "idle" }
-  | { kind: "busy"; task: Task }
-  | { kind: "failed"; task: Task; message: string }
-  | { kind: "results"; titles: string[] }
-  | { kind: "ready"; series: Series; range: Range };
-
+const messages: Record<FailureKind, string> = {
+  not_found: "This title is missing or invalid on English Wikipedia.",
+  no_views: "No pageviews were returned for this range.",
+  rate_limited: "Wikimedia asked us to pause. A retry will wait for the cooldown.",
+  unavailable: "Wikimedia could not serve this request. Try again later.",
+  network: "Check your connection and try again, or open Wikipedia directly.",
+  invalid: "The response contained invalid data. No results are shown.",
+  too_large: "The response exceeded the size limit. No results are shown.",
+};
 function WikipediaLink({ title }: { title: string }) {
-  const href = "https://en.wikipedia.org/w/index.php?" + new URLSearchParams({ title });
   return (
-    <a className="text-accent underline" href={href} target="_blank" rel="noopener noreferrer">
+    <a
+      className="text-accent underline"
+      href={"https://en.wikipedia.org/w/index.php?" + new URLSearchParams({ title })}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       Open on Wikipedia &nearr;
     </a>
   );
 }
 
-function Trend({ series }: { series: Series }) {
-  const paths = buildSparklineSegments(series.points.map((p) => p.views));
+export function FailurePanel({
+  error,
+  title,
+  retry,
+  longer,
+}: {
+  error: LookupFailure;
+  title: string;
+  retry: () => void;
+  longer?: (() => void) | undefined;
+}) {
   return (
-    <>
-      <p className="text-muted">
-        {series.start} to {series.end} (UTC) &middot; {series.granularity} user views across all
-        devices
-      </p>
-      {paths.length ? (
-        <svg
-          className="w-full max-w-2xl text-accent"
-          viewBox="0 0 100 30"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth=".65"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {paths.map((d) => (
-            <path key={d} d={d} />
+    <section className="panel p-5 grid gap-3">
+      <div role="alert">
+        <h2 className="font-semibold text-lg">Could not load {title}</h2>
+        <p className="text-muted">{messages[error.kind]}</p>
+      </div>
+      <div className="flex flex-wrap gap-4 items-center">
+        {error.retryable && (
+          <button className="btn" onClick={retry}>
+            Retry
+          </button>
+        )}
+        {error.kind === "no_views" && longer && (
+          <button className="btn" onClick={longer}>
+            Try a longer range
+          </button>
+        )}
+        <WikipediaLink title={title} />
+      </div>
+    </section>
+  );
+}
+type Results = SearchPage & { text: string };
+export function SearchResults({
+  results,
+  more,
+  choose,
+}: {
+  results: Results;
+  more: () => void;
+  choose: (title: string) => void;
+}) {
+  return (
+    <section className="grid gap-2">
+      {results.titles.length > 0 && (
+        <ul className="panel divide-y divide-border">
+          {results.titles.map((title) => (
+            <li key={title}>
+              <button
+                className="text-left w-full text-accent p-3 hover:bg-surface-2"
+                onClick={() => choose(title)}
+              >
+                {title}
+              </button>
+            </li>
           ))}
-        </svg>
-      ) : (
-        <p>No complete periods were returned for this range.</p>
+        </ul>
       )}
-      <p className="text-muted text-sm">
-        Gaps indicate missing days. Weeks start on Monday. Edge periods include only dates in this
-        range.
-      </p>
-      <details>
-        <summary className="cursor-pointer text-accent">View pageview counts</summary>
-        <table className="w-full max-w-md">
-          <thead>
-            <tr>
-              <th className="text-left">Period start</th>
-              <th className="text-right">Views</th>
-            </tr>
-          </thead>
-          <tbody>
-            {series.points.map((p) => (
-              <tr key={p.date}>
-                <td>{p.date}</td>
-                <td className="text-right">{formatInteger(p.views)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </>
+      {results.nextOffset !== null ? (
+        <button className="btn justify-self-start" onClick={more}>
+          Load more
+        </button>
+      ) : (
+        <p role="status" className="text-muted">
+          {results.titles.length
+            ? "All results shown."
+            : "No articles found. Try a different title."}
+        </p>
+      )}
+    </section>
   );
 }
 
+export function Controls({
+  selection,
+  change,
+}: {
+  selection: Selection;
+  change: (selection: Selection) => void;
+}) {
+  return (
+    <div className="flex flex-wrap justify-between gap-2">
+      <div className="segments flex" role="group" aria-label="Date range">
+        {ranges.map((range) => (
+          <button
+            key={range}
+            aria-pressed={range === selection.range}
+            onClick={() => change({ ...selection, range })}
+          >
+            {range}
+          </button>
+        ))}
+      </div>
+      <div className="segments flex" role="group" aria-label="Scale">
+        {(["absolute", "normalized"] as const).map((mode) => (
+          <button
+            key={mode}
+            aria-pressed={mode === selection.mode}
+            onClick={() => change({ ...selection, mode })}
+          >
+            {mode === "absolute" ? "Absolute" : "Normalized"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type Failure = { error: LookupFailure; title: string; retry: () => void };
+function failure(e: unknown) {
+  return e instanceof LookupFailure ? e : new LookupFailure("invalid");
+}
+
 export default function ArticleLookup() {
+  const [selection, setSelection] = useState<Selection>(() =>
+    parse(typeof window === "undefined" ? "" : location.search),
+  );
+  const [articles, setArticles] = useState<ArticleSeries[]>([]);
   const [query, setQuery] = useState("");
-  const [state, setState] = useState<State>({ kind: "idle" });
-  const busy = state.kind === "busy";
-  async function run(task: Task) {
-    setState({ kind: "busy", task });
+  const [results, setResults] = useState<Results>();
+  const [problem, setProblem] = useState<Failure>();
+  const [busy, setBusy] = useState("");
+  const generation = useRef(0);
+  const open = useCallback(async function load(next: Selection, push = true) {
+    const id = ++generation.current;
+    if (push)
+      history.pushState(null, "", next.titles.length ? "?" + serialize(next) : location.pathname);
+    setSelection(next);
+    setProblem(undefined);
+    setResults(undefined);
+    setQuery("");
+    setArticles([]);
+    setBusy(next.titles.length ? "Loading pageviews…" : "");
+    const loaded: ArticleSeries[] = [];
+    for (const title of next.titles) {
+      try {
+        const series = await lookup.article(title, next.range);
+        if (id !== generation.current) return;
+        if (!loaded.some((s) => s.title === series.title)) loaded.push(series);
+      } catch (e) {
+        if (id !== generation.current) return;
+        setProblem({ title, error: failure(e), retry: () => void load(next, false) });
+        setBusy("");
+        return;
+      }
+    }
+    setArticles(loaded);
+    setBusy("");
+  }, []);
+  useEffect(() => {
+    const navigate = () => void open(parse(location.search), false);
+    navigate();
+    window.addEventListener("popstate", navigate);
+    return () => {
+      generation.current++;
+      window.removeEventListener("popstate", navigate);
+    };
+  }, [open]);
+
+  async function search(text: string, previous?: Results) {
+    const id = ++generation.current;
+    setProblem(undefined);
+    setBusy("Searching Wikipedia…");
+    setResults(undefined);
     try {
-      if (task.range) {
-        const series = await lookup.article(task.text, task.range);
-        setState({ kind: "ready", series, range: task.range });
-      } else setState({ kind: "results", titles: await lookup.search(task.text) });
-    } catch (error) {
-      const status = error instanceof LookupError ? error.status : 0;
-      const message =
-        status === 429 || status === 503
-          ? "Wikimedia is busy. A retry will wait for the server's cooldown."
-          : status === 404
-            ? "No pageviews were found for this article."
-            : "Check your connection and try again, or open Wikipedia directly.";
-      setState({ kind: "failed", task, message });
+      const result = await lookup.search(text, previous?.nextOffset ?? 0);
+      if (id === generation.current)
+        setResults({
+          ...result,
+          text,
+          titles: distinct([...(previous?.titles ?? []), ...result.titles]),
+        });
+    } catch (e) {
+      if (id === generation.current)
+        setProblem({ title: text, error: failure(e), retry: () => void search(text, previous) });
+    } finally {
+      if (id === generation.current) setBusy("");
     }
   }
+  function change(next: Selection) {
+    if (next.mode !== selection.mode) {
+      history.replaceState(null, "", "?" + serialize(next));
+      setSelection(next);
+    } else void open(next);
+  }
+  const selected = articles.map((a) => a.requested);
+  const longer: RangeKey | undefined = ranges[ranges.indexOf(selection.range) + 1];
   return (
-    <div className="grid gap-5 max-w-3xl [overflow-wrap:anywhere]">
+    <div className="grid min-w-0 gap-5 [overflow-wrap:anywhere]">
       <form
-        className="grid gap-3"
+        className="grid gap-3 max-w-3xl"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!busy && query.trim()) void run({ text: query.trim() });
+          if (!busy && query.trim()) void search(query.trim());
         }}
       >
-        <label htmlFor="article-query">Search English Wikipedia</label>
+        <label htmlFor="article-query">
+          {articles.length > 0 && articles.length < 3
+            ? "Search English Wikipedia to compare another article"
+            : "Search English Wikipedia"}
+        </label>
         <div className="flex gap-2">
           <input
             className="min-w-0 flex-1"
@@ -117,77 +240,77 @@ export default function ArticleLookup() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button className="btn primary-action" disabled={busy || !query.trim()}>
+          <button className="btn primary-action" disabled={!!busy || !query.trim()}>
             Search
           </button>
         </div>
         <p className="text-muted text-sm">
           Searching or opening an article shares your query or title and IP address with Wikimedia.
+          Compare up to three articles. Copy the page URL to share your selection.
         </p>
       </form>
-      {state.kind === "busy" && (
-        <p role="status">
-          {state.task.range ? "Loading pageviews" : "Searching Wikipedia"}&hellip;
-        </p>
+      {busy && <p role="status">{busy}</p>}
+      {problem && (
+        <FailurePanel
+          {...problem}
+          longer={longer ? () => void open({ ...selection, range: longer }) : undefined}
+        />
       )}
-      {state.kind === "failed" && (
-        <section className="panel p-5 grid gap-3">
-          <div role="alert">
-            <h2 className="font-semibold text-lg">Could not load {state.task.text}</h2>
-            <p className="text-muted">{state.message}</p>
-          </div>
-          <div className="flex flex-wrap gap-4 items-center">
-            <button className="btn" onClick={() => void run(state.task)}>
-              Retry
-            </button>
-            <WikipediaLink title={state.task.text} />
-          </div>
+      {results && (
+        <>
+          <p>
+            {selected.length === 3
+              ? "Choose a title to start a new comparison."
+              : selected.length
+                ? "Choose an article to add to the chart."
+                : "Choose an article to see pageviews."}
+          </p>
+          <SearchResults
+            results={results}
+            more={() => void search(results.text, results)}
+            choose={(title) =>
+              void open({
+                ...selection,
+                titles: distinct([...(selected.length === 3 ? [] : selected), title]),
+              })
+            }
+          />
+        </>
+      )}
+      {articles.length > 0 && (
+        <section className="panel min-w-0 p-4 grid gap-4">
+          {articles.map((a) => (
+            <div key={a.title}>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-xl font-semibold mr-auto">{a.title}</h2>
+                <WikipediaLink title={a.title} />
+                <button
+                  className="btn"
+                  disabled={!!busy}
+                  aria-label={"Remove " + a.title}
+                  onClick={() =>
+                    void open({ ...selection, titles: selected.filter((t) => t !== a.requested) })
+                  }
+                >
+                  Remove
+                </button>
+              </div>
+              {a.redirected && (
+                <p>Redirected from {a.requested}. Counts exclude redirects and former titles.</p>
+              )}
+            </div>
+          ))}
+          <Controls selection={selection} change={change} />
+          <ArticleChart articles={articles} selection={selection} />
         </section>
       )}
-      {state.kind === "results" &&
-        (state.titles.length ? (
-          <section>
-            <h2 className="font-semibold mb-2">Choose an article to see pageviews</h2>
-            <ul className="panel divide-y divide-border">
-              {state.titles.map((title) => (
-                <li key={title}>
-                  <button
-                    className="text-left w-full text-accent p-3 hover:bg-surface-2"
-                    onClick={() => void run({ text: title, range: "30d" })}
-                  >
-                    {title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <p role="status">No articles found. Try a different title.</p>
-        ))}
-      {state.kind === "ready" && (
-        <section className="panel p-5 grid gap-4 min-w-0">
-          <div className="flex flex-wrap justify-between items-center gap-2">
-            <h2 className="text-xl font-semibold">{state.series.title}</h2>
-            <WikipediaLink title={state.series.title} />
-          </div>
-          {state.series.redirected && (
-            <p>
-              Redirected from {state.series.requested}. Counts exclude redirects and former titles.
-            </p>
-          )}
-          <div className="segments flex w-fit" role="group" aria-label="Date range">
-            {(["7d", "30d", "90d", "1y", "3y"] as const).map((range) => (
-              <button
-                key={range}
-                aria-pressed={range === state.range}
-                onClick={() => void run({ text: state.series.requested, range })}
-              >
-                {range}
-              </button>
-            ))}
-          </div>
-          <Trend series={state.series} />
-        </section>
+      {problem && !articles.length && selection.titles.length > 0 && (
+        <button
+          className="btn justify-self-start"
+          onClick={() => void open({ ...selection, titles: [] })}
+        >
+          Clear selection
+        </button>
       )}
     </div>
   );

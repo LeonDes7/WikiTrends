@@ -1,0 +1,104 @@
+import { useMemo, useEffect, useRef, useState } from "react";
+import { align, type Selection } from "../lib/articleCompare";
+import type { ArticleSeries } from "../lib/articleSeries";
+import { formatInteger } from "../lib/format";
+
+type Data = ReturnType<typeof align>;
+function Plot({ data }: { data: Data }) {
+  const node = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const empty = !data.series.some((s) => s.values.some((v) => v !== null));
+  useEffect(() => {
+    const target = node.current;
+    if (!target || empty) return;
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
+    import("./echartsRenderer")
+      .then(({ mount }) => {
+        if (!cancelled) dispose = mount(target, data, ["#38bdf8", "#fbbf24", "#c4b5fd"]);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
+  }, [data, empty]);
+  if (empty) return <p>No complete values to plot for this range and scale.</p>;
+  if (failed) return <p>Chart unavailable. Use the data table below.</p>;
+  return <div className="trend-chart min-w-0" aria-hidden="true" ref={node} />;
+}
+
+export default function ArticleChart({
+  articles,
+  selection,
+}: {
+  articles: ArticleSeries[];
+  selection: Selection;
+}) {
+  const data = useMemo(
+    () => align(articles, selection.mode, selection.range),
+    [articles, selection.mode, selection.range],
+  );
+  const normalized = data.mode === "normalized";
+  return (
+    <>
+      <p className="text-muted">
+        {articles[0]?.start} to {articles[0]?.end} (UTC) &middot; {data.grain} user views across all
+        devices
+      </p>
+      {normalized && (
+        <p>
+          Each article's peak is 100. A series without a positive peak has no normalized values.
+        </p>
+      )}
+      <Plot data={data} />
+      <p className="text-sm text-muted">
+        Gaps mark missing days or partial calendar periods. Weeks start on Monday. Day counts cover
+        only the requested dates.
+      </p>
+      <details className="min-w-0">
+        <summary className="cursor-pointer text-accent">View pageview counts</summary>
+        <div className="overflow-auto" tabIndex={0} role="region" aria-label="Article data">
+          <table className="w-full text-left">
+            <caption>
+              {normalized ? "Normalized values and views" : "Pageviews"} by period (UTC)
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Period start</th>
+                <th scope="col">Article</th>
+                <th scope="col">Views</th>
+                {normalized && <th scope="col">0–100</th>}
+                <th scope="col">Days observed / expected</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.dates.map((date, i) =>
+                data.series.map((s) => {
+                  const point = s.byDate.get(date);
+                  return (
+                    <tr key={date + s.topic.slug}>
+                      <th scope="row" className="whitespace-nowrap">
+                        {date}
+                      </th>
+                      <td>{s.topic.label}</td>
+                      <td>{formatInteger(s.raw[i])}</td>
+                      {normalized && <td>{s.values[i]?.toFixed(1) ?? "—"}</td>}
+                      <td>{point ? point.observedDays + " / " + point.expectedDays : "—"}</td>
+                      <td>
+                        {point?.partial ? "Partial" : point?.complete ? "Complete" : "Missing"}
+                      </td>
+                    </tr>
+                  );
+                }),
+              )}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
+  );
+}
