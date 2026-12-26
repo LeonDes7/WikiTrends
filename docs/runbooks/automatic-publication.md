@@ -2,9 +2,9 @@
 
 ## Activation and access
 
-Leave the repository Actions variable `WIKITRENDS_V2_AUTO_PUBLISH` unset until the
-isolated preview is approved and the reviewed changes land on main. Then set it to
-`1`. The separate ingestion switch `WIKITRENDS_V2__ENABLED=1` is still required.
+Production automation requires both repository Actions variables
+`WIKITRENDS_V2_AUTO_PUBLISH=1` and `WIKITRENDS_V2__ENABLED=1`.
+Enable automatic uploads only after approval and merge to main.
 Keep `CF_PAGES_PROJECT=wikitrends`, the existing Cloudflare account and token secrets,
 and the Pages production branch main. No new service or paid plan is needed.
 A changed week uses an additional build on the existing Actions and Pages quotas.
@@ -31,6 +31,17 @@ The three already incomplete historical weeks can age out unchanged. New and
 revised weeks must be complete. Automatic changes must come from this producer.
 An unchanged revision or a revision changing only publication metadata needs no
 upload. Manual production can also release a new frontend SHA with unchanged data.
+
+## Verify operation
+
+Check both repository variables and confirm v2-weekly.yml and v2-deploy.yml
+are active on main. This confirms activation only. For end-to-end evidence,
+inspect the next scheduled run with changed data. Match its snapshot ID and
+commit to the deployment summary, confirm the Pages deployment ID is active
+and compare the live /data/v2/meta/weeks.json with the published archive.
+A skipped upload on unchanged data verifies only the no-change path.
+The 14:00 UTC monitor alerts on snapshots older than eight days. It does
+not verify which deployment is live.
 
 ## Failure and recovery
 

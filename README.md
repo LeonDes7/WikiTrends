@@ -1,20 +1,27 @@
 # WikiTrends
 
-Explore English Wikipedia pageviews through daily rankings, topic histories and comparisons.
-WikiTrends shows how attention changes over time, with missing observations drawn as gaps.
-Rankings cover the tracked collection only. The v1 target is up to 1,000 topics across
-14 categories, with three years of history and up to three topics per comparison.
-
-**Phase 6A is verified offline.** The browser tests use synthetic histories.
-Live validation, backfill, scheduling and deployment await [Phase 6B approval](DEPLOYMENT.md).
+Explore [weekly English Wikipedia rankings](https://wikitrends.pages.dev/weekly/),
+look up articles and compare pageviews. The archive covers 54 weeks with up to
+1,000 eligible articles per week. Missing observations appear as gaps.
 WikiTrends is independent of the Wikimedia Foundation.
+
+## Automatic publication
+
+GitHub Actions runs V2 ingestion on Monday, Tuesday and Thursday at 12:00 UTC.
+When a successful scheduled run on main publishes new or revised data, the
+deployment workflow verifies the snapshot, rankings and audience exclusions.
+It skips unchanged data and keeps the current site online if validation fails.
+The daily 14:00 UTC monitor checks snapshot freshness.
+
+See the [publication runbook](docs/runbooks/automatic-publication.md) for the
+activation switches, verification steps, manual deployment and rollback.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   A[Wikimedia APIs] --> B[Python ingestion]
-  B --> C[DuckDB and dbt]
+  B --> C[Python rankings and DuckDB checks]
   C --> D[Validated Parquet]
   D --> E[Versioned JSON]
   E --> F[Astro and React]
@@ -24,7 +31,8 @@ flowchart LR
 ```
 
 The batch pipeline computes every ranking before the site builds. The browser searches
-local JSON and loads ECharts on demand. There is no request-time backend, tracking or sign-in.
+Wikipedia, requests article pageviews from Wikimedia and loads ECharts on demand.
+There is no request-time WikiTrends backend, tracking or sign-in.
 The hosting budget target is $0 per month. See [methodology](METHODOLOGY.md) and
 [measured benchmarks](docs/benchmarks/README.md).
 
