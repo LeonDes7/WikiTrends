@@ -62,7 +62,7 @@ def collect(
     records: dict[dt.date, Day],
     *,
     refresh: bool = False,
-    repair: bool = False,
+    mode: Literal["standard", "scheduled", "repair"] = "standard",
 ) -> None:
     before = source.counts.top_requests
     dates = days(start)
@@ -70,9 +70,14 @@ def collect(
         c.check_day(day)
     for day in dates:
         old = records.get(day)
-        if old and old.status == "stored" and not refresh:
+        if (
+            old
+            and old.status == "stored"
+            and not refresh
+            and (mode == "standard" or (old.rows or 0) >= PROFILE.min_articles_per_day)
+        ):
             continue
-        retries = 0 if repair else PROFILE.top_retry_per_week // PROFILE.top_base_per_week
+        retries = 0 if mode == "repair" else PROFILE.top_retry_per_week // PROFILE.top_base_per_week
         for attempt in range(1, 2 + retries):
             source.tick()
             if source.counts.top_requests >= PROFILE.backfill_top_cap:
@@ -90,9 +95,12 @@ def collect(
         result: Literal["stored", "missing", "rejected"] = "missing"
         rows = None
         if record.outcome == "stored":
-            result = "stored"
             rows = len(c.top(record.body, PROJECT, day).articles)
-            result = "rejected" if repair and rows < PROFILE.min_articles_per_day else "stored"
+            result = (
+                "rejected"
+                if mode != "standard" and rows < PROFILE.min_articles_per_day
+                else "stored"
+            )
             source.counts.days_stored += int(result == "stored")
             source.counts.days_rejected += int(result == "rejected")
         elif record.outcome == "contract_violation":
