@@ -52,6 +52,11 @@
   justify-content: center;
 }
 .week-nav select,
+.week-nav option {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.week-nav select,
 .week-tools input {
   min-width: 0;
   max-width: 100%;
@@ -140,6 +145,7 @@
 .weekly .missing-week {
   border-left: 3px solid #fbbf24;
   padding: 8px 12px;
+  line-height: 1.5;
   background: #292519;
   color: #ffe4a0;
 }
