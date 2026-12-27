@@ -360,6 +360,9 @@ test("comparison starters wait for a choice and keep series colors aligned", asy
   await page.getByRole("link", { name: /Minecraft vs Roblox/ }).click();
   await expect(page.locator(".article-stats")).toHaveCount(2, { timeout: 12000 });
   await expect(page.locator(".series-peak")).toHaveCount(2);
+  await expect(page.locator(".pixel-versus")).toHaveCount(1);
+  await expect(page.locator(".score-track")).toHaveCount(6);
+  await expect(page.locator('.score-cup[aria-label="Joint highest"]')).toHaveCount(6);
   await expect(page.locator(".trend-chart canvas")).toBeVisible();
   await expect(page.locator(".metric-card h2").first()).toHaveCSS("color", "rgb(56, 189, 248)");
   expect(new URL(page.url()).searchParams.get("titles")).toBe("Minecraft|Roblox");
