@@ -84,26 +84,40 @@ export async function decide(
   return changed || (!sourceRun && sha !== activeSha);
 }
 
-async function main() {
-  const env = process.env;
-  const origin = env.ACTIVE_URL ?? "";
+export async function readActive(
+  origin: string,
+  name: string,
+  env: NodeJS.ProcessEnv,
+  request = fetch,
+) {
   assert(
     /^https:\/\/[a-f0-9]{8}\.wikitrends\.pages\.dev$/.test(origin),
     "Expected immutable Pages deployment",
   );
+  const id = env.CF_ACCESS_CLIENT_ID;
+  const secret = env.CF_ACCESS_CLIENT_SECRET;
+  assert(id && secret, "Missing Cloudflare Access service token in v2-publish");
+  const response = await request(origin + "/data/v2/" + name, {
+    headers: { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret },
+    redirect: "manual",
+    signal: AbortSignal.timeout(20000),
+  });
+  assert(
+    response.ok,
+    `Active deployment HTTP ${response.status}. Check Access token and Service Auth policy.`,
+  );
+  return response.json();
+}
+
+async function main() {
+  const env = process.env;
+  const origin = env.ACTIVE_URL ?? "";
   const sha = env.GITHUB_SHA;
   assert(sha && env.ACTIVE_SHA);
   const source = env.SOURCE_RUN ?? "";
   if (env.GITHUB_EVENT_NAME === "schedule") assert(source, "Missing source run");
   const local = (name: string) => JSON.parse(readFileSync("dist/data/v2/" + name, "utf8"));
-  async function live(name: string) {
-    const response = await fetch(origin + "/data/v2/" + name, {
-      redirect: "error",
-      signal: AbortSignal.timeout(20000),
-    });
-    assert(response.ok, "Cannot verify active deployment");
-    return response.json();
-  }
+  const live = (name: string) => readActive(origin, name, env);
   const index = "meta/weeks.json";
   const publish = await decide(
     parseWeeklyIndex(local(index)),
