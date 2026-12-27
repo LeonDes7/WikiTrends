@@ -1,3 +1,4 @@
+import { Mascot } from "./WeeklyArt";
 import { useState, useEffect } from "react";
 import { sendPendingSearch } from "../lib/pendingSearch";
 const links = [
@@ -35,10 +36,7 @@ export default function WeeklyHeader({ path }: { path: string }) {
     <header className="mast">
       <div className="wrap bar">
         <a className="brand" href="/weekly/">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30">
-            <path fill="currentColor" d="M1 7h6l5 16H6zm10 0h6l5 16h-6z" />
-            <path d="M21 17 27 5m-6 1 7-2 2 7" stroke="currentColor" strokeWidth="3" fill="none" />
-          </svg>
+          <Mascot />
           Wiki<span>Trends</span>
         </a>
         <button
