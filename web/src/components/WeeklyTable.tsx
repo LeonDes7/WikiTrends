@@ -1,3 +1,4 @@
+import { Picture } from "./WeeklyArt";
 import { useMemo, useRef, useState } from "react";
 import type { Board, Leader } from "../lib/weeklyData";
 import { articleLink, compareLink } from "../lib/weeklyLinks";
@@ -13,24 +14,6 @@ const hints = {
   avg_daily_rank: "Average position across observed days",
   streak_weeks: "Consecutive ranked weeks. A plus sign means the streak may be longer.",
 };
-function Icon({ path }: { path: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={path} />
-    </svg>
-  );
-}
-
 const columns = [
   ["rank", "Rank"],
   ["title", "Article"],
@@ -78,14 +61,8 @@ function Summary({ records }: { records: Leader[] }) {
     const link = row && articleLink(row);
     const content = (
       <>
-        <span>
-          <Icon
-            path={
-              name === "Biggest riser" ? "M4 17l6-6 4 4 7-9M14 6h7v7" : "M4 20V11M12 20V4M20 20V8"
-            }
-          />
-          {name}
-        </span>
+        <Picture kind={name === "Biggest riser" ? "rocket" : "trophy"} />
+        <span>{name}</span>
         <strong>{row ? title(row) : "Unavailable"}</strong>
         <small>{value}</small>
       </>
@@ -109,10 +86,8 @@ function Summary({ records }: { records: Leader[] }) {
             : "No gains recorded",
       )}
       <div>
-        <span>
-          <Icon path="M12 3v18M3 12h18" />
-          New entries
-        </span>
+        <Picture kind="stars" />
+        <span>New entries</span>
         <strong>
           {unknown ? (fresh ? "At least " + fresh : "Unavailable") : number.format(fresh)}
         </strong>
@@ -125,10 +100,8 @@ function Summary({ records }: { records: Leader[] }) {
         </small>
       </div>
       <div>
-        <span>
-          <Icon path="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5" />
-          Ranked articles
-        </span>
+        <Picture kind="books" />
+        <span>Ranked articles</span>
         <strong>{number.format(records.length)}</strong>
         <small>Across all pages</small>
       </div>
@@ -352,7 +325,7 @@ export default function WeeklyTable({ board }: { board: Board }) {
               return (
                 <tr key={row.rank}>
                   <th scope="row" data-rank={row.rank}>
-                    {row.rank}
+                    {row.rank <= 3 ? <span className="medal">{row.rank}</span> : row.rank}
                   </th>
                   <td>
                     {url ? (
