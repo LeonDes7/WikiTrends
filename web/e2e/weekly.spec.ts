@@ -53,7 +53,10 @@ for (const path of [
 test("weekly archive, partial coverage and paged results", async ({ page }) => {
   await page.goto("/weekly/");
   await expect(page.locator("tbody tr")).toHaveCount(100);
-  await expect(page.locator("tbody tr").nth(1).locator("a")).toHaveCount(0);
+  await expect(page.locator("tbody tr").nth(1).locator("a")).toHaveAttribute(
+    "href",
+    "/article/?titles=Synthetic+source+2",
+  );
   await expect(page.locator(".missing-week")).toContainText("2026-12-20");
   await expect(page.getByText(/2026-12-07 · Withheld/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Compare top 3" })).toHaveAttribute(

@@ -91,8 +91,11 @@ it("keeps stored order across sizes and coverage variants", () => {
       expect(html.indexOf("Synthetic 1")).toBeLessThan(html.indexOf("Synthetic source 2"));
   }
 });
-it("links distinct resolved titles, encodes reserved characters and skips unresolved articles", () => {
-  expect(articleLink(second)).toBeNull();
+it("links source titles individually and compares only distinct resolved titles", () => {
+  expect(articleLink(second)).toBe("/article/?titles=Synthetic+source+2");
+  expect(render(<WeeklyTable board={board} />)).toContain(
+    'href="/article/?titles=Synthetic+source+2"',
+  );
   expect(articleLink({ ...first, canonical_title: "A/B & C?" })).toBe(
     "/article/?titles=A%2FB+%26+C%3F",
   );
