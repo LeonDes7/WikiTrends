@@ -491,8 +491,25 @@ export default function ArticleLookup() {
                       ×
                     </button>
                   </div>
+                  {compareView &&
+                    articles.length > 1 &&
+                    colors.some((c) => articleColors.indexOf(c) < i) && (
+                      <span className="pixel-versus" aria-hidden="true">
+                        <svg viewBox="0 0 33 23" width="46" height="34" shapeRendering="crispEdges">
+                          <path
+                            fill="#190c27"
+                            stroke="#ffd873"
+                            d="M1 4h10V2h11v2h10v15H21v2H11v-2H1z"
+                          />
+                          <path
+                            fill="#ffe077"
+                            d="M4 7h3v6h2v2h1v-2h2V7h3v7h-2v2h-2v1H8v-1H6v-2H4zm15 0h9v2h-8v2h7v1h2v4h-2v1H17v-2h9v-2h-7v-1h-2V8h2z"
+                          />
+                        </svg>
+                      </span>
+                    )}
                   <WikipediaLink title={a.title} />
-                  <Metrics article={a} illustrated={single} />
+                  <Metrics article={a} illustrated={single} peers={articles} color={color} />
                   {a.redirected && (
                     <small>
                       Redirected from {a.requested}. Counts exclude redirects and former titles.
@@ -674,6 +691,12 @@ export default function ArticleLookup() {
       )}
       {(articles.length > 0 || loading) && (
         <section className="chart-panel panel min-w-0 p-4 grid gap-4">
+          {articles.length > 1 && (
+            <p className="text-muted text-sm">
+              Bars compare each statistic across articles. Trophies mark the highest values,
+              including ties. Only complete periods count.
+            </p>
+          )}
           <Controls selection={selection} change={change} />
           {articles.length ? (
             <ArticleChart
