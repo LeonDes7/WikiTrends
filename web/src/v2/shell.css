@@ -1,3 +1,100 @@
+.compare-grid .metric-card:has(.score-track) {
+  container-type: inline-size;
+}
+.compare-grid .article-stats:has(.score-track) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.compare-grid .article-stats:has(.score-track) dd {
+  font-size: 1rem;
+}
+@container (max-width: 365px) {
+  .compare-grid .article-stats:has(.score-track) {
+    grid-template-columns: 1fr;
+  }
+  .compare-grid .article-stats:has(.score-track) > div {
+    display: grid;
+    grid-template-columns: minmax(80px, 1fr) minmax(110px, 1.6fr);
+    align-items: center;
+  }
+  .compare-grid .article-stats:has(.score-track) dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+.arcade-lookup .compare-grid:has(.pixel-versus) {
+  gap: 28px;
+}
+.compare-grid .metric-card {
+  position: relative;
+}
+.pixel-versus {
+  position: absolute;
+  left: -15px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 3px #100817);
+}
+.score-value {
+  display: inline-block;
+}
+.score-cup {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+.score-track {
+  display: block;
+  margin-top: 6px;
+  background: #15081f;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.score-track > span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background-image: repeating-linear-gradient(90deg, transparent 0 7px, #18071f90 7px 9px);
+}
+.arcade-lookup .segments button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 -4px #ac77d5,
+    0 2px #12041b;
+}
+@media (max-width: 840px) {
+  .pixel-versus {
+    top: -16px;
+    left: 50%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .score-track > span {
+    animation: fill-score 0.45s steps(14) both;
+    transition: width 0.38s ease-out;
+  }
+  .single-card .article-stats dd,
+  .score-value {
+    animation: score-in 0.25s ease-out;
+  }
+  .score-cup {
+    animation: score-in 0.35s ease-out;
+  }
+}
+@keyframes fill-score {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes score-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(3px);
+  }
+}
 .v2 .wrap,
 .v2 main *:where(section, form, article, div, nav, details) {
   min-width: 0;

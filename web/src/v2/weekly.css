@@ -762,3 +762,19 @@
     border-color: transparent;
   }
 }
+
+.week-scroll .rank-award {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+  cursor: help;
+}
+.rank-award svg {
+  display: block;
+  filter: drop-shadow(0 2px #170720);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rank-award:hover svg {
+    transform: scale(1.22);
+  }
+}

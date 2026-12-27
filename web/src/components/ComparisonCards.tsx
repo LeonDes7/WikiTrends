@@ -11,34 +11,90 @@ function stats(article: ArticleSeries) {
   const period = { daily: "day", weekly: "week", monthly: "month" }[article.granularity];
   return { period, total, summary, count: valid.length, length: points.length };
 }
+type Score = ReturnType<typeof stats>;
+const scores = (s: Score) => [s.total, s.summary.average, s.summary.peakViews];
+function Stat({
+  value,
+  rivals,
+  color,
+}: {
+  value: number | null;
+  rivals: (number | null)[];
+  color: string;
+}) {
+  if (rivals.length < 2) return <dd key={value}>{formatInteger(value)}</dd>;
+  const usable = rivals.filter((n): n is number => n !== null);
+  const best = Math.max(0, ...usable);
+  const lead = usable.length === rivals.length && usable.length > 1 && best > 0 && value === best;
+  const label = usable.filter((n) => n === best).length > 1 ? "Joint highest" : "Highest";
+  return (
+    <dd>
+      <span key={value} className="score-value">
+        {formatInteger(value)}
+      </span>
+      {lead && (
+        <span role="img" aria-label={label} title={label} className="score-cup">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            shapeRendering="crispEdges"
+          >
+            <path fill="#ffb134" d="M1 3h14v5h-2v2H3V8H1zM7 9h2v4h3v2H4v-2h3z" />
+            <path fill="#2d133a" d="M2 4h12v3h-2v2H4V7H2z" />
+            <path fill="#ffe778" d="M4 1h8v8h-2v2H6V9H4z" />
+            <path fill="white" d="M5 2h2v4H5z" />
+          </svg>
+        </span>
+      )}
+      {rivals.length > 1 && value !== null && (
+        <span aria-hidden="true" className="score-track">
+          <span
+            style={{ backgroundColor: color, width: (best ? (value / best) * 100 : 0) + "%" }}
+          />
+        </span>
+      )}
+    </dd>
+  );
+}
+
 export function Metrics({
   article,
   illustrated = false,
+  peers = [],
+  color = "#38bdf8",
 }: {
   article: ArticleSeries;
   illustrated?: boolean;
+  peers?: ArticleSeries[];
+  color?: string;
 }) {
   const { period, total, summary, count, length } = stats(article);
+  const all = peers.map((a) => scores(stats(a)));
+  const bar = (value: number | null, i: number) => (
+    <Stat value={value} color={color} rivals={all.map((s) => s[i] ?? null)} />
+  );
   return (
     <div className="stats-block">
       <dl className="article-stats">
         <div>
           <dt>Views{illustrated && <Picture kind="books" />}</dt>
-          <dd>{formatInteger(total)}</dd>
+          {bar(total, 0)}
         </div>
         <div>
           <dt>
             Avg / {period}
             {illustrated && <Picture kind="stars" />}
           </dt>
-          <dd>{formatInteger(summary.average)}</dd>
+          {bar(summary.average, 1)}
         </div>
         <div>
           <dt>
             Peak {period}
             {illustrated && <Picture kind="trophy" />}
           </dt>
-          <dd>{formatInteger(summary.peakViews)}</dd>
+          {bar(summary.peakViews, 2)}
         </div>
       </dl>
       {count !== length && (

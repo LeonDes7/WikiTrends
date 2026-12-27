@@ -40,6 +40,7 @@ export function mount(
   theme: "classic" | "arcade" = "classic",
 ) {
   const arcade = theme === "arcade";
+  const animate = arcade && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const muted = arcade ? "#d5bfde" : "#9aa5b8";
   const border = arcade ? "#513257" : "#263247";
   const chart = init(node, undefined, { renderer: "canvas" });
@@ -65,6 +66,15 @@ export function mount(
       type: "line",
       data: values,
       connectNulls: false,
+      ...(arcade
+        ? {
+            emphasis: {
+              scale: 1.6,
+              lineStyle: { shadowBlur: 9, shadowColor: colors[i] ?? muted, width: 4 },
+              itemStyle: { shadowBlur: 10, shadowColor: colors[i] ?? muted },
+            },
+          }
+        : {}),
       symbol: arcade ? (["rect", "diamond", "circle"][i] ?? "circle") : "circle",
       showAllSymbol: true,
       symbolSize: (_v, p) =>
@@ -93,6 +103,13 @@ export function mount(
       ...((arcade || data.series.length === 1) && peak != null
         ? {
             markPoint: {
+              ...(animate
+                ? {
+                    animationDelay: 350,
+                    animationDuration: 620,
+                    animationEasing: "elasticOut" as const,
+                  }
+                : {}),
               symbol: arcade
                 ? "path://M8 0H12V5H15V8H20V12H15V15H12V20H8V15H5V12H0V8H5V5H8Z"
                 : "circle",
@@ -101,6 +118,9 @@ export function mount(
               silent: true,
               itemStyle: {
                 ...(arcade ? { color: comparing ? (colors[i] ?? "#ffe370") : "#ffe370" } : {}),
+                ...(arcade
+                  ? { shadowBlur: 7, shadowColor: comparing ? (colors[i] ?? muted) : "#ffc54b" }
+                  : {}),
                 borderColor: arcade ? "#401d43" : "#e5e9f0",
                 borderWidth: 2,
               },
@@ -112,7 +132,10 @@ export function mount(
     };
   });
   chart.setOption({
-    animation: false,
+    animation: animate,
+    animationDuration: 470,
+    animationEasing: "cubicOut",
+    animationDurationUpdate: 0,
     color: colors,
     backgroundColor: arcade ? "transparent" : "#111827",
     grid: { left: 58, right: 26, top: showLegend ? 45 : 20, bottom: 38 },
@@ -127,7 +150,19 @@ export function mount(
       trigger: "axis",
       confine: true,
       backgroundColor: arcade ? "#271334" : "#0b1120",
-      borderColor: border,
+      borderColor: arcade ? "#cf9aff" : border,
+      ...(arcade
+        ? {
+            borderWidth: 2,
+            borderRadius: 3,
+            transitionDuration: 0,
+            extraCssText: "box-shadow:4px 4px 0 #110719;pointer-events:none;",
+            axisPointer: {
+              type: "line",
+              lineStyle: { color: "#e9c9ff", type: "dashed", width: 2 },
+            },
+          }
+        : {}),
       textStyle: { color: "#e5e9f0" },
       formatter: (params: { dataIndex: number }[]) => {
         const index = params[0]?.dataIndex ?? 0;
@@ -135,11 +170,14 @@ export function mount(
         box.style.cssText = "white-space:normal;max-width:min(320px,65vw);overflow-wrap:anywhere";
         const title = document.createElement("strong");
         title.textContent = formatDate(data.dates[index]) + " UTC";
+        if (arcade)
+          title.style.cssText =
+            "display:block;font: bold 13px monospace;color:#ffe789;border-bottom:1px solid #845596;padding-bottom:5px;margin-bottom:4px";
         box.append(title);
         tooltipRows(data, index).forEach((text, i) => {
           const row = document.createElement("div");
           row.style.color = colors[i] ?? muted;
-          row.textContent = text;
+          row.textContent = (arcade ? "▪ " : "") + text;
           box.append(row);
         });
         return box;
@@ -168,7 +206,10 @@ export function mount(
     },
     series: lines,
   });
-  const observer = new ResizeObserver(() => chart.resize());
+  const observer = new ResizeObserver(() => {
+    if (node.clientWidth !== chart.getWidth() || node.clientHeight !== chart.getHeight())
+      chart.resize();
+  });
   observer.observe(node);
   return () => {
     observer.disconnect();

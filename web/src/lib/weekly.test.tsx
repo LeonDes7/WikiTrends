@@ -140,3 +140,12 @@ it("finds the largest gain beyond page one and distinguishes unavailable movemen
   expect(limited).toContain("Limited rank history");
   expect(limited).not.toContain(">0</strong>");
 });
+
+it("keeps the champion badge attached to the official rank and explains shared awards", () => {
+  if (!first) throw Error("Missing champion");
+  const champion = { ...first, rank: 1, streak_weeks: 52, rank_delta: 110 };
+  const html = render(<WeeklyTable board={{ ...board, records: [champion] }} />);
+  expect(html).toContain(
+    "Champion · Ranked #1 / Legendary · 52+ consecutive weeks / Skyrocket · Up 100+ positions",
+  );
+});
