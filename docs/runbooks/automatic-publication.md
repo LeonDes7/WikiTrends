@@ -75,3 +75,28 @@ check the Pages commit message starts with wikitrends-v2- and repeat the same
 run to verify an unchanged decision. On mismatch check Pages metadata, caching
 and the active release. Do not relax validation. Rolling back to other legacy
 deployments requires a separately reviewed pin before publishing again.
+
+## Scheduled gap repair
+
+On scheduled main runs, advance at most one week beyond the latest saved
+leaderboard. A new week waits for seven stored days. Until then the existing
+archive stays online and collected days are checkpointed. A persistent gap
+can delay subsequent weeks. Investigate freshness alerts rather than skipping
+a week or disabling the Pages checks.
+
+After regular collection, retry one retained incomplete week, preferring the
+least recently attempted gaps. Each missing daily top list gets one attempt
+per run (at most two dates for a published 5/7 or 6/7 week). Valid days are
+reused across runs. Look for "Checking incomplete week", "Still incomplete",
+"Skipping repair" or "Repaired" in the ingestion log. Missing or undersized
+previously published inputs require investigation. A short replacement with
+fewer than 900 rows is rejected. Do not substitute bulk dumps without the
+reconciliation required by METHODOLOGY.md.
+
+Only a complete repair goes through the existing ranking, validation,
+revision and deployment handoff. The public build recalculates movement and
+streaks in date order. A repair-only run can deploy without advancing the
+latest week. Check the revised week in the Pages archive for seven observed
+dates and no missing dates. A partial recovery alone produces no upload.
+Manual operations keep their existing behavior. To pause scheduled ingestion
+and repair together, set WIKITRENDS_V2__ENABLED to 0.
