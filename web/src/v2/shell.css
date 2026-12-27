@@ -76,6 +76,7 @@
     animation: fill-score 0.45s steps(14) both;
     transition: width 0.38s ease-out;
   }
+  .single-card .article-stats dd,
   .score-value {
     animation: score-in 0.25s ease-out;
   }
