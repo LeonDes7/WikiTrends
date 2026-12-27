@@ -225,13 +225,21 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
   const links = page.locator("#nav a");
   await expect(links).toHaveText(["Rankings", "Compare", "About"]);
   for (const [i, path] of ["/weekly/", "/article/?compare=1", "/about/"].entries()) {
-    await links.nth(i).click();
+    // Rankings links to the current URL. Wait for the new document before
+    // checking hydration or the next click can cancel its module requests.
+    await Promise.all([
+      page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()),
+      links.nth(i).click(),
+    ]);
+    await page.waitForLoadState("load");
     await expect(page).toHaveURL(baseURL + path);
     await menu();
     await expect(links.nth(i)).toHaveAttribute("aria-current", "page");
   }
   await page.locator(".brand").click();
   await expect(page).toHaveURL(baseURL + "/weekly/");
+  await expect(page.locator(".week-scroll")).toBeVisible();
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   for (const width of widths) {
     await resize(width);
     const scroll = page.locator(".week-scroll");
