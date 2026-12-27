@@ -57,8 +57,14 @@ class Source:
 
 
 def collect(
-    source: Source, start: dt.date, records: dict[dt.date, Day], *, refresh: bool = False
+    source: Source,
+    start: dt.date,
+    records: dict[dt.date, Day],
+    *,
+    refresh: bool = False,
+    repair: bool = False,
 ) -> None:
+    before = source.counts.top_requests
     dates = days(start)
     for day in dates:
         c.check_day(day)
@@ -66,7 +72,8 @@ def collect(
         old = records.get(day)
         if old and old.status == "stored" and not refresh:
             continue
-        for attempt in range(1, 2 + PROFILE.top_retry_per_week // PROFILE.top_base_per_week):
+        retries = 0 if repair else PROFILE.top_retry_per_week // PROFILE.top_base_per_week
+        for attempt in range(1, 2 + retries):
             source.tick()
             if source.counts.top_requests >= PROFILE.backfill_top_cap:
                 source.counts.reason = "budget_exhausted"
@@ -85,7 +92,9 @@ def collect(
         if record.outcome == "stored":
             result = "stored"
             rows = len(c.top(record.body, PROJECT, day).articles)
-            source.counts.days_stored += 1
+            result = "rejected" if repair and rows < PROFILE.min_articles_per_day else "stored"
+            source.counts.days_stored += int(result == "stored")
+            source.counts.days_rejected += int(result == "rejected")
         elif record.outcome == "contract_violation":
             result = "rejected"
             source.counts.days_rejected += 1
@@ -108,7 +117,8 @@ def collect(
             previous_titles=previous_titles,
         )
     if source.counts.top_requests >= PROFILE.backfill_top_cap or (
-        source.counts.top_requests == PROFILE.top_base_per_week + PROFILE.top_retry_per_week
+        source.counts.top_requests - before
+        == PROFILE.top_base_per_week + PROFILE.top_retry_per_week
         and any(records[d].status != "stored" for d in dates)
     ):
         source.counts.reason = "budget_exhausted"
