@@ -215,7 +215,7 @@ class Session:
         if self.history:
             target = min(target, max(self.history) + WEEK)
         if target not in self.history:
-            collect(source, target, self.records)
+            collect(source, target, self.records, mode="scheduled")
             if all(self.records[d].status == "stored" for d in days(target)):
                 self.week(source, target, "publish", refresh=False, revise=False)
             else:
@@ -251,7 +251,7 @@ class Session:
         _, start = min(candidates)
         gaps = self.history[start].week.missing_dates
         print(f"Checking incomplete week {start}: {', '.join(map(str, gaps))}")
-        collect(source, start, self.records, repair=True)
+        collect(source, start, self.records, mode="repair")
         if not all(self.records[d].status == "stored" for d in days(start)):
             print(f"Still incomplete: {start}; keeping published revision")
             return
