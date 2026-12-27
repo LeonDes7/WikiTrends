@@ -244,8 +244,12 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
       );
     expect(extra).toBeLessThanOrEqual(1);
     expect(await scroll.evaluate((e) => e.getBoundingClientRect().right <= innerWidth)).toBe(true);
-    if (width <= 430)
+    if (width <= 430) {
+      expect(await scroll.evaluate((e) => e.scrollWidth === e.clientWidth)).toBe(true);
+      await page.getByRole("button", { name: /More columns/ }).click();
       expect(await scroll.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+      await page.getByRole("button", { name: /Fewer columns/ }).click();
+    }
     for (const name of ["Next page", "Last page"]) {
       const control = page.getByRole("button", { name });
       await control.scrollIntoViewIfNeeded();
