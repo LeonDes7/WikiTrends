@@ -272,3 +272,22 @@ def test_scheduled_new_week_waits_for_complete_coverage(tmp_path):
     assert not index(tmp_path).weeks
     retry = execute(tmp_path, fake, "weekly", scheduled=True)
     assert (retry.top_requests, retry.weeks_published) == (1, 1)
+
+
+def test_scheduled_new_week_does_not_pin_short_input(tmp_path):
+    execute(tmp_path, Weekly(899), "collect")
+    short = execute(tmp_path, Weekly(899), "weekly", scheduled=True)
+    assert short.days_rejected == 7 and short.weeks_published == 0
+    assert execute(tmp_path, Weekly(), "weekly", scheduled=True).weeks_published == 1
+
+
+def test_scheduled_rotates_past_persistent_gap(tmp_path):
+    old = START - WEEK
+    fake = Weekly()
+    fake.responses = {str(old): [404] * 9, str(START): [404] * 3}
+    for start in [old, START]:
+        execute(tmp_path, fake, start=start, refresh=True)
+    for _ in range(2):
+        result = execute(tmp_path, fake, "weekly", scheduled=True)
+        assert result.top_requests == 1
+    assert [w.status for w in index(tmp_path).weeks] == ["incomplete", "complete"]
