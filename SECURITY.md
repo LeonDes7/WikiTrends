@@ -2,25 +2,98 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately through GitHub's **"Report a vulnerability"** button
-(Security → Advisories) on the repository, not in public issues. Expect an acknowledgement within
-7 days. This is a volunteer project with no bug bounty.
+Report security issues privately with GitHub's **"Report a vulnerability"** button (repository
+**Security** tab, then **Advisories**). Do not open a public issue or describe the problem in a
+pull request.
+
+Please include:
+
+- the affected part: a workflow, the pipeline, the web app, or the published data;
+- steps to reproduce, and the impact you expect;
+- whether any credential may have been exposed. If so, rotate it first (see
+  [docs/runbooks/security-operations.md](docs/runbooks/security-operations.md)).
+
+Timeline, for a volunteer project with no bug bounty:
+
+- acknowledgement within 7 days;
+- a status update within 14 days;
+- fixes land on `main` through a reviewed pull request with green CI;
+- a public advisory follows the fix, or after 90 days if the fix is delayed.
+
+The owner must enable private vulnerability reporting in the repository settings. It is listed in
+the runbook as a manual account setting.
+
+## Supported versions
+
+Only `main` and its production deployment receive security fixes. The `v1.0.0` tag is kept for
+history and is not patched.
 
 ## Scope
 
-In scope: the pipeline code, GitHub Actions workflows, the published static site and its data.
-Out of scope: Wikimedia services, GitHub, Cloudflare.
+In scope: the pipeline code, the GitHub Actions workflows, the published static site and its data.
+Out of scope: Wikimedia services, GitHub, and Cloudflare. Report issues in those to their owners.
 
 ## Practices
 
-| Area | Practice |
-|---|---|
-| Secrets | Only in GitHub Actions secrets or a local git-ignored `.env`. Never in config files (the loader rejects `github_token` in YAML) |
-| Logs | JSON logs redact secret-like keys and any registered secret value |
-| CI permissions | Workflows default to `contents: read`; write access only for jobs that publish |
-| Supply chain | Actions pinned to commit SHAs; lockfiles committed (`uv.lock`, `pnpm-lock.yaml`); Dependabot monthly |
-| Secret scanning | gitleaks in pre-commit and in CI on full history |
-| Untrusted data | Snapshot manifests are validated before restore (no absolute paths, no `..`, restricted characters); every restored file is SHA-256 verified |
-| Downloads | GitHub asset downloads follow redirects without the Authorization header |
-| Privacy | No accounts, no tracking cookies, no personal data collected. Watchlists stay in the visitor's browser |
-| Site | Static files only; no server-side code runs on Cloudflare in the current architecture |
+| Area               | Practice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secrets            | Stored only in GitHub Actions secrets or in a git-ignored local `.env`. The pipeline reads `GITHUB_TOKEN` from the environment only and excludes it from serialized configuration                                                                                                                                                                                                                                                                                                                                     |
+| Logs               | JSON-lines logs redact secret-like keys and every registered secret value (`pipeline/src/wikitrends/logs.py`). Workflows never echo secrets and never enable shell tracing                                                                                                                                                                                                                                                                                                                                            |
+| CI permissions     | Every workflow declares `contents: read` at the top level. Write permission is granted only to the job that publishes a release, and `issues: write` only to the alert job                                                                                                                                                                                                                                                                                                                                            |
+| Secret scope       | Secrets are passed only to the steps that need them. The reusable deploy workflow receives its two Cloudflare secrets explicitly, not with `secrets: inherit`                                                                                                                                                                                                                                                                                                                                                         |
+| Checkout           | Every `actions/checkout` sets `persist-credentials: false`, so the job token is not stored in the git configuration                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Action pinning     | Every third-party action is pinned to a full 40-character commit SHA. Some references do not repeat the release in a comment. Same-repository reusable workflows are called by path                                                                                                                                                                                                                                                                                                                                   |
+| Container images   | The gitleaks CI job runs `ghcr.io/gitleaks/gitleaks:v8.30.1` pinned to the manifest digest `sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f`, read from the registry during the security review. The `secrets` job verifies the pin by running the image. The pre-commit hook pins gitleaks to the commit of its release tag                                                                                                                                                                  |
+| Installs           | Dependencies install with frozen lockfiles (`pnpm install --frozen-lockfile`, `uv sync --locked`). Build scripts of packages that do not need them are denied explicitly in `web/pnpm-workspace.yaml`                                                                                                                                                                                                                                                                                                                 |
+| Deployment tooling | Wrangler is pinned to an exact version in `web/package.json` and the lockfile. Deploy steps run the locked binary through `pnpm exec`; nothing is fetched at run time                                                                                                                                                                                                                                                                                                                                                 |
+| Production gate    | Production deploys run only from `main`, after a check that `main` still points at the deployed commit. Scheduled publishing is restricted to `main` through the `v2-publish` environment                                                                                                                                                                                                                                                                                                                             |
+| Secret scanning    | gitleaks runs in pre-commit and in CI on the full git history                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Untrusted data     | Snapshot manifests are validated before restore: relative POSIX paths only, no empty, `.` or `..` segments, and a restricted character set. Every restored file is checked against its SHA-256                                                                                                                                                                                                                                                                                                                        |
+| Downloads          | GitHub release asset downloads follow redirects without the `Authorization` header                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Site headers       | Content Security Policy restricts scripts to `'self'` with hashed inline bootstrap code, and `connect-src` to `'self'` in the V1 build and to the two audited Wikimedia hosts in the V2 build. Also sent: `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Strict-Transport-Security` (one year, no preload), `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, a strict referrer policy, and a Permissions-Policy that denies camera, microphone and geolocation |
+| Rendering          | Externally supplied text (article titles, search results) is rendered as React text, never as HTML. Article links are built with URL encoding. Every link that opens a new tab uses `rel="noopener noreferrer"`                                                                                                                                                                                                                                                                                                       |
+| Browser requests   | The article lookup sends anonymous GET requests with `credentials: "omit"`, follows no redirects (`redirect: "error"`), sends no custom headers, and times out after 15 seconds. Responses are capped at 256 KB for search and 1 MB for pageviews, and are refused before parsing when `Content-Length` is over the cap                                                                                                                                                                                               |
+| Input limits       | Search and article titles are limited to 255 characters in the interface and again in the client. Comparison links drop titles over 255 characters                                                                                                                                                                                                                                                                                                                                                                    |
+| Privacy            | No accounts, no analytics, no third-party trackers or cookies. Watchlists and article caches stay in the visitor's browser                                                                                                                                                                                                                                                                                                                                                                                            |
+| Site               | Static files only. No server-side code runs in the current architecture                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+
+## Browser-side data handling
+
+The article lookup (`/article/`) and the weekly pages send requests to Wikimedia from the visitor's
+browser:
+
+- **Sent to Wikimedia:** the search text or article title, the visitor's IP address (inherent to any
+  HTTP request), and the browser's default user agent. No cookies, credentials or custom headers.
+- **Search text:** WikiTrends does not write search text to the address bar or to its own storage
+  once a search starts. A search from the site header reaches the article page through the tab's
+  session storage. The article page removes that value as soon as it reads it. If storage is blocked, the query is not carried over. The visitor lands in the empty search box with a notice and the URL carries no query. Browser autofill and
+  search history are controlled by the browser, and the search inputs set `autocomplete="off"` to
+  limit them.
+- **Stored in the browser:** opened article responses in IndexedDB (database `wikitrends-articles`).
+  Each entry lasts 24 hours, and at most 20 entries are kept. Expired entries are removed each time
+  the article page opens. The **Clear cached article data** button removes every entry and reports
+  whether the stored copy was really cleared. If the clear fails, the message tells the visitor how
+  to retry or to clear the site's data in the browser settings.
+- **Browser history:** selected article titles appear in the address bar and in the browser history
+  so the links can be shared.
+- **Not used:** analytics, advertising, tracking pixels or third-party scripts.
+
+The disclosure text on the article page and on the About page matches this behaviour.
+
+## Risks and decisions
+
+Owner decisions are recorded below. Each item names its decision and any tracking issue.
+
+| ID  | Item                                                                                                                                                                                                                                                                                                                                                                                                                                       | Decision and status                                                                                                                                                                                                                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R-1 | Nine `pnpm audit` advisories in build-time packages. Installed `css-what` 7.0.0 (patched in 8.1.0) has GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff. Installed `domutils` 3.2.2 (patched in 4.1.0) has GHSA-42h4-gpjh-8xhf (high), GHSA-67qx-9g9r-35qr (high), GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj and GHSA-pvqx-4ghw-x6gp. Each package is reached through `astro` → `svgo` → `css-select`. | **Tolerated temporarily by owner decision.** No compatible upstream fix exists: Astro 7.5.3 requires `svgo` ^4.1.0, which requires `css-select` ^6.0.0, while the patched `css-select` 7.0.0 needs `css-what` ^8 and `domutils` ^4. Forced cross-major overrides are not applied. The chain runs only at build time on this repository's own assets. Tracked in issue #13. |
+| R-2 | `style-src 'unsafe-inline'`                                                                                                                                                                                                                                                                                                                                                                                                                | **Accepted by owner.** Framework and layout code sets inline styles.                                                                                                                                                                                                                                                                                                       |
+| R-3 | gitleaks pre-commit hook pinned by tag                                                                                                                                                                                                                                                                                                                                                                                                     | **Resolved.** `.pre-commit-config.yaml` pins gitleaks to commit `83d9cd684c87d95d656c1458ef04895a7f1cbd8e`, the commit that tag `v8.30.1` points to. Verified with `git ls-remote` and the GitHub REST API. The CI container is pinned by registry digest.                                                                                                                 |
+| R-4 | Scheduled workflows are disabled after 60 days without repository activity. `keepalive.yml` reports this and does not prevent it.                                                                                                                                                                                                                                                                                                          | **Accepted by owner.** No artificial commits and no schedule changes. Tracked in issue #14.                                                                                                                                                                                                                                                                                |
+| R-5 | Browser limits: the browser's own autofill and search history, and IndexedDB data that may remain when a clear fails                                                                                                                                                                                                                                                                                                                       | **Accepted by owner.** Disclosures state these limits. A failed clear shows recovery steps.                                                                                                                                                                                                                                                                                |
+
+## Dependency monitoring
+
+- Dependabot checks GitHub Actions, the Python lockfile and the npm lockfile monthly (`.github/dependabot.yml`).
+- Before each release, run `pnpm audit` in `web/` and `uvx pip-audit -r <(uv export --frozen --no-hashes)` in `pipeline/`. Record any finding and its decision in this file.
+- Last review: 2026-12-27. Python: `pip-audit` reports no known vulnerabilities in the locked set. Web: the findings in R-1 remain open.

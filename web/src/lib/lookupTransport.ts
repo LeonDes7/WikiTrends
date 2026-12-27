@@ -1,4 +1,6 @@
 export const limits = { action: 256 * 1024, views: 1024 * 1024 };
+// Longest article title or search term sent to Wikimedia. Matches the search input's maxLength.
+export const maxTitleLength = 255;
 export type FailureKind =
   | "excluded"
   | "not_found"

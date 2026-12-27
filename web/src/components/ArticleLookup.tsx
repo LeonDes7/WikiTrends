@@ -6,6 +6,7 @@ import type { ArticleSeries } from "../lib/articleSeries";
 import { distinct, parse, serialize, type Selection } from "../lib/articleCompare";
 import { ranges, type RangeKey } from "../lib/series";
 import ArticleChart, { articleColors } from "./ArticleChart";
+import { takePendingSearch } from "../lib/pendingSearch";
 
 const searching = "Searching Wikipedia…";
 const messages: Record<FailureKind, string> = {
@@ -189,6 +190,11 @@ export async function loadComparison<T>(
 }
 
 export default function ArticleLookup() {
+  const [cacheNotice, setCacheNotice] = useState("");
+  useEffect(() => {
+    // Drop cached articles that have passed their 24-hour lifetime each time the page opens.
+    void lookup.purgeCache();
+  }, []);
   const [selection, setSelection] = useState<Selection>(() =>
     parse(typeof window === "undefined" ? "" : location.search),
   );
@@ -281,11 +287,6 @@ export default function ArticleLookup() {
       );
       next.titles = next.titles.filter((t) => t.length <= 255);
       void open(next, false);
-      const text = params.get("q")?.trim().slice(0, 255);
-      if (text && !next.titles.length) {
-        setQuery(text);
-        void search(text);
-      }
     };
     navigate();
     window.addEventListener("popstate", navigate);
@@ -294,6 +295,21 @@ export default function ArticleLookup() {
       window.removeEventListener("popstate", navigate);
     };
   }, [open]);
+  useEffect(() => {
+    // A search started from the site header arrives here once, without a query in the URL.
+    if (location.hash === "#search-again") {
+      setNotice(
+        "Your browser blocked session storage, so your search was not carried over. Enter it again.",
+      );
+      requestAnimationFrame(() => document.getElementById("article-query")?.focus());
+      return;
+    }
+    const text = takePendingSearch();
+    if (text && !parse(location.search).titles.length) {
+      setQuery(text);
+      void search(text);
+    }
+  }, []);
 
   async function search(text: string, previous?: Results) {
     const id = ++generation.current;
@@ -427,11 +443,16 @@ export default function ArticleLookup() {
         </div>
       )}
       <div className="flex flex-wrap gap-x-2 text-muted text-sm">
-        Wikimedia receives your query or article title and IP address.
+        Wikimedia receives your search text or article title and IP address. WikiTrends does not
+        keep search text in the address bar or in browser storage once a search starts. Your browser
+        may keep its own autofill or search history. Opened articles are cached in this browser for
+        up to 24 hours; use the button below to clear them. Selected titles appear in the address
+        bar and browser history so you can share them.
         <details>
           <summary className="text-accent cursor-pointer">Privacy &amp; data usage</summary>
           <p>
-            Requests go directly to Wikimedia. Results can stay in this browser for up to 24 hours.{" "}
+            Requests go directly from your browser to Wikimedia. Opened article data stays in this
+            browser for up to 24 hours.{" "}
             <a className="text-accent underline" href="/about/#privacy">
               Learn more
             </a>
@@ -479,6 +500,7 @@ export default function ArticleLookup() {
               type="search"
               required
               id="article-query"
+              autoComplete="off"
               placeholder="Article title or keyword"
               value={query}
               maxLength={255}
@@ -505,6 +527,29 @@ export default function ArticleLookup() {
           <p className="key-help text-muted text-sm">
             Press Enter to search, then use ↑ and ↓ to browse results.
           </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setCacheNotice("Clearing...");
+                void lookup
+                  .clearCache()
+                  .then((cleared) =>
+                    setCacheNotice(
+                      cleared
+                        ? "Cached article data cleared."
+                        : "Could not clear the stored copy. Close other WikiTrends tabs and try again. If it still fails, clear this site's data in your browser settings.",
+                    ),
+                  );
+              }}
+            >
+              Clear cached article data
+            </button>
+            <span role="status" className="text-muted text-sm">
+              {cacheNotice}
+            </span>
+          </div>
         </form>
       )}
       {compareView && !selected.length && !showSearch && <Examples />}

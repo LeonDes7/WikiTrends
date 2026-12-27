@@ -77,6 +77,7 @@ test("full-week metrics and filtering preserve official rank and history", async
     new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort(),
   );
   await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   const highlights = page.locator(".week-metrics strong");
   await expect(highlights).toHaveText(["Synthetic 1", "Unavailable", "Unavailable", "105"]);
   const rank = page.locator("tbody th").first();

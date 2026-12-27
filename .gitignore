@@ -35,6 +35,7 @@ web/playwright-report/
 web/blob-report/
 
 # Local Cloudflare project metadata and generated review screenshots
+.wrangler/
 /.wrangler/cache/
 /frontend-review/before/*.png
 /frontend-review/after/*.png

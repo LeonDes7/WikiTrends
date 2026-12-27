@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { sendPendingSearch } from "../lib/pendingSearch";
 const links = [
   ["Rankings", "/weekly/"],
   ["Compare", "/article/?compare=1"],
@@ -62,10 +63,14 @@ export default function WeeklyHeader({ path }: { path: string }) {
         <form
           className="finder"
           role="search"
+          method="dialog"
           onSubmit={(event) => {
             event.preventDefault();
             const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-            if (q) location.assign("/article/?" + new URLSearchParams({ q }));
+            if (!q) return;
+            // If storage is blocked, the query cannot be handed over. Send the visitor to the
+            // search box instead. The hash carries no query, so nothing about the search reaches the URL.
+            location.assign(sendPendingSearch(q) ? "/article/" : "/article/#search-again");
           }}
         >
           <input
@@ -73,6 +78,7 @@ export default function WeeklyHeader({ path }: { path: string }) {
             aria-label="Find articles"
             title="Search sends your query and IP address to Wikimedia"
             name="q"
+            autoComplete="off"
             placeholder="Search Wikipedia…"
             required
             maxLength={255}

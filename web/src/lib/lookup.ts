@@ -1,7 +1,7 @@
 import { exclusion, categoryQuery, normalizeTitle } from "./audience";
 import { articleCache } from "./articleCache";
 import { buckets, day, grainFor, iso, startFor, type ArticleSeries } from "./articleSeries";
-import { channel, invalid, LookupFailure, object } from "./lookupTransport";
+import { channel, invalid, LookupFailure, maxTitleLength, object } from "./lookupTransport";
 import type { RangeKey } from "./series";
 export { LookupFailure };
 
@@ -74,13 +74,14 @@ export function createLookupClient() {
     if (data.error) invalid();
     return { result: object(data.query), continuation: data.continue };
   }
-  async function search(text: string, offset = 0): Promise<SearchPage> {
+  async function search(input: string, offset = 0): Promise<SearchPage> {
+    const text = input.trim().slice(0, maxTitleLength);
     if (blocked(text)) throw new LookupFailure("excluded");
-    if (!text.trim()) return { titles: [], nextOffset: null };
+    if (!text) return { titles: [], nextOffset: null };
     if (!Number.isSafeInteger(offset) || offset < 0) invalid();
     const { result, continuation } = await query({
       list: "search",
-      srsearch: text.trim(),
+      srsearch: text,
       srnamespace: "0",
       srprop: "",
       srlimit: "10",
@@ -101,7 +102,8 @@ export function createLookupClient() {
   }
   async function load(requested: string, range: RangeKey, endDate: string): Promise<ArticleSeries> {
     const end = Date.parse(endDate);
-    if (!requested || requested.includes("|")) throw new LookupFailure("not_found");
+    if (!requested || requested.length > maxTitleLength || requested.includes("|"))
+      throw new LookupFailure("not_found");
     if (!Number.isFinite(end) || iso(end) !== endDate) invalid();
     if (blocked(requested)) throw new LookupFailure("excluded");
     const hit = await cache.get(requested, range, endDate);
@@ -174,6 +176,11 @@ export function createLookupClient() {
     pending.set(key, task);
     return task;
   }
-  return { article, search };
+  return {
+    article,
+    search,
+    purgeCache: () => cache.purge(),
+    clearCache: () => cache.clear(),
+  };
 }
 export const lookup = createLookupClient();

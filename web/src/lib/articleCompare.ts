@@ -1,4 +1,5 @@
 import { ranges, type Mode, type RangeKey } from "./series";
+import { maxTitleLength } from "./lookupTransport";
 import { chartPoints, grainFor, type ArticleSeries } from "./articleSeries";
 export type Selection = { titles: string[]; range: RangeKey; mode: Mode };
 export function distinct(titles: string[]) {
@@ -8,7 +9,9 @@ export function distinct(titles: string[]) {
 }
 export function parse(query: string) {
   const params = new URLSearchParams(query);
-  const titles = distinct(params.getAll("titles").flatMap((t) => t.split("|"))).slice(0, 3);
+  const titles = distinct(params.getAll("titles").flatMap((t) => t.split("|")))
+    .filter((t) => t.length <= maxTitleLength)
+    .slice(0, 3);
   const range = ranges.find((r) => r === params.get("range")) ?? "30d";
   const mode: Mode = params.get("mode") === "normalized" ? "normalized" : "absolute";
   return { titles, range, grain: grainFor(range), mode };

@@ -134,7 +134,7 @@ jobs:
           case "$TARGET:$GITHUB_REF" in
             preview:refs/heads/v2|preview:refs/heads/main)
               [[ -n "$production_branch" && "$production_branch" != v2-preview ]]
-              npx --yes wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch v2-preview
+              pnpm exec wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch v2-preview
               ;;
             production:refs/heads/main)
               [[ "$production_branch" == main ]]
@@ -148,7 +148,7 @@ jobs:
                 exit 0
               fi
               [[ "$decision" == publish ]]
-              npx --yes wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch main
+              pnpm exec wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch main
               ;;
             *) exit 1 ;;
           esac

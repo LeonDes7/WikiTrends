@@ -49,7 +49,9 @@ async function mock(page: Page, baseURL: string | undefined) {
     if (url.origin === baseURL) {
       if (route.request().resourceType() === "script") scripts.push(url.pathname);
       if (route.request().resourceType() !== "document") return route.continue();
-      const response = await route.fetch();
+      // Let redirects reach the browser unchanged, as they do on the deployed origin.
+      const response = await route.fetch({ maxRedirects: 0 });
+      if (response.status() >= 300 && response.status() < 400) return route.fulfill({ response });
       return route.fulfill({
         response,
         headers: { ...response.headers(), "content-security-policy": policy },
@@ -212,6 +214,8 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
     ).toBeLessThanOrEqual(1);
   }
   async function menu() {
+    // After a navigation, zero hydrating islands can also mean the new document has not parsed the header yet.
+    await expect(page.locator("#nav")).toBeAttached();
     await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
     const button = page.getByRole("button", { name: "Toggle navigation" });
     if (await button.isVisible()) await button.click();
@@ -260,6 +264,7 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
   await global.fill("Alpha");
   await global.press("Enter");
   await expect(page.locator("#suggestions button")).toBeVisible();
+  expect(new URL(page.url()).searchParams.has("q")).toBe(false);
   const input = page.getByRole("searchbox", { name: /Search English/ });
   await input.press("ArrowDown");
   await expect(page.locator("#suggestions button")).toBeFocused();
@@ -315,8 +320,13 @@ test("direct excluded URLs show a neutral notice and preserve eligible peers", a
   expect(log.external.every((url) => !url.toLowerCase().includes(".xxx"))).toBe(true);
   await page.getByRole("button", { name: "Remove unavailable article" }).click();
   await expect(page).not.toHaveURL(/xxx/i);
-  await page.goto("/article/?q=Pornhub");
+  await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  const finder = page.getByLabel("Find articles").filter({ visible: true }).first();
+  await finder.fill("Pornhub");
+  await finder.press("Enter");
   await expect(page.getByRole("alert")).toContainText("unavailable");
+  await expect(page).not.toHaveURL(/pornhub|[?&]q=/i);
   await expect(page.locator("#article-query")).toHaveValue("");
   await expect(page.locator("main")).not.toContainText(/pornhub/i);
 });
@@ -338,4 +348,94 @@ test("comparison starters wait for a choice and keep series colors aligned", asy
   await expect(page.locator(".trend-chart canvas")).toBeVisible();
   await expect(page.locator(".metric-card h2").first()).toHaveCSS("color", "rgb(56, 189, 248)");
   expect(new URL(page.url()).searchParams.get("titles")).toBe("Minecraft|Roblox");
+});
+
+test("header search keeps the query out of the URL even before scripts load", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    ...(baseURL ? { baseURL } : {}),
+  });
+  const page = await context.newPage();
+  await page.goto("/weekly/");
+  const finder = page.getByLabel("Find articles").filter({ visible: true }).first();
+  await finder.fill("Pornhub");
+  await finder.press("Enter");
+  await expect(page).toHaveURL(/\/weekly\/$/);
+  await context.close();
+});
+
+test("header search falls back to the search box when session storage is blocked", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext(baseURL ? { baseURL } : {});
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+  });
+  await mock(page, baseURL);
+  await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  const finder = page.getByLabel("Find articles").filter({ visible: true }).first();
+  await finder.fill("Alpha");
+  await finder.press("Enter");
+  await expect(page).toHaveURL(baseURL + "/article/#search-again");
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.getByRole("searchbox", { name: /Search English/ })).toBeFocused();
+  await expect(page.getByText("Your browser blocked session storage")).toBeVisible();
+  const input = page.getByRole("searchbox", { name: /Search English/ });
+  await input.fill("Alpha");
+  await input.press("Enter");
+  await expect(page.locator("#suggestions button")).toBeVisible();
+  await context.close();
+});
+
+async function storedArticleCount(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const request = indexedDB.open("wikitrends-articles");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains("series")) {
+            db.close();
+            resolve(0);
+            return;
+          }
+          const get = db.transaction("series").objectStore("series").get("fifo");
+          get.onsuccess = () => {
+            db.close();
+            resolve(((get.result as unknown[] | undefined) ?? []).length);
+          };
+        };
+      }),
+  );
+}
+
+test("clear cached article data removes stored entries and reports success", async ({
+  page,
+  baseURL,
+}) => {
+  const log = await mock(page, baseURL);
+  const pageviewRequests = () => log.external.filter((url) => url.includes("wikimedia.org")).length;
+  await page.goto("/article/?titles=Alpha");
+  await expect(page.locator(".trend-chart canvas")).toBeVisible();
+  expect(await storedArticleCount(page)).toBeGreaterThan(0);
+  const before = pageviewRequests();
+  await page.goto("/article/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear cached article data" }).click();
+  await expect(page.getByText("Cached article data cleared.", { exact: true })).toBeVisible();
+  expect(await storedArticleCount(page)).toBe(0);
+  await page.goto("/article/?titles=Alpha");
+  await expect(page.locator(".trend-chart canvas")).toBeVisible();
+  expect(pageviewRequests()).toBeGreaterThan(before);
 });
