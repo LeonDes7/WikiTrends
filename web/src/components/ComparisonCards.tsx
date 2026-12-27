@@ -22,6 +22,7 @@ function Stat({
   rivals: (number | null)[];
   color: string;
 }) {
+  if (rivals.length < 2) return <dd key={value}>{formatInteger(value)}</dd>;
   const usable = rivals.filter((n): n is number => n !== null);
   const best = Math.max(0, ...usable);
   const lead = usable.length === rivals.length && usable.length > 1 && best > 0 && value === best;
