@@ -22,8 +22,7 @@ use([
   MarkPointComponent,
   CanvasRenderer,
 ]);
-const muted = "#9aa5b8",
-  border = "#263247";
+
 export function tooltipRows(data: ChartData, index: number) {
   return data.series.map(({ topic, values, raw, complete, summary }) => {
     const score =
@@ -33,7 +32,16 @@ export function tooltipRows(data: ChartData, index: number) {
     return topic.label + " · " + formatInteger(raw[index]) + " views" + score + flag + peak;
   });
 }
-export function mount(node: HTMLDivElement, data: ChartData, colors: string[], showLegend = true) {
+export function mount(
+  node: HTMLDivElement,
+  data: ChartData,
+  colors: string[],
+  showLegend = true,
+  theme: "classic" | "arcade" = "classic",
+) {
+  const arcade = theme === "arcade";
+  const muted = arcade ? "#d5bfde" : "#9aa5b8";
+  const border = arcade ? "#513257" : "#263247";
   const chart = init(node, undefined, { renderer: "canvas" });
   const normalized = data.mode === "normalized";
   const lines: LineSeriesOption[] = data.series.map(({ topic, summary, values }, i) => {
@@ -45,19 +53,43 @@ export function mount(node: HTMLDivElement, data: ChartData, colors: string[], s
       type: "line",
       data: values,
       connectNulls: false,
-      symbol: "circle",
+      symbol: arcade ? (["rect", "diamond", "circle"][i] ?? "circle") : "circle",
       showAllSymbol: true,
       symbolSize: (_v, p) =>
         values.length <= 35 || (values[p.dataIndex - 1] == null && values[p.dataIndex + 1] == null)
           ? 5
           : 0,
-      lineStyle: { width: 2, type: i === 0 ? "solid" : i === 1 ? "dashed" : "dotted" },
+      ...(arcade && data.series.length === 1
+        ? {
+            areaStyle: {
+              color: {
+                type: "linear" as const,
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: colors[i] ?? muted },
+                  { offset: 1, color: "transparent" },
+                ],
+              },
+              opacity: 0.32,
+            },
+          }
+        : {}),
+      lineStyle: { width: arcade ? 3 : 2, type: i === 0 ? "solid" : i === 1 ? "dashed" : "dotted" },
       ...(data.series.length === 1 && peak != null
         ? {
             markPoint: {
-              symbol: "circle",
-              symbolSize: 10,
-              itemStyle: { borderColor: "#e5e9f0", borderWidth: 2 },
+              symbol: arcade
+                ? "path://M8 0H12V5H15V8H20V12H15V15H12V20H8V15H5V12H0V8H5V5H8Z"
+                : "circle",
+              symbolSize: arcade ? 19 : 10,
+              itemStyle: {
+                ...(arcade ? { color: "#ffe370" } : {}),
+                borderColor: arcade ? "#401d43" : "#e5e9f0",
+                borderWidth: 2,
+              },
               label: { show: false },
               data: [{ name: "Peak", coord: [peakIndex, peak] }],
             },
@@ -68,7 +100,7 @@ export function mount(node: HTMLDivElement, data: ChartData, colors: string[], s
   chart.setOption({
     animation: false,
     color: colors,
-    backgroundColor: "#111827",
+    backgroundColor: arcade ? "transparent" : "#111827",
     grid: { left: 58, right: 26, top: showLegend ? 45 : 20, bottom: 38 },
     legend: {
       show: showLegend && lines.length > 1,
@@ -80,7 +112,7 @@ export function mount(node: HTMLDivElement, data: ChartData, colors: string[], s
     tooltip: {
       trigger: "axis",
       confine: true,
-      backgroundColor: "#0b1120",
+      backgroundColor: arcade ? "#271334" : "#0b1120",
       borderColor: border,
       textStyle: { color: "#e5e9f0" },
       formatter: (params: { dataIndex: number }[]) => {
@@ -118,7 +150,7 @@ export function mount(node: HTMLDivElement, data: ChartData, colors: string[], s
       min: 0,
       max: normalized ? 100 : undefined,
       axisLabel: { color: muted, formatter: formatCompact },
-      splitLine: { lineStyle: { color: border } },
+      splitLine: { lineStyle: { color: border, type: arcade ? "dashed" : "solid" } },
     },
     series: lines,
   });
