@@ -3,6 +3,44 @@ import { useMemo, useRef, useState } from "react";
 import type { Board, Leader } from "../lib/weeklyData";
 import { articleLink, compareLink } from "../lib/weeklyLinks";
 import { movement, number } from "../lib/weeklyFormat";
+// One icon per row keeps narrow tables legible. The label includes every qualifying award.
+const awards = {
+  Champion: ["#ffe080", "M1 3l3 3 3-5 3 5 3-3-1 7H2zM2 11h10v2H2z"],
+  Legendary: ["#78eaff", "M3 1h8l3 4-7 8-7-8z"],
+  Skyrocket: ["#ff9a85", "M8 1h5v5l-4 4v3H7l-1-3-3-2-3-1V5h4zM1 10h3v2H2v2H0z"],
+  "On fire": ["#ff9159", "M3 4l2 2V1h3v2h2v4l2-2v6h-2v2H4v-2H2V7z"],
+  Newcomer: ["#95f8bb", "M0 2h5v2h2v3h1V4h2V2h4v4h-2v2H8v5H6V8H3V6H1z"],
+  Comeback: ["#d6acff", "M0 6l6-5v3h5v2h2v5h-2v2H6v-2h4V7H6v3z"],
+} as const;
+function Awards({ row }: { row: Leader }) {
+  const earned: [keyof typeof awards, string][] = [];
+  if (row.rank === 1) earned.push(["Champion", "Ranked #1"]);
+  if (row.streak_weeks >= 52) earned.push(["Legendary", "52+ consecutive weeks"]);
+  if ((row.rank_delta ?? 0) >= 100) earned.push(["Skyrocket", "Up 100+ positions"]);
+  if (row.streak_weeks >= 10 && row.streak_weeks < 52)
+    earned.push(["On fire", "10+ consecutive weeks"]);
+  if (row.movement === "new") earned.push(["Newcomer", "New in the tracked history"]);
+  if (row.movement === "returning") earned.push(["Comeback", "Back after a gap"]);
+  const primary = earned[0];
+  if (!primary) return null;
+  const [color, path] = awards[primary[0]];
+  const label = earned.map(([name, reason]) => name + " · " + reason).join(" / ");
+  return (
+    <span className="rank-award" role="img" title={label} aria-label={label}>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 14 14"
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+      >
+        <path fill={color} d={path} />
+        <path fill="#fff" d="M6 5h2v2H6z" />
+      </svg>
+    </span>
+  );
+}
+
 const filters = ["all", "rising", "falling", "new", "returning"] as const;
 const hints = {
   rank: "Position in the full weekly ranking",
@@ -328,6 +366,7 @@ export default function WeeklyTable({ board }: { board: Board }) {
                     {row.rank <= 3 ? <span className="medal">{row.rank}</span> : row.rank}
                   </th>
                   <td>
+                    <Awards row={row} />
                     {url ? (
                       <a href={url}>{title(row)}</a>
                     ) : (
