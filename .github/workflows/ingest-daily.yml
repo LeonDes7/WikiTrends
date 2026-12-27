@@ -98,4 +98,4 @@ jobs:
           : "${CF_PAGES_PROJECT:?Set the approved Pages project}"
           : "${CLOUDFLARE_API_TOKEN:?Missing Pages token}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
-          npx --yes wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT"
+          pnpm exec wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT"
