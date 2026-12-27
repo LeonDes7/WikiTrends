@@ -1,12 +1,18 @@
 ---
 import Base from "../layouts/Base.astro";
+import { Mascot } from "../components/WeeklyArt";
 import ArticleLookup from "../components/ArticleLookup";
 ---
 
 <Base title="Article trends" description="Search English Wikipedia and explore article pageviews.">
   <ArticleLookup client:only="react">
-    <p class="min-h-56" slot="fallback">
-      Loading article search…
-    </p>
+    <div class="chart-panel panel" slot="fallback">
+      <div class="trend-chart chart-stage">
+        <div class="chart-loader" role="status">
+          <Mascot />
+          <span>Loading article tools…</span>
+        </div>
+      </div>
+    </div>
   </ArticleLookup>
 </Base>

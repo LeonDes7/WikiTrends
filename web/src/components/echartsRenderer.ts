@@ -47,6 +47,18 @@ export function mount(
   const lines: LineSeriesOption[] = data.series.map(({ topic, summary, values }, i) => {
     const peakIndex = data.dates.indexOf(summary.peakDate ?? "");
     const peak = values[peakIndex];
+    const comparing = arcade && data.series.length > 1;
+    // Fan out coincident stars (especially shared 100s on normalized charts).
+    const ties =
+      comparing && peak != null
+        ? data.series.filter(
+            (line) => line.summary.peakDate === summary.peakDate && line.values[peakIndex] === peak,
+          )
+        : [];
+    const offset =
+      ties.length > 1
+        ? (ties.findIndex((line) => line.topic.slug === topic.slug) - (ties.length - 1) / 2) * 15
+        : 0;
     return {
       name: topic.label,
       id: topic.slug,
@@ -78,15 +90,17 @@ export function mount(
           }
         : {}),
       lineStyle: { width: arcade ? 3 : 2, type: i === 0 ? "solid" : i === 1 ? "dashed" : "dotted" },
-      ...(data.series.length === 1 && peak != null
+      ...((arcade || data.series.length === 1) && peak != null
         ? {
             markPoint: {
               symbol: arcade
                 ? "path://M8 0H12V5H15V8H20V12H15V15H12V20H8V15H5V12H0V8H5V5H8Z"
                 : "circle",
-              symbolSize: arcade ? 19 : 10,
+              symbolSize: comparing ? 16 : arcade ? 19 : 10,
+              symbolOffset: [offset, 0],
+              silent: true,
               itemStyle: {
-                ...(arcade ? { color: "#ffe370" } : {}),
+                ...(arcade ? { color: comparing ? (colors[i] ?? "#ffe370") : "#ffe370" } : {}),
                 borderColor: arcade ? "#401d43" : "#e5e9f0",
                 borderWidth: 2,
               },

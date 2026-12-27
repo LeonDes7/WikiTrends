@@ -6,9 +6,10 @@ import type { FailureKind } from "../lib/lookupTransport";
 import type { ArticleSeries } from "../lib/articleSeries";
 import { distinct, parse, serialize, type Selection } from "../lib/articleCompare";
 import { ranges, type RangeKey } from "../lib/series";
-import ArticleChart, { articleColors } from "./ArticleChart";
+import ArticleChart, { articleColors, ChartLoader } from "./ArticleChart";
 import { takePendingSearch } from "../lib/pendingSearch";
 
+const loadingMessage = "Loading pageviews…";
 const searching = "Searching Wikipedia…";
 const messages: Record<FailureKind, string> = {
   excluded: "This article is unavailable under the general-audience policy.",
@@ -218,7 +219,12 @@ export default function ArticleLookup() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Results>();
   const [problem, setProblem] = useState<Failure>();
-  const [busy, setBusy] = useState("");
+
+  const [busy, setBusy] = useState(selection.titles.length ? loadingMessage : "");
+  const loading = busy === loadingMessage;
+  // Keep one coherent range on screen until the entire replacement is ready.
+  const displayed = useRef<Selection>(selection);
+  const [displayRange, setDisplayRange] = useState(selection.range);
   const generation = useRef(0);
   const open = useCallback(async function load(
     next: Selection,
@@ -246,15 +252,33 @@ export default function ArticleLookup() {
             : articleColors.find((c) => ![...assigned.values()].includes(c));
         if (!assigned.has(title) && color) assigned.set(title, color);
       }
-      return assigned;
+      return assigned.size === previous.size &&
+        [...assigned].every(([key, value]) => previous.get(key) === value)
+        ? previous
+        : assigned;
     });
     setReplaceTitle(undefined);
     setSelection(next);
     setProblem(undefined);
     setResults(undefined);
     setQuery("");
-    if (!retry) setOutcomes(new Map());
-    setBusy(next.titles.length ? "Loading pageviews…" : "");
+    const current = displayed.current;
+    const sameTitles =
+      next.titles.length === current.titles.length &&
+      next.titles.every((title, i) => title === current.titles[i]);
+    if (!sameTitles) {
+      setOutcomes(
+        (old) =>
+          new Map(
+            [...old].filter(
+              ([title]) => current.range === next.range && next.titles.includes(title),
+            ),
+          ),
+      );
+      displayed.current = next;
+      setDisplayRange(next.range);
+    }
+    setBusy(next.titles.length ? loadingMessage : "");
     const results = await loadComparison(
       next.titles,
       async (title) => {
@@ -264,10 +288,13 @@ export default function ArticleLookup() {
       previous,
       retry,
       (partial) => {
-        if (id === generation.current) setOutcomes(partial);
+        if (id === generation.current && next.range === current.range)
+          setOutcomes((old) => new Map([...old, ...partial]));
       },
     );
     if (id !== generation.current) return;
+    displayed.current = next;
+    setDisplayRange(next.range);
     setOutcomes(results);
     setBusy("");
   }, []);
@@ -338,7 +365,7 @@ export default function ArticleLookup() {
     if (next.mode !== selection.mode) {
       history.replaceState(null, "", "?" + serialize(next) + (comparing ? "&compare=1" : ""));
       setSelection(next);
-    } else void open(next);
+    } else if (next.range !== selection.range) void open(next);
   }
   const colors = useMemo(
     () => articles.map((a) => palette.get(a.requested) ?? "#38bdf8"),
@@ -349,7 +376,7 @@ export default function ArticleLookup() {
     return item?.status !== "fulfilled" || articles.includes(item.value);
   });
   const compareView = comparing || selection.titles.length > 1;
-  const single = !compareView && articles.length === 1;
+  const single = !compareView && (articles.length === 1 || (loading && selected.length === 1));
   const showSearch = (!compareView && !single) || slot !== undefined || !!replaceTitle;
   function edit(i: number, title?: string) {
     setSlot(i);
@@ -371,6 +398,7 @@ export default function ArticleLookup() {
           <button
             type="button"
             className="btn primary-action"
+            disabled={loading}
             onClick={() => {
               const params = new URLSearchParams(serialize(selection));
               params.set("compare", "1");
@@ -397,54 +425,83 @@ export default function ArticleLookup() {
           Choose two or three articles to compare their pageviews on one chart.
         </p>
       )}
-      {(articles.length > 0 || compareView) && (
+      {(single || compareView) && (
         <div className={compareView ? "compare-grid" : "single-card"}>
-          {(compareView ? articleColors : colors).map((color, i) => {
-            const a = articles[colors.indexOf(color)];
-            if (!a)
+          {(compareView ? articleColors : colors.length ? colors : articleColors.slice(0, 1)).map(
+            (color, i) => {
+              const a = articles[colors.indexOf(color)];
+              if (
+                !a &&
+                loading &&
+                (single || selected.some((t) => palette.get(t) === color && !outcomes.has(t)))
+              )
+                return (
+                  <section
+                    key={color}
+                    className="metric-card pending-card"
+                    aria-label="Loading article"
+                    aria-busy="true"
+                    style={{ borderTopColor: color }}
+                  >
+                    <div className="card-head">
+                      {compareView && <Player slot={i} />}
+                      <span>Loading article…</span>
+                    </div>
+                    <div aria-hidden="true" className="pending-stats">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  </section>
+                );
+              if (!a)
+                return (
+                  <EmptyCard
+                    key={color}
+                    slot={i}
+                    active={slot === i}
+                    disabled={!!busy || selected.length >= 3}
+                    choose={() => edit(i)}
+                  />
+                );
               return (
-                <EmptyCard
-                  key={color}
-                  slot={i}
-                  active={slot === i}
-                  disabled={!!busy || selected.length >= 3}
-                  choose={() => edit(i)}
-                />
+                <section className="metric-card" key={color} style={{ borderTopColor: color }}>
+                  <div className="card-head">
+                    {compareView && <Player slot={i} />}
+                    <h2 style={{ color }}>{a.title}</h2>
+                    <button
+                      className="text-accent"
+                      disabled={!!busy}
+                      aria-label={"Replace " + a.title}
+                      onClick={() => edit(articleColors.indexOf(color), a.requested)}
+                    >
+                      Replace
+                    </button>
+                    <button
+                      className="remove-title"
+                      disabled={!!busy}
+                      aria-label={"Remove " + a.title}
+                      onClick={() =>
+                        void open({
+                          ...selection,
+                          titles: selected.filter((t) => t !== a.requested),
+                        })
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <WikipediaLink title={a.title} />
+                  <Metrics article={a} illustrated={single} />
+                  {a.redirected && (
+                    <small>
+                      Redirected from {a.requested}. Counts exclude redirects and former titles.
+                    </small>
+                  )}
+                </section>
               );
-            return (
-              <section className="metric-card" key={color} style={{ borderTopColor: color }}>
-                <div className="card-head">
-                  {compareView && <Player slot={i} />}
-                  <h2 style={{ color }}>{a.title}</h2>
-                  <button
-                    className="text-accent"
-                    disabled={!!busy}
-                    aria-label={"Replace " + a.title}
-                    onClick={() => edit(articleColors.indexOf(color), a.requested)}
-                  >
-                    Replace
-                  </button>
-                  <button
-                    className="remove-title"
-                    disabled={!!busy}
-                    aria-label={"Remove " + a.title}
-                    onClick={() =>
-                      void open({ ...selection, titles: selected.filter((t) => t !== a.requested) })
-                    }
-                  >
-                    ×
-                  </button>
-                </div>
-                <WikipediaLink title={a.title} />
-                <Metrics article={a} illustrated={single} />
-                {a.redirected && (
-                  <small>
-                    Redirected from {a.requested}. Counts exclude redirects and former titles.
-                  </small>
-                )}
-              </section>
-            );
-          })}
+            },
+          )}
         </div>
       )}
       <div className="flex flex-wrap gap-x-2 text-muted text-sm">
@@ -558,11 +615,8 @@ export default function ArticleLookup() {
       )}
       {compareView && !selected.length && !showSearch && <Examples />}
       <p role="status" className="lookup-progress">
-        {busy}
+        {loading ? "" : busy}
       </p>
-      {busy && selected.length > 0 && !articles.length && !errors.length && (
-        <div className="panel trend-chart" aria-hidden="true" />
-      )}
       {errors.map(({ title, error }) => (
         <div key={title}>
           <FailurePanel
@@ -618,10 +672,21 @@ export default function ArticleLookup() {
           />
         </>
       )}
-      {articles.length > 0 && (
+      {(articles.length > 0 || loading) && (
         <section className="chart-panel panel min-w-0 p-4 grid gap-4">
           <Controls selection={selection} change={change} />
-          <ArticleChart colors={colors} articles={articles} selection={selection} />
+          {articles.length ? (
+            <ArticleChart
+              loading={loading}
+              colors={colors}
+              articles={articles}
+              selection={{ ...selection, range: displayRange }}
+            />
+          ) : (
+            <div className="trend-chart chart-stage">
+              <ChartLoader />
+            </div>
+          )}
           {articles.length > 1 && <ComparisonSummary articles={articles} />}
         </section>
       )}
