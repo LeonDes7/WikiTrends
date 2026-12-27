@@ -57,7 +57,15 @@ test("weekly archive, partial coverage and paged results", async ({ page }) => {
     "href",
     "/article/?titles=Synthetic+source+2",
   );
-  await expect(page.locator(".missing-week")).toContainText("2026-12-20");
+  const notice = page.locator(".missing-week");
+  await expect(notice).toContainText("Dec 20, 2026");
+  await expect(notice).toContainText("delayed, unavailable");
+  const picker = page.getByLabel("Published week");
+  await expect(picker.locator('option[value="2026-12-07"]')).toHaveText("Dec 07, 2026 · withheld");
+  await expect(picker.locator('option[value="2026-12-14"]')).toHaveText(
+    "Dec 14, 2026 · incomplete",
+  );
+  await expect(picker.locator('option[value="2026-11-30"]')).toHaveText("Nov 30, 2026");
   await expect(page.getByText(/2026-12-07 · Withheld/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Compare top 3" })).toHaveAttribute(
     "href",
