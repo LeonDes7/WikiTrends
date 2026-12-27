@@ -1,31 +1,37 @@
+import { createHash } from "node:crypto";
 import { expect, it, vi } from "vitest";
-import { readActive } from "./pages-gate";
+import { activeReader } from "./pages-gate";
 
 const origin = "https://abcd1234.wikitrends.pages.dev";
-const env = { CF_ACCESS_CLIENT_ID: "test-id", CF_ACCESS_CLIENT_SECRET: "test-secret" };
 const file = "meta/weeks.json";
+const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+const manifest = JSON.stringify({ [file]: hash("{}") });
+const message = "wikitrends-v2-" + hash(manifest);
 
-it("authenticates the immutable deployment without following redirects", async () => {
-  const request = vi.fn(async () => Response.json({ ok: true }));
-  await expect(readActive(origin, file, env, request)).resolves.toEqual({ ok: true });
-  expect(request).toHaveBeenCalledWith(
-    origin + "/data/v2/" + file,
-    expect.objectContaining({
-      redirect: "manual",
-      headers: { "CF-Access-Client-Id": "test-id", "CF-Access-Client-Secret": "test-secret" },
-    }),
+it("checks production files against the Pages manifest without credentials", async () => {
+  const request = vi.fn(async () => new Response("{}"));
+  request.mockResolvedValueOnce(new Response(manifest));
+  const read = await activeReader(origin, message, request);
+  await expect(read(file)).resolves.toEqual({});
+  expect(request).toHaveBeenLastCalledWith(
+    "https://wikitrends.pages.dev/data/v2/meta/weeks.json?deployment=abcd1234",
+    expect.objectContaining({ redirect: "manual", cache: "no-store" }),
   );
 });
 
-it("rejects unexpected hosts and missing credentials before sending a request", async () => {
-  const request = vi.fn(async () => Response.json({}));
-  await expect(readActive(origin + ".invalid", file, env, request)).rejects.toThrow();
-  await expect(readActive(origin, file, {}, request)).rejects.toThrow();
+it("rejects unknown deployments, missing pins and unexpected redirects", async () => {
+  const request = vi.fn(async () => new Response(null, { status: 302 }));
+  await expect(activeReader(origin + ".invalid", message, request)).rejects.toThrow();
+  await expect(activeReader(origin, "", request)).rejects.toThrow();
   expect(request).not.toHaveBeenCalled();
+  await expect(activeReader(origin, message, request)).rejects.toThrow("HTTP 302");
 });
 
-it.each([302, 401, 403])("blocks publication on HTTP %i", async (status) => {
-  const request = vi.fn(async () => new Response(null, { status }));
-  await expect(readActive(origin, file, env, request)).rejects.toThrow("HTTP " + status);
-  expect(request).toHaveBeenCalledTimes(1);
+it("blocks mixed releases and modified files", async () => {
+  const request = vi.fn(async () => new Response("[]"));
+  await expect(activeReader(origin, message, request)).rejects.toThrow("does not match");
+  request.mockResolvedValueOnce(new Response(manifest));
+  const read = await activeReader(origin, message, request);
+  await expect(read(file)).rejects.toThrow("does not match");
+  await expect(read("unknown")).rejects.toThrow("Missing publication checksum");
 });
