@@ -57,6 +57,30 @@ export function articleCache() {
   let memory: Entry[] = [];
   let database: Promise<IDBDatabase> | undefined;
   let disabled = false;
+  // Removes expired entries from memory and from the store.
+  async function purge() {
+    await access((items) => items);
+  }
+  // Removes every cached article, including entries that have not expired.
+  async function clear(): Promise<boolean> {
+    memory = [];
+    if (typeof indexedDB === "undefined") return true;
+    try {
+      database ??= open();
+      const db = await database;
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("series", "readwrite");
+        tx.objectStore("series").delete("fifo");
+        tx.oncomplete = () => resolve();
+        tx.onerror = tx.onabort = () => reject(tx.error ?? Error("Transaction aborted"));
+      });
+      return true;
+    } catch {
+      // Forget a failed connection so a later attempt can open the database again.
+      database = undefined;
+      return false;
+    }
+  }
   async function access(change: (entries: Entry[]) => Entry[]) {
     if (!disabled) {
       try {
@@ -74,6 +98,8 @@ export function articleCache() {
     return memory;
   }
   return {
+    purge,
+    clear,
     async get(requested: string, range: RangeKey, end: string, redirectFrom?: string) {
       const entries = await access((items) => {
         if (!redirectFrom) return items;

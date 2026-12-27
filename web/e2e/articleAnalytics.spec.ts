@@ -260,6 +260,7 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
   await global.fill("Alpha");
   await global.press("Enter");
   await expect(page.locator("#suggestions button")).toBeVisible();
+  expect(new URL(page.url()).searchParams.has("q")).toBe(false);
   const input = page.getByRole("searchbox", { name: /Search English/ });
   await input.press("ArrowDown");
   await expect(page.locator("#suggestions button")).toBeFocused();
@@ -315,8 +316,13 @@ test("direct excluded URLs show a neutral notice and preserve eligible peers", a
   expect(log.external.every((url) => !url.toLowerCase().includes(".xxx"))).toBe(true);
   await page.getByRole("button", { name: "Remove unavailable article" }).click();
   await expect(page).not.toHaveURL(/xxx/i);
-  await page.goto("/article/?q=Pornhub");
+  await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  const finder = page.getByLabel("Find articles").filter({ visible: true }).first();
+  await finder.fill("Pornhub");
+  await finder.press("Enter");
   await expect(page.getByRole("alert")).toContainText("unavailable");
+  await expect(page).not.toHaveURL(/pornhub|[?&]q=/i);
   await expect(page.locator("#article-query")).toHaveValue("");
   await expect(page.locator("main")).not.toContainText(/pornhub/i);
 });
@@ -338,4 +344,21 @@ test("comparison starters wait for a choice and keep series colors aligned", asy
   await expect(page.locator(".trend-chart canvas")).toBeVisible();
   await expect(page.locator(".metric-card h2").first()).toHaveCSS("color", "rgb(56, 189, 248)");
   expect(new URL(page.url()).searchParams.get("titles")).toBe("Minecraft|Roblox");
+});
+
+test("header search keeps the query out of the URL even before scripts load", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    ...(baseURL ? { baseURL } : {}),
+  });
+  const page = await context.newPage();
+  await page.goto("/weekly/");
+  const finder = page.getByLabel("Find articles").filter({ visible: true }).first();
+  await finder.fill("Pornhub");
+  await finder.press("Enter");
+  await expect(page).toHaveURL(/\/weekly\/$/);
+  await context.close();
 });

@@ -1,7 +1,10 @@
 import { defineConfig, chromium } from "@playwright/test";
 import { existsSync } from "node:fs";
 
-const baseURL = "http://127.0.0.1:4391";
+// WIKITRENDS_E2E_URL runs the suites against an already running origin, such as
+// `wrangler pages dev`, which applies the production _headers file. Unset, it previews dist locally.
+const external = process.env.WIKITRENDS_E2E_URL;
+const baseURL = external ?? "http://127.0.0.1:4391";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 90000,
@@ -23,9 +26,13 @@ export default defineConfig({
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
   ],
-  webServer: {
-    command: "corepack pnpm preview --host 127.0.0.1 --port 4391",
-    url: baseURL,
-    reuseExistingServer: false,
-  },
+  ...(external
+    ? {}
+    : {
+        webServer: {
+          command: "corepack pnpm preview --host 127.0.0.1 --port 4391",
+          url: baseURL,
+          reuseExistingServer: false,
+        },
+      }),
 });
