@@ -187,6 +187,77 @@ class Session:
         if previous is None or week.published_at is not None:
             write_layers(self.lake, week, observations, self.history.get(start))
 
+    def process_weeks(
+        self,
+        source: Source,
+        command: str,
+        start: date | None,
+        *,
+        refresh: bool,
+        revise: bool,
+        scheduled: bool,
+    ) -> None:
+        if scheduled:
+            if command != "weekly" or start or refresh or revise:
+                raise ValueError("Scheduled mode requires an untargeted weekly run")
+            self.scheduled(source)
+            return
+        starts = (
+            window(self.now) if command == "backfill" else [start or monday(self.now.date()) - WEEK]
+        )
+        for first in starts:
+            self.tick()
+            self.week(source, first, command, refresh=refresh, revise=revise)
+
+    def scheduled(self, source: Source) -> None:
+        """Advance one week at a time; never hand Pages a new partial board."""
+        target = monday(self.now.date()) - WEEK
+        if self.history:
+            target = min(target, max(self.history) + WEEK)
+        if target not in self.history:
+            collect(source, target, self.records)
+            if all(self.records[d].status == "stored" for d in days(target)):
+                self.week(source, target, "publish", refresh=False, revise=False)
+            else:
+                print(f"Waiting for all seven days of {target}; retaining stored days")
+        if self.counts.reason == "complete":
+            self.repair_one(source)
+
+    def repair_one(self, source: Source) -> None:
+        """Rotate by last gap attempt, including failed attempts persisted in bronze."""
+        candidates = []
+        retained = sorted(self.history)[-PROFILE.window_weeks :]
+        for start in retained:
+            week = self.history[start].week
+            if week.status != "incomplete" or not week.missing_dates:
+                continue
+            # An absent or undersized published input needs operator investigation.
+            if not all(
+                d in self.records
+                and self.records[d].status == "stored"
+                and (self.records[d].rows or 0) >= PROFILE.min_articles_per_day
+                for d in days(start)
+                if d not in week.missing_dates
+            ):
+                print(f"Skipping repair of {start}: check published source days")
+                continue
+            last = max(
+                (self.records[d].requested_at for d in week.missing_dates if d in self.records),
+                default=datetime.min.replace(tzinfo=UTC),
+            )
+            candidates.append((last, start))
+        if not candidates:
+            return
+        _, start = min(candidates)
+        gaps = self.history[start].week.missing_dates
+        print(f"Checking incomplete week {start}: {', '.join(map(str, gaps))}")
+        collect(source, start, self.records, repair=True)
+        if not all(self.records[d].status == "stored" for d in days(start)):
+            print(f"Still incomplete: {start}; keeping published revision")
+            return
+        self.week(source, start, "publish", refresh=False, revise=True)
+        print(f"Repaired {start} as revision {self.history[start].week.revision}")
+
     def metrics(self) -> None:
         values = {
             **asdict(self.counts),
@@ -208,6 +279,7 @@ def run(
     start: date | None = None,
     refresh: bool = False,
     revise: bool = False,
+    scheduled: bool = False,
     now: datetime | None = None,
     destination: SnapshotStore | None = None,
     transport: httpx.BaseTransport | None = None,
@@ -246,15 +318,10 @@ def run(
                     session.counts,
                     session.tick,
                 )
-                starts = (
-                    window(session.now)
-                    if command == "backfill"
-                    else [start or monday(session.now.date()) - WEEK]
-                )
                 try:
-                    for first in starts:
-                        session.tick()
-                        session.week(source, first, command, refresh=refresh, revise=revise)
+                    session.process_weeks(
+                        source, command, start, refresh=refresh, revise=revise, scheduled=scheduled
+                    )
                 except DeadlineError:
                     session.counts.reason = "time_limit"
                 if command != "rank":
