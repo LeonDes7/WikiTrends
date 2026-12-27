@@ -123,6 +123,8 @@ jobs:
           CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ACCESS_CLIENT_ID: ${{ inputs.target == 'production' && secrets.CF_ACCESS_CLIENT_ID || '' }}
+          CF_ACCESS_CLIENT_SECRET: ${{ inputs.target == 'production' && secrets.CF_ACCESS_CLIENT_SECRET || '' }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/pages-output.ndjson
         run: |
           test "$CF_PAGES_PROJECT" = wikitrends
@@ -143,6 +145,7 @@ jobs:
               export ACTIVE_URL ACTIVE_SHA
               echo "Rollback deployment: $ACTIVE_URL" >> "$GITHUB_STEP_SUMMARY"
               decision=$(node scripts/pages-gate.ts)
+              unset CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET
               if [[ "$decision" == unchanged ]]; then
                 echo "Already published or no data change: $SNAPSHOT_ID" >> "$GITHUB_STEP_SUMMARY"
                 exit 0
