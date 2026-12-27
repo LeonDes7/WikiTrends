@@ -18,7 +18,7 @@ const board = slug ? boards.find((b) => b.week.week_start === slug) : latest;
 const week = board?.week;
 const day = new Intl.DateTimeFormat("en-US", {
   month: "short",
-  day: "numeric",
+  day: "2-digit",
   year: "numeric",
   timeZone: "UTC",
 });
@@ -64,7 +64,10 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
           </div>
           {week.status === "incomplete" && (
             <p class="missing-week">
-              <strong>Incomplete week.</strong> Missing {week.missing_dates.join(", ")}.
+              <strong>Incomplete week.</strong> Rankings exclude{" "}
+              {week.missing_dates.map((d) => day.format(new Date(d))).join(" and ")}. Wikimedia’s
+              daily list may have been delayed, unavailable, or too short to verify. Missing days
+              can affect ranks and view totals.
             </p>
           )}
           <p>Only daily top 1,000 appearances count. Views may be partial.</p>

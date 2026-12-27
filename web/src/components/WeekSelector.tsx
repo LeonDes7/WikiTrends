@@ -3,7 +3,7 @@ import type { Entry } from "../lib/weeklyData";
 import { weekLink } from "../lib/weeklyLinks";
 const date = new Intl.DateTimeFormat("en-US", {
   month: "short",
-  day: "numeric",
+  day: "2-digit",
   year: "numeric",
   timeZone: "UTC",
 });
