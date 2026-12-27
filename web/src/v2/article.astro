@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { Mascot } from "../components/WeeklyArt";
+import { Scout } from "../components/WeeklyArt";
 import ArticleLookup from "../components/ArticleLookup";
 ---
 
@@ -9,7 +9,7 @@ import ArticleLookup from "../components/ArticleLookup";
     <div class="chart-panel panel" slot="fallback">
       <div class="trend-chart chart-stage">
         <div class="chart-loader" role="status">
-          <Mascot />
+          <Scout pose="read" />
           <span>Loading article tools…</span>
         </div>
       </div>
