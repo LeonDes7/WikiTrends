@@ -106,6 +106,12 @@
   border-collapse: separate;
   border-spacing: 0;
 }
+.week-scroll th:first-child {
+  padding-inline-start: 20px;
+}
+.week-scroll :is(th, td):last-child {
+  padding-inline-end: 20px;
+}
 .week-scroll thead th {
   position: sticky;
   top: 0;
@@ -213,10 +219,14 @@
     white-space: normal;
   }
   .week-scroll th:first-child {
-    width: 48px;
+    width: 56px;
+    padding-inline-start: 12px;
+  }
+  .week-scroll :is(th, td):last-child {
+    padding-inline-end: 12px;
   }
   .week-scroll th:nth-child(2) {
-    width: calc(100vw - 222px);
+    width: calc(100vw - 230px);
   }
   .week-scroll th:nth-child(3) {
     width: 83px;
