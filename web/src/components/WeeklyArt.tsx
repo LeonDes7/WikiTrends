@@ -104,7 +104,62 @@ function Books() {
     </g>
   );
 }
+function LibraryOwl() {
+  return (
+    <>
+      <Spark x={1} y={16} />
+      <Spark x={41} y={4} size={1.2} />
+      <Spark x={5} y={4} size={0.6} />
+      <g transform="translate(10 1) scale(1.5)">
+        <Owl />
+      </g>
+      <g transform="translate(6 21) scale(.62)">
+        <Books />
+      </g>
+      <Spark x={39} y={33} />
+    </>
+  );
+}
+
+// A different silhouette for each slot, so color is never the only cue.
+export function Player({ slot }: { slot: number }) {
+  return (
+    <svg className="player" viewBox="0 0 32 30" aria-hidden="true" shapeRendering="crispEdges">
+      <path fill={ink} opacity=".16" d="M5 26h22v2H5z" />
+      {slot === 0 ? (
+        <g transform="translate(3 2) scale(1.3)">
+          <Owl />
+        </g>
+      ) : (
+        <>
+          {slot === 1 ? (
+            <>
+              <path
+                fill={ink}
+                d="M6 4h5v3h10V4h5v3h-2v3h3v3h2v9h-3v3h-6v-3h-8v3H6v-3H3v-9h2v-3h3V7H6z"
+              />
+              <path fill="#ff815b" d="M10 9h12v3h3v3h2v5H5v-5h2v-3h3z" />
+              <path fill="#ffe276" d="M10 10h11v2H10zM7 13h3v2H7z" />
+              <path fill="#fff0d5" d="M7 15h18v4H7z" />
+            </>
+          ) : (
+            <>
+              <path fill={ink} d="M3 2h4v2h3v3h12V4h3V2h4v19h-3v3h-5v2H11v-2H6v-3H3z" />
+              <path fill="#fff5e9" d="M5 5h2v2h2v2h14V7h2V5h2v15h-3v2H8v-2H5z" />
+              <path fill="#ff99b9" d="M6 8h2v2H6zM24 8h2v2h-2zM6 17h4v2H6zM22 17h4v2h-4z" />
+              <path fill="#ff5d87" d="M11 22h10v2H11z" />
+            </>
+          )}
+          <path fill={ink} d="M10 13h3v4h-3zM19 13h3v4h-3zM14 17h4v2h-4z" />
+        </>
+      )}
+      <Spark x={0} y={7} size={0.7} />
+      <Spark x={26} y={21} size={0.8} />
+    </svg>
+  );
+}
 const pictures = {
+  library: LibraryOwl,
   trophy: Trophy,
   rocket: Rocket,
   books: Books,

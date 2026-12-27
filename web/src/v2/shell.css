@@ -327,3 +327,426 @@ body.v2 {
     height: 34px;
   }
 }
+
+/* Article and comparison screens share the weekly artwork and display type. */
+.arcade-lookup .article-head h1,
+.arcade-guide h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(1.65rem, 3.25vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.article-head .week-art {
+  width: 1.4em;
+  flex: none;
+}
+.arcade-lookup .btn,
+.arcade-lookup input,
+.arcade-lookup .segments,
+.arcade-lookup .segments button {
+  border-radius: 9px;
+  border-color: #8c649c;
+}
+.arcade-lookup .primary-action,
+.arcade-lookup .segments button[aria-pressed="true"] {
+  background: #e3bdff;
+  color: #200a31;
+  font-weight: 750;
+}
+.arcade-lookup .primary-action:disabled {
+  background: #41234e;
+  color: #cfbcd9;
+}
+.arcade-lookup form {
+  border: 1px solid var(--color-border);
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+.arcade-lookup .panel,
+.metric-card,
+.example-group,
+.pick-card {
+  border-radius: 16px;
+  box-shadow: 0 5px #100416;
+}
+.arcade-lookup .metric-card {
+  background: linear-gradient(125deg, #341944, #23102e);
+}
+.arcade-lookup .card-head {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.arcade-lookup .card-head h2 {
+  flex: 1 1 115px;
+  font-weight: 830;
+  letter-spacing: -0.03em;
+}
+.arcade-lookup .card-head .player {
+  width: 38px;
+}
+.arcade-lookup .single-card h2 {
+  font-size: clamp(1.4rem, 2vw, 2rem);
+}
+.arcade-lookup .single-card .article-stats {
+  border: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.single-card .article-stats > div {
+  position: relative;
+  display: grid;
+  align-content: center;
+  background: #dbb6ff;
+  color: #23102f;
+  padding: 16px 32% 16px 18px;
+  border-radius: 13px;
+  min-height: 108px;
+}
+.single-card .article-stats > div:nth-child(2) {
+  background: #a3f3d3;
+}
+.single-card .article-stats > div:last-child {
+  background: #ffe68d;
+}
+.single-card .article-stats dt {
+  font-size: 1rem;
+  font-weight: 700;
+  color: inherit;
+}
+.single-card .article-stats dd {
+  font-size: clamp(1.3rem, 2.1vw, 2.15rem);
+  letter-spacing: -0.04em;
+  font-weight: 880;
+  line-height: 1.15;
+}
+.single-card .week-art {
+  position: absolute;
+  right: 4%;
+  width: 26%;
+  height: 84%;
+  top: 8%;
+}
+.arcade-lookup .pick-card {
+  position: relative;
+  border: 0;
+  background: #a7e6ff;
+  color: #201028;
+  min-height: 158px;
+  padding: 20px 35% 20px 20px;
+  gap: 12px;
+}
+.pick-card[data-slot="1"] {
+  background: #ffe396;
+}
+.pick-card[data-slot="2"] {
+  background: #dcbaff;
+}
+.pick-card .player {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  translate: 0 -50%;
+  width: 29%;
+  max-width: 128px;
+}
+.pick-card strong {
+  font-size: clamp(1.1rem, 1.55vw, 1.55rem);
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.pick-card strong span {
+  border-radius: 9px;
+  background: #281233;
+  color: #fff7eb;
+  flex: none;
+}
+.arcade-lookup .pick-card[aria-expanded="true"],
+.arcade-lookup .pick-card:hover:enabled {
+  box-shadow:
+    inset 0 0 0 3px #fff8ee,
+    0 5px #100416;
+}
+.examples .example-group {
+  padding: 0;
+  overflow: hidden;
+}
+.example-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #261132;
+  background: #d8b2ff;
+  font: 800 1.17rem var(--display);
+  text-transform: none;
+  letter-spacing: -0.01em;
+  padding: 10px 16px;
+}
+.example-group:nth-child(2) h3 {
+  background: #ffbfac;
+}
+.example-group:nth-child(3) h3 {
+  background: #a1f3d1;
+}
+.example-group .week-art {
+  width: 40px;
+}
+.examples .example-group a {
+  padding: 15px 18px;
+  font-weight: 680;
+}
+.examples .example-group a:focus-visible {
+  outline-offset: -3px;
+}
+.examples .example-group a:hover {
+  background: var(--color-surface-2);
+}
+.examples .example-group a > span:last-child {
+  font-size: 1.2rem;
+}
+.arcade-lookup .chart-panel {
+  background: linear-gradient(#2b1438, #200c2d);
+  border-color: #724684;
+  padding: clamp(10px, 1.4vw, 18px);
+  gap: 10px;
+}
+.lookup-progress:empty {
+  position: absolute;
+}
+.chart-panel .trend-chart {
+  margin-block: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #190921;
+  background-image: radial-gradient(#46274e 0.8px, transparent 1px);
+  background-size: 16px 16px;
+}
+.plot-key,
+.plot-key > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plot-key {
+  flex-wrap: wrap;
+  gap: 9px 20px;
+  font-weight: 690;
+}
+.plot-key > span {
+  min-width: 0;
+}
+.plot-key i {
+  width: 26px;
+  flex: none;
+  border-top: 3px solid;
+}
+.plot-key > :nth-child(2) i {
+  border-top-style: dashed;
+}
+.plot-key > :nth-child(3) i {
+  border-top-style: dotted;
+}
+.plot-key .peak-label {
+  margin-left: auto;
+  color: #ffe883;
+  background: #453045;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 0.93rem;
+}
+.chart-panel summary {
+  width: fit-content;
+  padding-block: 4px;
+  font-weight: 680;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pick-card .player {
+    transition: transform 0.18s ease;
+  }
+  .pick-card:hover .player {
+    transform: translateY(-5px) rotate(4deg);
+  }
+}
+@media (max-width: 840px) {
+  .arcade-lookup .pick-card {
+    min-height: 103px;
+    padding: 14px 94px 14px 16px;
+    gap: 6px;
+  }
+  .pick-card .player {
+    width: 70px;
+  }
+  .single-card .article-stats > div {
+    min-height: 0;
+    padding: 12px;
+  }
+  .single-card .week-art {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .arcade-lookup .single-card .article-stats {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .single-card .article-stats > div {
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .single-card .article-stats dt {
+    grid-column: 2;
+    font-size: 0.91rem;
+  }
+  .single-card .article-stats dd {
+    font-size: 1.12rem;
+    margin: 0;
+  }
+  .single-card .week-art {
+    display: block;
+    width: 26px;
+    left: 10px;
+  }
+  .plot-key .peak-label {
+    margin-left: 0;
+  }
+  .arcade-lookup .segments button {
+    padding-inline: 8px;
+  }
+  .arcade-lookup form {
+    padding: 10px;
+  }
+}
+
+/* The reading guide keeps linkable section headings for deep links. */
+.reader.arcade-guide {
+  max-width: 1050px;
+  margin: 0 auto 3rem;
+}
+.guide-cover {
+  position: relative;
+  background: linear-gradient(115deg, #d7aaff, #eedbff);
+  color: #271132;
+  border-radius: 20px;
+  box-shadow: 0 6px #110418;
+  padding: clamp(20px, 3vw, 40px) 31% clamp(20px, 3vw, 40px) clamp(20px, 3vw, 40px);
+}
+.guide-cover .week-art {
+  position: absolute;
+  right: 3%;
+  top: 5%;
+  height: 90%;
+  width: 25%;
+}
+.guide-cover p,
+.guide-cover a {
+  color: inherit;
+}
+.guide-cover p {
+  margin: 12px 0 0;
+  font-weight: 560;
+}
+.guide-cover a {
+  font-weight: 780;
+  text-underline-offset: 3px;
+}
+.guide-cover a:focus-visible {
+  outline-color: #30143d;
+}
+.arcade-guide nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 16px;
+}
+.arcade-guide nav a {
+  padding: 6px 15px;
+  text-decoration: none;
+  color: var(--color-text);
+  font-weight: 700;
+  border-radius: 9px;
+  border: 1px solid #946daf;
+}
+.arcade-guide nav a:hover {
+  background: #472859;
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  counter-reset: chapter;
+}
+.guide-grid section {
+  counter-increment: chapter;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 5px #110418;
+}
+.guide-grid section:last-child {
+  grid-column: 1/-1;
+}
+.guide-grid h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 830;
+  letter-spacing: -0.025em;
+  scroll-margin-top: 6rem;
+  margin: 0 0 14px;
+}
+.guide-grid h2::before {
+  content: "0" counter(chapter);
+  background: #a1f3d1;
+  color: #210f2d;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font: 800 1rem var(--font-mono);
+}
+.guide-grid section:nth-child(2) h2::before {
+  background: #ffe68d;
+}
+.guide-grid section:nth-child(3) h2::before {
+  background: #ffbba0;
+}
+.guide-grid section:nth-child(4) h2::before {
+  background: #a7e6ff;
+}
+.guide-grid section:last-child h2::before {
+  background: #d9b4ff;
+}
+.guide-grid p {
+  color: #e3d5ea;
+  margin: 0.6em 0 0;
+}
+@media (max-width: 760px) {
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+  .guide-grid section {
+    padding: 16px;
+  }
+  .guide-cover {
+    padding: 17px;
+  }
+  .guide-cover h1 {
+    min-height: 75px;
+    padding-right: 85px;
+  }
+  .guide-cover .week-art {
+    top: 13px;
+    right: 15px;
+    width: 76px;
+    height: 76px;
+  }
+  .arcade-guide nav a {
+    padding: 6px 9px;
+    font-size: 0.9rem;
+  }
+}

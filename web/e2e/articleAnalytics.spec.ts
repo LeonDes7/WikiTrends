@@ -270,6 +270,8 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
     if (path !== "/") expect(redirects).toContain(path + "/* /weekly/ 302");
     await page.goto(path === "/" ? path : path + "/");
     await expect(page).toHaveURL(baseURL + "/weekly/");
+    // A redirect can commit before the new document has parsed any islands.
+    await expect(page.locator(".week-scroll")).toBeVisible();
     await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   }
   const global = page.getByLabel("Find articles").filter({ visible: true }).first();

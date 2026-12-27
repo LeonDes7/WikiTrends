@@ -1,4 +1,5 @@
-import { articleColors } from "./ArticleChart";
+import { Picture, Player } from "./WeeklyArt";
+
 import { chartPoints, type ArticleSeries } from "../lib/articleSeries";
 import { formatInteger } from "../lib/format";
 import { serialize } from "../lib/articleCompare";
@@ -10,21 +11,33 @@ function stats(article: ArticleSeries) {
   const period = { daily: "day", weekly: "week", monthly: "month" }[article.granularity];
   return { period, total, summary, count: valid.length, length: points.length };
 }
-export function Metrics({ article }: { article: ArticleSeries }) {
+export function Metrics({
+  article,
+  illustrated = false,
+}: {
+  article: ArticleSeries;
+  illustrated?: boolean;
+}) {
   const { period, total, summary, count, length } = stats(article);
   return (
     <div className="stats-block">
       <dl className="article-stats">
         <div>
-          <dt>Views</dt>
+          <dt>Views{illustrated && <Picture kind="books" />}</dt>
           <dd>{formatInteger(total)}</dd>
         </div>
         <div>
-          <dt>Avg / {period}</dt>
+          <dt>
+            Avg / {period}
+            {illustrated && <Picture kind="stars" />}
+          </dt>
           <dd>{formatInteger(summary.average)}</dd>
         </div>
         <div>
-          <dt>Peak {period}</dt>
+          <dt>
+            Peak {period}
+            {illustrated && <Picture kind="trophy" />}
+          </dt>
           <dd>{formatInteger(summary.peakViews)}</dd>
         </div>
       </dl>
@@ -106,7 +119,12 @@ export function Examples() {
       <div className="compare-grid">
         {examples.map(([group, ...titles]) => (
           <div key={group} className="example-group">
-            <h3>{group}</h3>
+            <h3>
+              <Picture
+                kind={group === "Technology" ? "rocket" : group === "Sports" ? "trophy" : "stars"}
+              />
+              {group}
+            </h3>
             {[0, 2, 4].map((i) => {
               const pair = titles.slice(i, i + 2);
               const [left = "", right = ""] = pair;
@@ -148,12 +166,13 @@ export function EmptyCard({
     <button
       type="button"
       className="pick-card"
-      style={{ borderTopColor: articleColors[slot] }}
+      data-slot={slot}
       aria-expanded={active}
       disabled={disabled}
       onClick={choose}
     >
-      <span style={{ color: articleColors[slot] }}>
+      <Player slot={slot} />
+      <span>
         Article {slot + 1}
         {slot === 2 ? " · Optional" : ""}
       </span>
