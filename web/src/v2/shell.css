@@ -248,3 +248,82 @@ form:focus-within .key-help {
     font-size: 1.55rem;
   }
 }
+
+/* Keep the legacy daily site independent of the weekly theme. */
+body.v2 {
+  --color-bg: #190922;
+  --color-surface: #25102f;
+  --color-surface-2: #351a43;
+  --color-border: #573664;
+  --color-text: #fff6ed;
+  --color-muted: #d1bcd9;
+  --color-accent: #e1b5ff;
+  --color-accent-strong: #edceff;
+  --color-up: #86efb3;
+  --color-down: #ff939e;
+  background:
+    radial-gradient(ellipse at 68% 0%, #32123f 0, transparent 55%) no-repeat,
+    var(--color-bg);
+  color: var(--color-text);
+  --display: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+}
+.v2 .mast {
+  background: #1e0b29;
+  border-color: #795386;
+}
+.v2 .brand,
+.v2 h1,
+.v2 h2,
+.v2 .bar nav a {
+  font-family: var(--display);
+  font-weight: 850;
+}
+.v2 .brand {
+  font-size: 1.9rem;
+  color: var(--color-text);
+}
+.v2 .brand span {
+  color: inherit;
+}
+.v2 .brand svg {
+  margin-right: 10px;
+}
+.v2 .bar nav a {
+  font-size: 1.12rem;
+}
+.v2 .bar nav {
+  gap: 24px;
+}
+.v2 :is(.finder input, .week-nav select, .weekly .btn, .week-tools input, .week-pages select) {
+  border-radius: 9px;
+  border-color: #92729f;
+  background-color: #2a1437;
+  color: var(--color-text);
+}
+.v2 :is(.finder, .week-tools) input::placeholder {
+  color: #c4aecf;
+}
+.v2 .weekly .btn:enabled:hover,
+.v2 .weekly a.btn:hover {
+  background-color: #472859;
+  border-color: var(--color-accent);
+  text-decoration: none;
+}
+.v2 .bar .finder {
+  max-width: 320px;
+}
+@media (max-width: 1000px) {
+  .v2 .bar .finder {
+    max-width: none;
+  }
+  .v2 .bar nav {
+    gap: 0 16px;
+  }
+  .v2 .brand {
+    font-size: 1.55rem;
+  }
+  .v2 .brand svg {
+    width: 34px;
+    height: 34px;
+  }
+}
