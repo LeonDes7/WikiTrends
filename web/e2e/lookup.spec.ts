@@ -17,7 +17,9 @@ test("article lookup recovers from a blocked request under the preview CSP", asy
     const url = new URL(route.request().url());
     if (url.origin === baseURL) {
       if (route.request().resourceType() !== "document") return route.continue();
-      const response = await route.fetch();
+      // Let redirects reach the browser unchanged, as they do on the deployed origin.
+      const response = await route.fetch({ maxRedirects: 0 });
+      if (response.status() >= 300 && response.status() < 400) return route.fulfill({ response });
       return route.fulfill({
         response,
         headers: { ...response.headers(), "content-security-policy": policy },
