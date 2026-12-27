@@ -1,4 +1,4 @@
-import { Mascot } from "./WeeklyArt";
+import { Scout } from "./WeeklyArt";
 import { useMemo, useEffect, useRef, useState } from "react";
 import { align, type Selection } from "../lib/articleCompare";
 import type { ArticleSeries } from "../lib/articleSeries";
@@ -9,7 +9,7 @@ type Data = ReturnType<typeof align>;
 export function ChartLoader() {
   return (
     <div role="status" className="chart-loader">
-      <Mascot />
+      <Scout pose="read" />
       <span>Loading pageviews…</span>
     </div>
   );
