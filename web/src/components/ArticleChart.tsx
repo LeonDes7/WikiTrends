@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useRef, useState } from "react";
 import { align, type Selection } from "../lib/articleCompare";
 import type { ArticleSeries } from "../lib/articleSeries";
-import { formatInteger } from "../lib/format";
+import { formatDate, formatInteger } from "../lib/format";
 
 export const articleColors = ["#38bdf8", "#fbbf24", "#c4b5fd"];
 type Data = ReturnType<typeof align>;
@@ -16,7 +16,7 @@ function Plot({ data, colors }: { data: Data; colors: string[] }) {
     let dispose: (() => void) | undefined;
     import("./echartsRenderer")
       .then(({ mount }) => {
-        if (!cancelled) dispose = mount(target, data, colors, false);
+        if (!cancelled) dispose = mount(target, data, colors, false, "arcade");
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -45,6 +45,7 @@ export default function ArticleChart({
     [articles, selection.mode, selection.range],
   );
   const normalized = data.mode === "normalized";
+  const peak = data.series.length === 1 ? data.series[0]?.summary : undefined;
   return (
     <>
       <p className="text-muted">
@@ -56,6 +57,20 @@ export default function ArticleChart({
           Each article's peak is 100. A series without a positive peak has no normalized values.
         </p>
       )}
+      <div className="plot-key">
+        {data.series.map(({ topic }, i) => (
+          <span key={topic.slug}>
+            <i aria-hidden="true" style={{ color: colors[i] }} />
+            {topic.label}
+          </span>
+        ))}
+        {peak?.peakDate && peak.peakViews != null && (!normalized || peak.peakViews > 0) && (
+          <span className="peak-label">
+            <span aria-hidden="true">★</span> Peak · {formatDate(peak.peakDate)} ·{" "}
+            {formatInteger(peak.peakViews)} views
+          </span>
+        )}
+      </div>
       <Plot data={data} colors={colors} />
       <p className="text-sm text-muted">
         Gaps mark missing days or partial calendar periods. Weeks start on Monday. Day counts cover
