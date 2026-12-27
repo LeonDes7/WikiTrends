@@ -283,7 +283,11 @@ export default function WeeklyTable({ board }: { board: Board }) {
                   className="btn"
                   key={i}
                   aria-label={
-                    i === 0 ? "First page" : i === pages - 1 ? "Last page" : "Page " + (i + 1)
+                    i === 0
+                      ? "First page, 1"
+                      : i === pages - 1
+                        ? "Last page, " + pages
+                        : "Page " + (i + 1)
                   }
                   aria-current={page === i ? "page" : undefined}
                   onClick={() => go(i)}
