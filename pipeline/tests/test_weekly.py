@@ -218,3 +218,76 @@ def test_isolated_retention(tmp_path):
     assert f"bronze/top_day/{first}.json.gz" in old_keys - current
     assert f"silver/v2_observations/{first}.json.gz" in old_keys - current
     assert marker.read_bytes() == b"unreadable V1 fixture"
+
+
+def test_scheduled_repair_keeps_partial_progress_and_revises_once(tmp_path):
+    first, second = map(str, days(START)[:2])
+    fake = Weekly()
+    fake.responses = {first: [404] * 3, second: [404] * 4}
+    execute(tmp_path, fake, refresh=True)
+    original = index(tmp_path).weeks[0]
+    assert original.status == "incomplete"
+    partial = execute(tmp_path, fake, "weekly", scheduled=True)
+    assert (partial.top_requests, partial.weeks_published) == (2, 0)
+    assert index(tmp_path).weeks == [original]
+    fixed = execute(tmp_path, fake, "weekly", scheduled=True)
+    assert (fixed.top_requests, fixed.weeks_published) == (1, 1)
+    entry = index(tmp_path).weeks[0]
+    assert entry.status == "complete" and entry.revision == original.revision + 1
+    board = Board.model_validate_json(restore(tmp_path).read_bytes("export/" + entry.file))
+    assert board.week.missing_dates == []
+    assert board.records[0].observed_days == 7
+    assert board.records[0].observed_views == 7000
+    assert fake.calls[first] == 4 and fake.calls[second] == 5
+    noop = execute(tmp_path, fake, "weekly", scheduled=True)
+    assert noop.top_requests == noop.weeks_published == 0
+
+
+def test_scheduled_repair_and_current_week_share_checkpoint(tmp_path):
+    old = START - WEEK
+    fake = Weekly()
+    fake.responses = {str(old): [404] * 3}
+    execute(tmp_path, fake, start=old, refresh=True)
+    first = execute(tmp_path, fake, "weekly", scheduled=True)
+    assert first.weeks_published == 2
+    assert all(w.status == "complete" for w in index(tmp_path).weeks)
+
+
+def test_scheduled_repair_retries_invalid_and_short_days(tmp_path):
+    fake = Weekly()
+    fake.responses = {str(START): [404] * 3 + [0]}
+    execute(tmp_path, fake, refresh=True)
+    for size in (900, 899):
+        fake.size = size
+        counts = execute(tmp_path, fake, "weekly", scheduled=True)
+        assert counts.days_rejected == 1 and counts.weeks_published == 0
+        assert index(tmp_path).weeks[0].revision == 1
+    assert execute(tmp_path, Weekly(), "weekly", scheduled=True).weeks_published == 1
+
+
+def test_scheduled_new_week_waits_for_complete_coverage(tmp_path):
+    fake = Weekly()
+    fake.responses = {str(START): [404] * 3}
+    assert execute(tmp_path, fake, "weekly", scheduled=True).weeks_published == 0
+    assert not index(tmp_path).weeks
+    retry = execute(tmp_path, fake, "weekly", scheduled=True)
+    assert (retry.top_requests, retry.weeks_published) == (1, 1)
+
+
+def test_scheduled_new_week_does_not_pin_short_input(tmp_path):
+    execute(tmp_path, Weekly(899), "collect")
+    short = execute(tmp_path, Weekly(899), "weekly", scheduled=True)
+    assert short.days_rejected == 7 and short.weeks_published == 0
+    assert execute(tmp_path, Weekly(), "weekly", scheduled=True).weeks_published == 1
+
+
+def test_scheduled_rotates_past_persistent_gap(tmp_path):
+    old = START - WEEK
+    fake = Weekly()
+    fake.responses = {str(old): [404] * 9, str(START): [404] * 3}
+    for start in [old, START]:
+        execute(tmp_path, fake, start=start, refresh=True)
+    for _ in range(2):
+        result = execute(tmp_path, fake, "weekly", scheduled=True)
+        assert result.top_requests == 1
+    assert [w.status for w in index(tmp_path).weeks] == ["incomplete", "complete"]

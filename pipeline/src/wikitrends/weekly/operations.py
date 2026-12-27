@@ -141,16 +141,17 @@ def main() -> int:
             with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf8") as output:
                 print(f"stale={str(stale).lower()}", f"detail={detail}", sep="\n", file=output)
             return 0
-        counts = run(root, mode, destination=store)
+        scheduled = (
+            mode == "weekly"
+            and event == "schedule"
+            and os.environ["GITHUB_REF"] == "refs/heads/main"
+        )
+        counts = run(root, mode, destination=store, scheduled=scheduled)
         record = json.loads(next((root / "ops/runs").glob("*.json")).read_bytes())
         print(json.dumps(record, sort_keys=True))
         if counts.reason != "complete":
             return 1
-        if (
-            mode == "weekly"
-            and event == "schedule"
-            and os.environ["GITHUB_REF"] == "refs/heads/main"
-        ):
+        if scheduled:
             values = handoff(root, counts.weeks_published, os.environ["GITHUB_SHA"])
             with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf8") as output:
                 for key, value in values.items():
