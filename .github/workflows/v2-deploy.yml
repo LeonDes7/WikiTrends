@@ -140,15 +140,26 @@ jobs:
               [[ "$production_branch" == main ]]
               ACTIVE_URL=$(jq -er '.result.canonical_deployment.url' <<< "$metadata")
               ACTIVE_SHA=$(jq -er '.result.canonical_deployment.deployment_trigger.metadata.commit_hash' <<< "$metadata")
-              export ACTIVE_URL ACTIVE_SHA
+              ACTIVE_MESSAGE=$(jq -r '.result.canonical_deployment.deployment_trigger.metadata.commit_message // ""' <<< "$metadata")
+              export ACTIVE_URL ACTIVE_SHA ACTIVE_MESSAGE
               echo "Rollback deployment: $ACTIVE_URL" >> "$GITHUB_STEP_SUMMARY"
               decision=$(node scripts/pages-gate.ts)
+              publication=$(node scripts/pages-gate.ts --publication)
+              [[ "$publication" =~ ^wikitrends-v2-[a-f0-9]{64}$ ]]
+              current=$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project")
+              identity='.result | [.name, .production_branch, .canonical_deployment.id, .canonical_deployment.url, .canonical_deployment.deployment_trigger.metadata]'
+              [[ "$(jq -er '.result.canonical_deployment.id | strings | select(length > 0)' <<< "$metadata")" ]]
+              if [[ "$(jq -cS "$identity" <<< "$current")" != "$(jq -cS "$identity" <<< "$metadata")" ]]; then
+                echo "::error::Production changed during validation. Start a fresh run."
+                exit 1
+              fi
               if [[ "$decision" == unchanged ]]; then
                 echo "Already published or no data change: $SNAPSHOT_ID" >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               fi
               [[ "$decision" == publish ]]
-              pnpm exec wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch main
+              pnpm exec wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch main \
+                --commit-hash "$GITHUB_SHA" --commit-message "$publication"
               ;;
             *) exit 1 ;;
           esac

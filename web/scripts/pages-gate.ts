@@ -1,6 +1,7 @@
 // Runs inside the Pages concurrency lock, after the verified V2 build.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { parseBoard, parseWeeklyIndex, type Board, type Entry } from "../src/lib/weeklyData.ts";
 import { exclusion } from "../src/lib/audience.ts";
@@ -84,31 +85,63 @@ export async function decide(
   return changed || (!sourceRun && sha !== activeSha);
 }
 
+const root = "dist/data/v2/";
+const index = "meta/weeks.json";
+const manifest = "meta/publication.json";
+const digest = (data: string) => createHash("sha256").update(data).digest("hex");
+const local = (name: string) => readFileSync(root + name, "utf8");
+
+function publication() {
+  const archive = parseWeeklyIndex(JSON.parse(local(index)));
+  const files = [index, ...ordered(archive).map((entry) => entry.file)];
+  const hashes = Object.fromEntries(files.map((file) => [file, digest(local(file))]));
+  const body = JSON.stringify(hashes);
+  writeFileSync(root + manifest, body);
+  return "wikitrends-v2-" + digest(body);
+}
+
+export async function activeReader(origin: string, message: string, request = fetch) {
+  assert(/^https:\/\/[a-f0-9]{8}\.wikitrends\.pages\.dev$/.test(origin), "Invalid deployment");
+  const id = new URL(origin).hostname.slice(0, 8);
+  async function read(file: string, expected: string) {
+    assert(/^[a-f0-9]{64}$/.test(expected), "Missing publication checksum");
+    const url = "https://wikitrends.pages.dev/data/v2/" + file + "?deployment=" + id;
+    const response = await request(url, {
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
+    assert(response.status === 200, "Production data HTTP " + response.status);
+    const body = await response.text();
+    assert.equal(digest(body), expected, "Production data does not match active deployment");
+    return JSON.parse(body);
+  }
+
+  // Only the pre-manifest deployment can bootstrap, and only with its pinned index.
+  if (id === "d7a7c901") {
+    const checksum = "37b5294fe5adb400e0a3e9a8e5093c9da5d75777522a2fdfbf2404d2d8e9ef27";
+    return (file: string) => {
+      assert(file === index, "Bootstrap with the unchanged production snapshot first");
+      return read(file, checksum);
+    };
+  }
+  const match = /^wikitrends-v2-([a-f0-9]{64})$/.exec(message);
+  assert(match, "Missing active publication metadata");
+  const hashes: Record<string, string> = await read(manifest, match[1] ?? "");
+  return (file: string) => read(file, hashes[file] ?? "");
+}
+
 async function main() {
   const env = process.env;
-  const origin = env.ACTIVE_URL ?? "";
-  assert(
-    /^https:\/\/[a-f0-9]{8}\.wikitrends\.pages\.dev$/.test(origin),
-    "Expected immutable Pages deployment",
-  );
+  const live = await activeReader(env.ACTIVE_URL ?? "", env.ACTIVE_MESSAGE ?? "");
   const sha = env.GITHUB_SHA;
   assert(sha && env.ACTIVE_SHA);
   const source = env.SOURCE_RUN ?? "";
   if (env.GITHUB_EVENT_NAME === "schedule") assert(source, "Missing source run");
-  const local = (name: string) => JSON.parse(readFileSync("dist/data/v2/" + name, "utf8"));
-  async function live(name: string) {
-    const response = await fetch(origin + "/data/v2/" + name, {
-      redirect: "error",
-      signal: AbortSignal.timeout(20000),
-    });
-    assert(response.ok, "Cannot verify active deployment");
-    return response.json();
-  }
-  const index = "meta/weeks.json";
   const publish = await decide(
-    parseWeeklyIndex(local(index)),
+    parseWeeklyIndex(JSON.parse(local(index))),
     parseWeeklyIndex(await live(index)),
-    (e) => local(e.file),
+    (e) => JSON.parse(local(e.file)),
     (e) => live(e.file),
     source,
     sha,
@@ -116,4 +149,7 @@ async function main() {
   );
   console.log(publish ? "publish" : "unchanged");
 }
-if (import.meta.main) await main();
+if (import.meta.main) {
+  if (process.argv[2] === "--publication") console.log(publication());
+  else await main();
+}
