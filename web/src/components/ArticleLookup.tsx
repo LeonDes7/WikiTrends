@@ -1,3 +1,4 @@
+import { Player, Picture } from "./WeeklyArt";
 import { ComparisonSummary, Metrics, Examples, EmptyCard } from "./ComparisonCards";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { lookup, LookupFailure, type SearchPage } from "../lib/lookup";
@@ -360,9 +361,12 @@ export default function ArticleLookup() {
   }
   const longer: RangeKey | undefined = ranges[ranges.indexOf(selection.range) + 1];
   return (
-    <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
+    <div className="arcade-lookup grid min-w-0 gap-3 [overflow-wrap:anywhere]">
       <div className="article-head">
-        <h1>{compareView ? "Compare articles" : single ? "Article trends" : "Find an article"}</h1>
+        <h1>
+          <Picture kind={compareView ? "stars" : single ? "rocket" : "library"} />
+          {compareView ? "Compare articles" : single ? "Article trends" : "Find an article"}
+        </h1>
         {single && (
           <button
             type="button"
@@ -410,6 +414,7 @@ export default function ArticleLookup() {
             return (
               <section className="metric-card" key={color} style={{ borderTopColor: color }}>
                 <div className="card-head">
+                  {compareView && <Player slot={i} />}
                   <h2 style={{ color }}>{a.title}</h2>
                   <button
                     className="text-accent"
@@ -431,7 +436,7 @@ export default function ArticleLookup() {
                   </button>
                 </div>
                 <WikipediaLink title={a.title} />
-                <Metrics article={a} />
+                <Metrics article={a} illustrated={single} />
                 {a.redirected && (
                   <small>
                     Redirected from {a.requested}. Counts exclude redirects and former titles.
@@ -443,16 +448,15 @@ export default function ArticleLookup() {
         </div>
       )}
       <div className="flex flex-wrap gap-x-2 text-muted text-sm">
-        Wikimedia receives your search text or article title and IP address. WikiTrends does not
-        keep search text in the address bar or in browser storage once a search starts. Your browser
-        may keep its own autofill or search history. Opened articles are cached in this browser for
-        up to 24 hours; use the button below to clear them. Selected titles appear in the address
-        bar and browser history so you can share them.
+        Wikimedia receives your search text or article title and IP address.
         <details>
           <summary className="text-accent cursor-pointer">Privacy &amp; data usage</summary>
           <p>
-            Requests go directly from your browser to Wikimedia. Opened article data stays in this
-            browser for up to 24 hours.{" "}
+            Requests go directly from your browser to Wikimedia. WikiTrends does not keep search
+            text in the address bar or browser storage once a search starts. Your browser may keep
+            autofill or search history. Selected titles appear in the address bar and browser
+            history so you can share them. Opened article data may be cached in this browser for up
+            to 24 hours. Use Clear cached article data in the search form to remove it.{" "}
             <a className="text-accent underline" href="/about/#privacy">
               Learn more
             </a>
@@ -553,7 +557,7 @@ export default function ArticleLookup() {
         </form>
       )}
       {compareView && !selected.length && !showSearch && <Examples />}
-      <p role="status" className="min-h-5">
+      <p role="status" className="lookup-progress">
         {busy}
       </p>
       {busy && selected.length > 0 && !articles.length && !errors.length && (
@@ -615,7 +619,7 @@ export default function ArticleLookup() {
         </>
       )}
       {articles.length > 0 && (
-        <section className="panel min-w-0 p-4 grid gap-4">
+        <section className="chart-panel panel min-w-0 p-4 grid gap-4">
           <Controls selection={selection} change={change} />
           <ArticleChart colors={colors} articles={articles} selection={selection} />
           {articles.length > 1 && <ComparisonSummary articles={articles} />}
