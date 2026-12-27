@@ -58,3 +58,18 @@ in-flight jobs. For rollback use Cloudflare Pages → wikitrends → Deployments
 roll back to the previous healthy production deployment recorded in the run
 summary. Verify /weekly/, the archive and article lookup. Keep all historical
 snapshots and deployments. Resolve the failure before resuming automation.
+
+## Private deployment checks
+
+Keep Pages preview access restricted. Create a dedicated Cloudflare Access
+service token for WikiTrends. Add a Service Auth policy including only this
+token to the existing Access application for `*.wikitrends.pages.dev`.
+Keep the existing human sign-in policy. Set the Client ID and Client Secret as
+`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in the GitHub environment
+`v2-publish`. Both scheduled and manual production checks use that environment.
+Rotate the pair before expiration. Never put either value in logs or source.
+
+If the gate reports a redirect or denial, verify the token, its expiry and the
+application policy. Do not disable Access. After merging, start a fresh manual
+production run on main with the current validated snapshot. Check the summary
+and verify anonymous requests to the deployment URL still require sign-in.
