@@ -181,3 +181,79 @@ export function Picture({ kind }: { kind: keyof typeof pictures }) {
     </svg>
   );
 }
+
+// Props and expressions share the header owl's 20-pixel sprite.
+export function Scout({
+  pose,
+}: {
+  pose: "search" | "read" | "lost" | "error" | "calendar" | "teach";
+}) {
+  return (
+    <svg
+      className={"week-art scout scout-" + pose}
+      viewBox="0 0 36 34"
+      width="64"
+      height="60"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      <Spark x={0} y={11} size={0.65} />
+      <Spark x={30} y={24} size={0.6} />
+      <g transform="translate(8 7)">
+        <Owl />
+      </g>
+      {pose === "search" && (
+        <g stroke={ink} strokeWidth="1.5">
+          <path fill="#ffbd43" d="M27 18h3v2h2v2h2v4h-4v-2h-2v-2h-2z" />
+          <path fill="#8bebff" fillOpacity=".72" d="M21 10h7v2h2v7h-2v2h-7v-2h-2v-7h2z" />
+          <path stroke="white" d="M22 16v-3h3" />
+        </g>
+      )}
+      {pose === "lost" && (
+        <path
+          fill="#ffdb59"
+          stroke={ink}
+          strokeWidth=".7"
+          d="M26 0h8v2h2v5h-2v2h-3v3h-3V7h3V5h2V3h-5v2h-3V2h1zm2 13h3v3h-3z"
+        />
+      )}
+      {pose === "error" && (
+        <>
+          <Spark x={14} y={0} />
+          <Spark x={28} y={3} size={0.75} />
+          {[10, 18].map((x) => (
+            <path
+              key={x}
+              transform={"translate(" + x + " 12)"}
+              fill={ink}
+              d="M1 1h2v2h2V1h2v2H5v2h2v2H5V5H3v2H1V5h2V3H1z"
+            />
+          ))}
+        </>
+      )}
+      {pose === "calendar" && (
+        <g stroke={ink}>
+          <path fill="#ffefce" d="M13 20h17v12H13z" />
+          <path fill="#ff7295" d="M13 19h17v5H13z" />
+          <path strokeWidth="2" d="M17 17v4m9-4v4m-10 7h3m5 0h3" />
+          <path fill="none" d="M22 24l-2 4h3l-2 5" />
+        </g>
+      )}
+      {pose === "teach" && (
+        <>
+          <path fill={ink} d="M3 5L18 0l15 5-6 2v4l-9-2-9 2V7z" />
+          <path stroke="#ffd05c" strokeWidth="2" d="M30 5v9m-2 0h4" />
+          <path fill="none" stroke={ink} d="M10 12h7v6h-7zM19 12h7v6h-7zM17 14h2" />
+        </>
+      )}
+      {(pose === "read" || pose === "teach") && (
+        <g stroke={ink}>
+          <path fill="#fa7192" d="M5 21h10l3 2 3-2h10v10h-9l-4 2-4-2H5z" />
+          <path fill="#fff1ce" d="M7 19h7l4 2 4-2h7v10h-7l-4 2-4-2H7z" />
+          <path d="M18 21v10m-9-8h6m-6 3h5m7-3h6m-5 3h5" stroke="#ae7187" />
+          <path className="turn-page" fill="#fffdfa" d="M18 21l8-4v10l-8 4z" />
+        </g>
+      )}
+    </svg>
+  );
+}
