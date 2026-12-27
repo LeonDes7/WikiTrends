@@ -750,3 +750,103 @@ body.v2 {
     font-size: 0.9rem;
   }
 }
+
+/* Keep chart updates inside the plot, with no extra height in the document. */
+.chart-stage {
+  position: relative;
+  min-width: 0;
+}
+.chart-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: 12px;
+  background: rgba(25, 9, 33, 0.87);
+  color: #fff6ed;
+  font-weight: 750;
+}
+.chart-loader svg {
+  width: 48px;
+  height: 48px;
+}
+.chart-loader::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #ffe68d;
+  box-shadow:
+    -17px 0 #d8b2ff,
+    17px 0 #a1f3d1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chart-loader svg {
+    animation: owl-hop 0.85s steps(5) infinite alternate;
+  }
+  .chart-loader::after {
+    animation: pixel-pulse 0.85s steps(3) infinite alternate;
+  }
+}
+@keyframes owl-hop {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+@keyframes pixel-pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.plot-key > span:has(.series-peak) {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.series-peak {
+  font-weight: 600;
+  font-size: 0.89rem;
+}
+.pending-card .card-head {
+  justify-content: flex-start;
+  min-height: 40px;
+  color: var(--color-muted);
+}
+.pending-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 36px;
+}
+.pending-stats span {
+  height: 56px;
+  border-radius: 12px;
+  background: #dbb6ff;
+  opacity: 0.28;
+}
+.pending-stats span:nth-child(2) {
+  background: #a3f3d3;
+}
+.pending-stats span:last-child {
+  background: #ffe68d;
+}
+.single-card .pending-stats span {
+  height: 108px;
+}
+@media (max-width: 600px) {
+  .single-card .pending-stats {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .single-card .pending-stats span {
+    height: 35px;
+  }
+}
