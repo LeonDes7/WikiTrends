@@ -359,6 +359,7 @@ test("comparison starters wait for a choice and keep series colors aligned", asy
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("link", { name: /Minecraft vs Roblox/ }).click();
   await expect(page.locator(".article-stats")).toHaveCount(2, { timeout: 12000 });
+  await expect(page.locator(".series-peak")).toHaveCount(2);
   await expect(page.locator(".trend-chart canvas")).toBeVisible();
   await expect(page.locator(".metric-card h2").first()).toHaveCSS("color", "rgb(56, 189, 248)");
   expect(new URL(page.url()).searchParams.get("titles")).toBe("Minecraft|Roblox");
@@ -452,4 +453,40 @@ test("clear cached article data removes stored entries and reports success", asy
   await page.goto("/article/?titles=Alpha");
   await expect(page.locator(".trend-chart canvas")).toBeVisible();
   expect(pageviewRequests()).toBeGreaterThan(before);
+});
+
+test("article loading stays inside the chart and range changes preserve scroll", async ({
+  page,
+  baseURL,
+}) => {
+  await mock(page, baseURL);
+  await page.setViewportSize({ width: 1100, height: 500 });
+  let resume!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("https://wikimedia.org/**", async (route) => {
+    await hold;
+    await route.fallback();
+  });
+  await page.goto("/article/?titles=Beta&range=7d");
+  await expect(page.locator(".chart-panel .chart-loader")).toBeVisible();
+  await expect(page.locator("#article-query")).toHaveCount(0);
+  resume();
+  const plot = page.locator(".trend-chart canvas");
+  await expect(plot).toBeVisible({ timeout: 12000 });
+  const before = await page.locator(".chart-panel").evaluate((el) => {
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - 120,
+      behavior: "instant",
+    });
+    return window.scrollY;
+  });
+  expect(before).toBeGreaterThan(0);
+  const button = page.getByRole("button", { name: "30d", exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".chart-panel .chart-loader")).toHaveCount(0, { timeout: 12000 });
+  await expect(plot).toBeVisible();
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(4);
 });
