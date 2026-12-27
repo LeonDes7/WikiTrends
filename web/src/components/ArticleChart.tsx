@@ -111,7 +111,7 @@ export default function ArticleChart({
         Gaps mark missing days or partial calendar periods. Weeks start on Monday. Day counts cover
         only the requested dates.
       </p>
-      <details className="min-w-0">
+      <details key={JSON.stringify(data.series.map((s) => s.topic.slug))} className="min-w-0">
         <summary className="cursor-pointer text-accent">View pageview counts</summary>
         <div className="overflow-auto" tabIndex={0} role="region" aria-label="Article data">
           <table className="w-full text-left">
