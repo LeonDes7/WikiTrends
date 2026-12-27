@@ -1,4 +1,4 @@
-import { Player, Picture } from "./WeeklyArt";
+import { Player, Picture, Scout } from "./WeeklyArt";
 import { ComparisonSummary, Metrics, Examples, EmptyCard } from "./ComparisonCards";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { lookup, LookupFailure, type SearchPage } from "../lib/lookup";
@@ -51,12 +51,14 @@ export function FailurePanel({
   if (error.kind === "excluded")
     return (
       <p className="panel p-5" role="alert">
+        <Scout pose="error" />
         {messages.excluded} Try a different article.
       </p>
     );
   return (
     <section className="panel p-5 grid gap-3">
       <div role="alert">
+        <Scout pose="error" />
         <h2 className="font-semibold text-lg">Could not load {title}</h2>
         <p className="text-muted">{messages[error.kind]}</p>
       </div>
@@ -122,6 +124,7 @@ export function SearchResults({
         </button>
       ) : (
         <p role="status" className="text-muted">
+          {!results.titles.length && <Scout pose="lost" />}
           {results.titles.length
             ? "All results shown."
             : "No articles found. Try a different title."}
@@ -615,6 +618,7 @@ export default function ArticleLookup() {
       )}
       {compareView && !selected.length && !showSearch && <Examples />}
       <p role="status" className="lookup-progress">
+        {busy === searching && <Scout pose="search" />}
         {loading ? "" : busy}
       </p>
       {errors.map(({ title, error }) => (
