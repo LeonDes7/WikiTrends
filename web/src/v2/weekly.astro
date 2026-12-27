@@ -1,4 +1,5 @@
 ---
+import { Scout } from "../components/WeeklyArt";
 import Base from "../layouts/Base.astro";
 import { snapshot } from "../lib/weeklySnapshot";
 
@@ -64,6 +65,7 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
           </div>
           {week.status === "incomplete" && (
             <p class="missing-week">
+              <Scout pose="calendar" />
               <strong>Incomplete week.</strong> Rankings exclude{" "}
               {week.missing_dates.map((d) => day.format(new Date(d))).join(" and ")}. Wikimedia’s
               daily list may have been delayed, unavailable, or too short to verify. Missing days
