@@ -1,6 +1,12 @@
 import { selectWeek } from "../lib/weeklySelect";
 import type { Entry } from "../lib/weeklyData";
 import { weekLink } from "../lib/weeklyLinks";
+const date = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
 export default function WeekSelector({
   entries,
   current,
@@ -34,7 +40,7 @@ export default function WeekSelector({
                 const status = statuses.get(d);
                 return (
                   <option key={d} value={d} disabled={!status}>
-                    {d}
+                    {date.format(new Date(d))}
                     {status === "complete" ? "" : " · " + (status ?? "withheld")}
                   </option>
                 );

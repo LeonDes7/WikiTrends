@@ -107,3 +107,31 @@ test("full-week metrics and filtering preserve official rank and history", async
   await page.getByRole("link", { name: "Latest week" }).click();
   await expect(page).toHaveURL(/\/weekly\/$/);
 });
+
+test("movement and page size reset pagination without changing the summary", async ({ page }) => {
+  await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await page.getByLabel("Rows per page").selectOption("25");
+  await page.getByRole("button", { name: "Page 2", exact: true }).click();
+  await expect(page.locator("tbody th").first()).toHaveText("26");
+  await page.getByRole("button", { name: "Rising", exact: true }).click();
+  await expect(page.getByText("No matching articles")).toBeVisible();
+  await page.getByRole("button", { name: "All articles" }).click();
+  await expect(page.locator("tbody th").first()).toHaveText("1");
+  await expect(page.locator("tbody tr")).toHaveCount(25);
+  await expect(page.locator(".week-metrics strong").last()).toHaveText("105");
+});
+
+test("compact rankings expand on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  const streak = page.getByRole("button", { name: "Streak (weeks)" });
+  await expect(streak).toBeHidden();
+  await page.getByRole("button", { name: /More columns/ }).click();
+  await expect(streak).toBeVisible();
+  await page.getByRole("button", { name: /Fewer columns/ }).click();
+  await expect(streak).toBeHidden();
+  await page.getByRole("button", { name: /Week highlights/ }).click();
+  await expect(page.locator(".week-metrics")).toBeVisible();
+});
