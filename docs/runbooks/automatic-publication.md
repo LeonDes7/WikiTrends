@@ -59,17 +59,19 @@ roll back to the previous healthy production deployment recorded in the run
 summary. Verify /weekly/, the archive and article lookup. Keep all historical
 snapshots and deployments. Resolve the failure before resuming automation.
 
-## Private deployment checks
+## Private previews and production verification
 
-Keep Pages preview access restricted. Create a dedicated Cloudflare Access
-service token for WikiTrends. Add a Service Auth policy including only this
-token to the existing Access application for `*.wikitrends.pages.dev`.
-Keep the existing human sign-in policy. Set the Client ID and Client Secret as
-`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in the GitHub environment
-`v2-publish`. Both scheduled and manual production checks use that environment.
-Rotate the pair before expiration. Never put either value in logs or source.
+Leave preview protection on. No Access service token is needed. Production
+uploads include a SHA-256 manifest of the public weekly index and boards.
+The Pages commit message holds the manifest digest. The gate reads only
+from https://wikitrends.pages.dev and rejects redirects and checksum mismatches.
+It rechecks the active deployment identity before uploading. Avoid concurrent
+dashboard changes because the final check and upload are separate operations.
 
-If the gate reports a redirect or denial, verify the token, its expiry and the
-application policy. Do not disable Access. After merging, start a fresh manual
-production run on main with the current validated snapshot. Check the summary
-and verify anonymous requests to the deployment URL still require sign-in.
+For the first rollout from d7a7c901, manually publish the same verified snapshot
+(v2lake-20261226T033419Z-30be1b) on main. Only that legacy deployment has a
+pinned index. It cannot supply authenticated revised boards. After publishing,
+check the Pages commit message starts with wikitrends-v2- and repeat the same
+run to verify an unchanged decision. On mismatch check Pages metadata, caching
+and the active release. Do not relax validation. Rolling back to other legacy
+deployments requires a separately reviewed pin before publishing again.
