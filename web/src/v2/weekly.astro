@@ -5,7 +5,6 @@ import { snapshot } from "../lib/weeklySnapshot";
 import WeeklyTable from "../components/WeeklyTable";
 import WeekSelector from "../components/WeekSelector";
 
-import { coverage, published } from "../lib/weeklyFormat";
 import "./weekly.css";
 export function getStaticPaths() {
   return [undefined, "methodology", ...snapshot().index.weeks.map((e) => e.week_start)].map(
@@ -17,6 +16,12 @@ const slug = Astro.params.slug;
 const method = slug === "methodology";
 const board = slug ? boards.find((b) => b.week.week_start === slug) : latest;
 const week = board?.week;
+const day = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
 const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly rankings";
 ---
 
@@ -30,28 +35,38 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
       <a href={method ? "/weekly/" : "/about/#methodology"}>
         {method ? "Back to weekly rankings" : "How it works"}
       </a>
-    </div>
-    {!method && !board && <p>No weeks published yet.</p>}
-    {week && board && (
-      <>
+      {week && (
         <WeekSelector
           entries={index.weeks}
           current={week.week_start}
           withheld={index.withheld_weeks}
           client:load
         />
-        <section>
-          <h2>
-            {week.week_start} to {week.week_end} UTC
-          </h2>
+      )}
+    </div>
+    {!method && !board && <p>No weeks published yet.</p>}
+    {week && board && (
+      <>
+        <section class="week-info">
+          <div class="week-date">
+            <h2>{day.formatRange(new Date(week.week_start), new Date(week.week_end))} · UTC</h2>
+            <span class:list={["week-status", { complete: week.status === "complete" }]}>
+              {week.status === "complete" ? "Complete" : "Incomplete"} ·{" "}
+              {week.observed_dates.length}/7 days
+            </span>
+            <span>
+              Updated{" "}
+              <time datetime={week.published_at}>
+                {day.format(new Date(week.published_at))} ·{" "}
+                {new Date(week.published_at).toISOString().slice(11, 16)} UTC
+              </time>
+            </span>
+          </div>
           {week.status === "incomplete" && (
             <p class="missing-week">
               <strong>Incomplete week.</strong> Missing {week.missing_dates.join(", ")}.
             </p>
           )}
-          <p>
-            {coverage(week)} · Updated <time datetime={week.published_at}>{published(week)}</time>
-          </p>
           <p>Only daily top 1,000 appearances count. Views may be partial.</p>
           <details>
             <summary>Data details</summary>
