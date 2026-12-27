@@ -43,6 +43,7 @@ test("article lookup recovers from a blocked request under the preview CSP", asy
     return route.abort();
   });
   await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   const search = page.getByRole("searchbox", { name: "Find articles" });
   await search.fill("Test");
   await search.press("Enter");
