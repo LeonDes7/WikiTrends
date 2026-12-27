@@ -68,8 +68,9 @@ export default function WeeklyHeader({ path }: { path: string }) {
             event.preventDefault();
             const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
             if (!q) return;
-            sendPendingSearch(q);
-            location.assign("/article/");
+            // If storage is blocked, the query cannot be handed over. Send the visitor to the
+            // search box instead. The hash carries no query, so nothing about the search reaches the URL.
+            location.assign(sendPendingSearch(q) ? "/article/" : "/article/#search-again");
           }}
         >
           <input

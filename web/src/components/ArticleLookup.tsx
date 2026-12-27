@@ -297,6 +297,13 @@ export default function ArticleLookup() {
   }, [open]);
   useEffect(() => {
     // A search started from the site header arrives here once, without a query in the URL.
+    if (location.hash === "#search-again") {
+      setNotice(
+        "Your browser blocked session storage, so your search was not carried over. Enter it again.",
+      );
+      requestAnimationFrame(() => document.getElementById("article-query")?.focus());
+      return;
+    }
     const text = takePendingSearch();
     if (text && !parse(location.search).titles.length) {
       setQuery(text);

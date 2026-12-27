@@ -214,6 +214,8 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
     ).toBeLessThanOrEqual(1);
   }
   async function menu() {
+    // After a navigation, zero hydrating islands can also mean the new document has not parsed the header yet.
+    await expect(page.locator("#nav")).toBeAttached();
     await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
     const button = page.getByRole("button", { name: "Toggle navigation" });
     if (await button.isVisible()) await button.click();
@@ -363,4 +365,77 @@ test("header search keeps the query out of the URL even before scripts load", as
   await finder.press("Enter");
   await expect(page).toHaveURL(/\/weekly\/$/);
   await context.close();
+});
+
+test("header search falls back to the search box when session storage is blocked", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext(baseURL ? { baseURL } : {});
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+  });
+  await mock(page, baseURL);
+  await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  const finder = page.getByLabel("Find articles").filter({ visible: true }).first();
+  await finder.fill("Alpha");
+  await finder.press("Enter");
+  await expect(page).toHaveURL(baseURL + "/article/#search-again");
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.getByRole("searchbox", { name: /Search English/ })).toBeFocused();
+  await expect(page.getByText("Your browser blocked session storage")).toBeVisible();
+  const input = page.getByRole("searchbox", { name: /Search English/ });
+  await input.fill("Alpha");
+  await input.press("Enter");
+  await expect(page.locator("#suggestions button")).toBeVisible();
+  await context.close();
+});
+
+async function storedArticleCount(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const request = indexedDB.open("wikitrends-articles");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains("series")) {
+            db.close();
+            resolve(0);
+            return;
+          }
+          const get = db.transaction("series").objectStore("series").get("fifo");
+          get.onsuccess = () => {
+            db.close();
+            resolve(((get.result as unknown[] | undefined) ?? []).length);
+          };
+        };
+      }),
+  );
+}
+
+test("clear cached article data removes stored entries and reports success", async ({
+  page,
+  baseURL,
+}) => {
+  const log = await mock(page, baseURL);
+  const pageviewRequests = () => log.external.filter((url) => url.includes("wikimedia.org")).length;
+  await page.goto("/article/?titles=Alpha");
+  await expect(page.locator(".trend-chart canvas")).toBeVisible();
+  expect(await storedArticleCount(page)).toBeGreaterThan(0);
+  const before = pageviewRequests();
+  await page.goto("/article/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear cached article data" }).click();
+  await expect(page.getByText("Cached article data cleared.", { exact: true })).toBeVisible();
+  expect(await storedArticleCount(page)).toBe(0);
+  await page.goto("/article/?titles=Alpha");
+  await expect(page.locator(".trend-chart canvas")).toBeVisible();
+  expect(pageviewRequests()).toBeGreaterThan(before);
 });
