@@ -472,6 +472,27 @@ test("clear cached article data removes stored entries and reports success", asy
   expect(pageviewRequests()).toBeGreaterThan(before);
 });
 
+test("privacy stays below article search and toggles in place", async ({ page }) => {
+  await page.goto("/article/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  const toggle = page.getByText("Privacy & data usage", { exact: true });
+  const position = () =>
+    toggle.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left, top: rect.top + window.scrollY };
+    });
+  const before = await position();
+  const clear = page.getByRole("button", { name: "Clear cached article data" });
+  expect(before.top).toBeGreaterThan(
+    await clear.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY),
+  );
+  await toggle.click();
+  await expect(page.getByText(/Requests go directly from your browser/)).toBeVisible();
+  expect(await position()).toEqual(before);
+  await toggle.click();
+  await expect(page.getByText(/Requests go directly from your browser/)).toBeHidden();
+});
+
 test("article loading stays inside the chart and range changes preserve scroll", async ({
   page,
   baseURL,
