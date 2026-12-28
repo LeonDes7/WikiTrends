@@ -45,7 +45,6 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.week-nav .btn,
 .week-tools .btn {
   display: inline-flex;
   align-items: center;
@@ -207,7 +206,25 @@
   min-height: 34px;
 }
 .week-pages nav {
+  flex-wrap: nowrap;
   gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #190a24;
+}
+.v2 .weekly .week-pages nav select {
+  width: 9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: #250e33;
+  background: #e1b5ff;
+  border-color: #e1b5ff;
+  cursor: pointer;
+}
+.week-pages nav .btn {
+  width: 2.75rem;
+  font-size: 1.2rem;
 }
 .week-pages .btn {
   border: 1px solid transparent;
@@ -230,8 +247,7 @@
   background: var(--color-surface-2);
   color: var(--color-text);
 }
-.week-filters button[aria-pressed="true"],
-.week-pages button[aria-current] {
+.week-filters button[aria-pressed="true"] {
   color: #260d36;
   background: #e3bbff;
 }
@@ -312,9 +328,6 @@
   .week-nav {
     width: 100%;
   }
-  .week-nav .btn {
-    font-size: 0.85rem;
-  }
 
   .week-tools .week-extra {
     display: inline-flex;
@@ -339,9 +352,6 @@
     font-size: 0.85rem;
     padding: 6px 4px;
   }
-  .week-pages nav {
-    flex-wrap: nowrap;
-  }
   .week-pages nav .btn {
     min-width: 26px;
     padding: 4px;
@@ -364,7 +374,6 @@
   .week-pages nav button {
     flex: auto;
   }
-  .week-nav .btn,
   .week-tools .btn {
     padding: 6px 8px;
   }
@@ -471,11 +480,7 @@
   .week-nav select {
     flex-basis: 100%;
   }
-  .week-nav select {
-    order: -1;
-  }
-  .week-tools .btn,
-  .week-nav .btn {
+  .week-tools .btn {
     flex: 1;
   }
 }
@@ -608,7 +613,6 @@
   border-radius: 9px;
   padding-inline: 13px;
 }
-.week-pages .btn[aria-current="page"],
 .week-filters button[aria-pressed="true"] {
   background: #e1b5ff;
   color: #250e33;

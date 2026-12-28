@@ -172,7 +172,6 @@ export default function WeeklyTable({ board }: { board: Board }) {
       });
   }, [records, query, sort, asc, filter]);
   const pages = Math.ceil(matches.length / size);
-  const start = Math.max(0, Math.min(page - 1, pages - 3));
   const rows = matches.slice(page * size, (page + 1) * size);
   const comparison = useMemo(() => compareLink(records), [records]);
   function go(i: number, keepColumn = false) {
@@ -281,32 +280,17 @@ export default function WeeklyTable({ board }: { board: Board }) {
             >
               ‹
             </button>
-            {Array.from({ length: pages }, (_, i) => {
-              if (i !== 0 && i !== pages - 1 && (i < start || i >= start + 3)) {
-                return i === start - 1 || i === start + 3 ? (
-                  <span key={i} aria-hidden="true">
-                    …
-                  </span>
-                ) : null;
-              }
-              return (
-                <button
-                  className="btn"
-                  key={i}
-                  aria-label={
-                    i === 0
-                      ? "First page, 1"
-                      : i === pages - 1
-                        ? "Last page, " + pages
-                        : "Page " + (i + 1)
-                  }
-                  aria-current={page === i ? "page" : undefined}
-                  onClick={() => go(i)}
-                >
-                  {i + 1}
-                </button>
-              );
-            })}
+            <select
+              aria-label="Ranking page"
+              value={page + 1}
+              onChange={(e) => go(Number(e.target.value) - 1)}
+            >
+              {Array.from({ length: pages }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  Page {i + 1} / {pages}
+                </option>
+              ))}
+            </select>
             <button
               className="btn"
               aria-label="Next page"

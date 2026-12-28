@@ -76,9 +76,11 @@ test("weekly archive, partial coverage and paged results", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await expect(page.locator("tbody tr").first()).toContainText("101");
-  await page.getByRole("link", { name: /Previous week/ }).click();
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await picker.selectOption("2026-11-30");
   await expect(page).toHaveURL(/2026-11-30\/$/);
   await expect(page.locator(".missing-week")).toHaveCount(0);
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await page.getByLabel("Published week").selectOption("2026-12-14");
   await expect(page).toHaveURL(/2026-12-14\/$/);
 });
@@ -92,9 +94,9 @@ test("full-week metrics and filtering preserve official rank and history", async
   const highlights = page.locator(".week-metrics strong");
   await expect(highlights).toHaveText(["Synthetic 1", "Unavailable", "Unavailable", "105"]);
   const rank = page.locator("tbody th").first();
-  await page.getByRole("button", { name: "Last page" }).click();
+  await page.getByLabel("Ranking page", { exact: true }).selectOption("2");
   await expect(rank).toHaveText("101");
-  await page.getByRole("button", { name: "First page" }).click();
+  await page.getByRole("button", { name: "Previous page" }).click();
   await expect(rank).toHaveText("1");
   const filter = page.getByLabel("Filter by article title");
   await filter.fill("Synthetic 105");
@@ -109,21 +111,29 @@ test("full-week metrics and filtering preserve official rank and history", async
   await expect(rank).toHaveText("105");
   const selector = page.getByLabel("Published week");
   await expect(selector.locator('option[value="2026-12-07"]')).toBeDisabled();
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await selector.selectOption("2026-11-30");
   await expect(highlights.last()).toHaveText("4");
   await page.goBack();
   await expect(highlights.last()).toHaveText("105");
   await page.goForward();
   await expect(highlights.last()).toHaveText("4");
-  await page.getByRole("link", { name: "Latest week" }).click();
-  await expect(page).toHaveURL(/\/weekly\/$/);
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await selector.selectOption("2026-12-14");
+  await expect(page).toHaveURL(/2026-12-14\/$/);
 });
 
 test("movement and page size reset pagination without changing the summary", async ({ page }) => {
   await page.goto("/weekly/");
   await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await page.getByLabel("Rows per page").selectOption("25");
-  await page.getByRole("button", { name: "Page 2", exact: true }).click();
+  const pager = page.getByRole("navigation", { name: "Ranking pages" });
+  const width = await pager.evaluate((el) => el.getBoundingClientRect().width);
+  const jump = page.getByLabel("Ranking page", { exact: true });
+  await jump.selectOption("5");
+  await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
+  await jump.selectOption("2");
+  expect(await pager.evaluate((el) => el.getBoundingClientRect().width)).toBe(width);
   await expect(page.locator("tbody th").first()).toHaveText("26");
   await page.getByRole("button", { name: "Rising", exact: true }).click();
   await expect(page.getByText("No matching articles")).toBeVisible();

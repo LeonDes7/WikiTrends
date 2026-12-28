@@ -112,7 +112,8 @@ it("shows all weeks newest first, skipping withheld dates", () => {
     weeks: [current, "2026-11-30"],
   });
   const html = render(<WeekSelector entries={index.weeks} current="2026-11-30" />);
-  expect(html).toContain("Next week");
+  expect(html).toContain("Published week");
+  expect(html).not.toContain("<a ");
   expect(html).not.toContain("Previous week");
   expect(html).not.toContain("2026-12-07");
   expect(coverage(board.week)).toContain("6 of 7");
