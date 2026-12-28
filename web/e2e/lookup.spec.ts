@@ -56,6 +56,10 @@ test("article lookup recovers from a blocked request under the preview CSP", asy
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("heading", { name: "Resolved" })).toBeVisible();
   await page.getByText("View pageview counts").click();
+  const counts = page.getByLabel("Pageview counts page", { exact: true });
+  if (await counts.isVisible()) {
+    await counts.selectOption({ index: (await counts.locator("option").count()) - 1 });
+  }
   await expect(page.getByRole("cell", { name: "42", exact: true })).toBeVisible();
   expect(attempts).toBe(2);
   expect(unexpected).toEqual([]);

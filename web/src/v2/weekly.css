@@ -38,8 +38,7 @@
   padding-block: 5px;
 }
 .week-nav,
-.week-tools,
-.week-pages nav {
+.week-tools {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -51,9 +50,7 @@
   justify-content: center;
 }
 .week-nav select,
-.week-nav option,
-.week-pages nav select,
-.week-pages nav option {
+.week-nav option {
   font-size: 1rem;
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-variant-numeric: tabular-nums;
@@ -208,22 +205,6 @@
   min-width: 34px;
   min-height: 34px;
 }
-.week-pages nav {
-  flex-wrap: nowrap;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 12px;
-  background: #190a24;
-}
-.week-pages nav select {
-  width: 9rem;
-  text-align: center;
-  cursor: pointer;
-}
-.week-pages nav .btn {
-  width: 2.75rem;
-  font-size: 1.2rem;
-}
 .week-pages .btn {
   border: 1px solid transparent;
   color: var(--color-text);
@@ -350,10 +331,6 @@
     font-size: 0.85rem;
     padding: 6px 4px;
   }
-  .week-pages nav .btn {
-    min-width: 26px;
-    padding: 4px;
-  }
   .week-pages {
     justify-content: space-between;
   }
@@ -365,13 +342,6 @@
     font-size: 1.05rem;
   }
 
-  .week-pages nav {
-    width: 100%;
-    gap: 4px;
-  }
-  .week-pages nav button {
-    flex: auto;
-  }
   .week-tools .btn {
     padding: 6px 8px;
   }
