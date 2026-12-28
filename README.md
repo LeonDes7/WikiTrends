@@ -1,40 +1,109 @@
 # WikiTrends
 
-Explore [weekly English Wikipedia rankings](https://wikitrends.pages.dev/weekly/),
-look up articles and compare pageviews. The archive covers 54 weeks with up to
-1,000 eligible articles per week. Missing observations appear as gaps.
-WikiTrends is independent of the Wikimedia Foundation.
+[![WikiTrends owl and two pageview curves](docs/images/wikitrends-banner.svg)](https://wikitrends.pages.dev/weekly/)
 
-## Automatic publication
+**What caught Wikipedia readers’ attention this week?** Explore the weekly leaderboard,
+follow an article’s rise and fall, or compare readership across three topics.
 
-GitHub Actions runs V2 ingestion on Monday, Tuesday and Thursday at 12:00 UTC.
-When a successful scheduled run on main publishes new or revised data, the
-deployment workflow verifies the snapshot, rankings and audience exclusions.
-It skips unchanged data and keeps the current site online if validation fails.
-The daily 14:00 UTC monitor checks snapshot freshness.
+[**Weekly rankings**](https://wikitrends.pages.dev/weekly/) · [Find an article](https://wikitrends.pages.dev/article/) · [Compare articles](https://wikitrends.pages.dev/article/?compare=1) · [How it works](https://wikitrends.pages.dev/about/)
 
-See the [publication runbook](docs/runbooks/automatic-publication.md) for the
-activation switches, verification steps, manual deployment and rollback.
+## Explore the data
+
+| View | What you can do |
+| --- | --- |
+| Weekly rankings | Browse 54 weeks of English Wikipedia history, with up to 1,000 eligible articles per week. Filter by rank changes, new entries and returning articles. |
+| Article trends | Look up articles beyond the leaderboard. Explore seven days to three years of pageviews and find the peak day, week or month. |
+| Compare | Plot up to three articles on one chart. Share a link with the selected titles, time range and scale. |
+
+**Try it** — [Compare Minecraft and Roblox over 30 days](https://wikitrends.pages.dev/article/?compare=1&titles=Minecraft%7CRoblox&range=30d&mode=absolute).
+Start with **Absolute** to see which article drew more views. Switch to **Normalized**
+to see whether interest rose at the same time. Each article’s own positive peak becomes 100.
+
+### Why a ranking and a chart can show different totals
+
+The leaderboard sums views on days an article appeared in Wikimedia’s daily
+Top 1,000. If an article appeared only on Monday and Thursday, its weekly ranking
+counts those two days. Its article chart can include views from all seven days.
+
+A **complete week** means all seven daily lists were available. An **incomplete week**
+has five or six lists. Open **Data details** to see the missing dates. Missing
+observations appear as gaps. Pageviews count page loads, including repeat visits.
+
+[Read the ranking methodology](METHODOLOGY.md) · [Inspect the weekly JSON index](https://wikitrends.pages.dev/data/v2/meta/weeks.json)
 
 ## Architecture
 
+WikiTrends combines scheduled batch processing with on-demand article lookups.
+Cloudflare Pages serves the prebuilt rankings. The browser handles sorting,
+filtering and pagination locally. No always-running application server is required.
+
 ```mermaid
-flowchart LR
-  A[Wikimedia APIs] --> B[Python ingestion]
-  B --> C[Python rankings and DuckDB checks]
-  C --> D[Validated Parquet]
-  D --> E[Versioned JSON]
-  E --> F[Astro and React]
-  F --> G[Static Cloudflare Pages]
-  D --> H[GitHub Releases snapshots]
-  H --> B
+flowchart TD
+    A[Wikimedia daily Top 1000] --> B[Python ingestion and validation]
+    B --> C[Clean observations and rank articles]
+    C --> D[DuckDB writes Parquet]
+    C --> E[Python exports weekly JSON]
+    D --> F[Verified snapshots on GitHub Releases]
+    E --> F
+    F --> G[Astro build and audience filtering]
+    G --> H[Cloudflare Pages]
+    H --> I[React dashboard]
+    I <-->|Search and article pageviews| J[Wikimedia APIs]
+    I <-->|Article cache| K[IndexedDB]
 ```
 
-The batch pipeline computes every ranking before the site builds. The browser searches
-Wikipedia, requests article pageviews from Wikimedia and loads ECharts on demand.
-There is no request-time WikiTrends backend, tracking or sign-in.
-The hosting budget target is $0 per month. See [methodology](METHODOLOGY.md) and
-[measured benchmarks](docs/benchmarks/README.md).
+### Inside the data lake
+
+| Layer | What a record represents | Format |
+| --- | --- | --- |
+| Bronze | A daily API response, including rejected responses for inspection | Gzip-compressed JSON |
+| Silver | An article’s appearance on one daily list | Parquet and compressed JSON |
+| Gold | An article’s rank, observed views and movement for one week | Parquet with JSON week metadata |
+| Export | A weekly leaderboard or the archive index | JSON |
+
+[Python calculates the rankings](pipeline/src/wikitrends/weekly/rank.py).
+[DuckDB writes Zstandard-compressed Parquet](pipeline/src/wikitrends/weekly/parquet.py)
+and [Python serializes the same records to JSON](pipeline/src/wikitrends/weekly/publish.py).
+[Verification checks](pipeline/src/wikitrends/weekly/verify.py) compare the two representations.
+
+Each [V2 release](https://github.com/LeonDes7/WikiTrends/releases) has a
+`v2lake-` tag and a manifest mapping file paths to SHA-256 hashes and storage locations.
+Snapshots can reuse unchanged files from earlier releases. See the
+[recovery guide](docs/runbooks/snapshots.md) before removing older releases.
+
+### Inside the browser
+
+The [Astro build](web/src/lib/weeklySnapshot.ts) applies audience rules and
+recalculates public ranks, movement and streaks. React handles interactions,
+and Apache ECharts loads when a chart is needed. The [article lookup](web/src/lib/lookup.ts)
+sends searches and article requests directly to Wikimedia. The browser caches
+up to 20 article datasets for 24 hours in IndexedDB.
+
+## Automatic publication
+
+GitHub Actions schedules ingestion on **Monday, Tuesday and Thursday at 12:00 UTC**.
+The daily **14:00 UTC** monitor checks snapshot freshness.
+
+1. Restore the previous snapshot and collect missing daily lists.
+2. Check the next week and revisit one incomplete historical week per scheduled run.
+   Keep partially recovered days for the next attempt.
+3. Validate complete new or revised rankings before publishing them to Cloudflare Pages.
+   Unchanged data skips deployment. Failed validation leaves the existing site online.
+
+Pull requests run Python checks on Linux and Windows, frontend checks, dbt tests,
+an ingestion dry run, workflow and secret checks, and desktop and mobile browser tests.
+
+[View workflow runs](https://github.com/LeonDes7/WikiTrends/actions) · [Publication and rollback guide](docs/runbooks/automatic-publication.md)
+
+## Repository guide
+
+| Path | Start here for |
+| --- | --- |
+| [pipeline/](pipeline/) | Python ingestion, ranking, validation and snapshot storage |
+| [web/](web/) | Astro pages, React components, TypeScript and chart rendering |
+| [config/](config/) and [schemas/](schemas/) | Pipeline settings and data contracts |
+| [.github/workflows/](.github/workflows/) | CI, scheduled jobs and deployment |
+| [docs/](docs/) | Runbooks, engineering decisions and benchmarks |
 
 ## Local development
 
@@ -78,6 +147,8 @@ See [Contributing](CONTRIBUTING.md) for hooks and the
 - [Roadmap](ROADMAP.md), [benchmarks](docs/benchmarks/README.md) and [engineering history](docs/archive/README.md)
 
 ## License
+
+WikiTrends is independent of the Wikimedia Foundation.
 
 Code: [Apache-2.0](LICENSE). Published analytics data: CC0 where eligible
 ([DATA_LICENSE.md](DATA_LICENSE.md)). Source data: Wikimedia Foundation and Wikidata, CC0.
