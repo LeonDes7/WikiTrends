@@ -322,12 +322,6 @@
 .example-group a > span:last-child {
   color: var(--color-accent);
 }
-.key-help {
-  visibility: hidden;
-}
-form:focus-within .key-help {
-  visibility: visible;
-}
 @media (max-width: 840px) {
   .compare-grid {
     grid-template-columns: 1fr;

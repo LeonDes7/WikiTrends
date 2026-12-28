@@ -524,22 +524,6 @@ export default function ArticleLookup() {
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-x-2 text-muted text-sm">
-        Wikimedia receives your search text or article title and IP address.
-        <details>
-          <summary className="text-accent cursor-pointer">Privacy &amp; data usage</summary>
-          <p>
-            Requests go directly from your browser to Wikimedia. WikiTrends does not keep search
-            text in the address bar or browser storage once a search starts. Your browser may keep
-            autofill or search history. Selected titles appear in the address bar and browser
-            history so you can share them. Opened article data may be cached in this browser for up
-            to 24 hours. Use Clear cached article data in the search form to remove it.{" "}
-            <a className="text-accent underline" href="/about/#privacy">
-              Learn more
-            </a>
-          </p>
-        </details>
-      </div>
       {showSearch && (
         <form
           className="grid gap-3 max-w-3xl"
@@ -605,9 +589,9 @@ export default function ArticleLookup() {
               Search
             </button>
           </div>
-          <p className="key-help text-muted text-sm">
-            Press Enter to search, then use ↑ and ↓ to browse results.
-          </p>
+          {results && results.titles.length > 0 && (
+            <p className="text-muted text-sm">Use ↑ and ↓ to browse results.</p>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -725,6 +709,22 @@ export default function ArticleLookup() {
           Clear selection
         </button>
       )}
+      <div className="grid gap-1 text-muted text-sm">
+        Wikimedia receives your search text or article title and IP address.
+        <details className="min-w-0">
+          <summary className="text-accent cursor-pointer">Privacy &amp; data usage</summary>
+          <p>
+            Requests go directly from your browser to Wikimedia. WikiTrends does not keep search
+            text in the address bar or browser storage once a search starts. Your browser may keep
+            autofill or search history. Selected titles appear in the address bar and browser
+            history so you can share them. Opened article data may be cached in this browser for up
+            to 24 hours. Use Clear cached article data in the search form to remove it.{" "}
+            <a className="text-accent underline" href="/about/#privacy">
+              Learn more
+            </a>
+          </p>
+        </details>
+      </div>
     </div>
   );
 }

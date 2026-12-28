@@ -51,7 +51,10 @@
   justify-content: center;
 }
 .week-nav select,
-.week-nav option {
+.week-nav option,
+.week-pages nav select,
+.week-pages nav option {
+  font-size: 1rem;
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
@@ -212,14 +215,9 @@
   border-radius: 12px;
   background: #190a24;
 }
-.v2 .weekly .week-pages nav select {
+.week-pages nav select {
   width: 9rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
   text-align: center;
-  color: #250e33;
-  background: #e1b5ff;
-  border-color: #e1b5ff;
   cursor: pointer;
 }
 .week-pages nav .btn {
