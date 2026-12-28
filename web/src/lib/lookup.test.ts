@@ -100,7 +100,7 @@ it("encodes search input and returns titles only", async () => {
   request.mockResolvedValueOnce(
     Response.json({ query: { search: [{ title: "Example", pageid: 1, ns: 0 }] } }),
   );
-  expect(await setup().search("a&origin=bad")).toEqual({ titles: ["Example"], nextOffset: null });
+  expect(await setup().search("a&origin=bad")).toEqual({ titles: ["Example"] });
   const url = new URL(String(request.mock.calls[0]?.[0]));
   expect(url.origin + url.pathname).toBe("https://en.wikipedia.org/w/api.php");
   expect(url.searchParams.getAll("origin")).toEqual(["*"]);
@@ -121,7 +121,7 @@ it.each([429, 503])("honors numeric and HTTP-date Retry-After on %i", async (sta
     await vi.advanceTimersByTimeAsync(89999);
     expect(request).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    await expect(pending).resolves.toEqual({ titles: [], nextOffset: null });
+    await expect(pending).resolves.toEqual({ titles: [] });
     await vi.advanceTimersByTimeAsync(1000);
   }
 });

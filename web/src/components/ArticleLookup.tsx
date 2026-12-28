@@ -1,4 +1,3 @@
-import Pager from "./Pager";
 import { Player, Picture, Scout } from "./WeeklyArt";
 import { ComparisonSummary, Metrics, Examples, EmptyCard } from "./ComparisonCards";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
@@ -79,33 +78,15 @@ export function FailurePanel({
     </section>
   );
 }
-type Results = SearchPage & { text: string; start?: number };
 export function SearchResults({
   results,
-  more,
-  pending = false,
   choose,
 }: {
-  results: Results;
-  pending?: boolean;
-  more: () => void;
+  results: SearchPage;
   choose: (title: string) => void;
 }) {
-  const pages = Math.max(1, Math.ceil(results.titles.length / 10));
-  const [page, setPage] = useState(Math.min(pages - 1, Math.floor((results.start ?? 0) / 10)));
   return (
     <section className="grid gap-2">
-      <Pager
-        label="Search results"
-        pending={pending}
-        total={
-          results.totalHits ? Math.max(pages + 1, Math.ceil(results.totalHits / 10)) : undefined
-        }
-        page={page}
-        pages={pages}
-        go={setPage}
-        more={results.nextOffset !== null ? more : undefined}
-      />
       {results.titles.length > 0 && (
         <ul
           id="suggestions"
@@ -122,7 +103,7 @@ export function SearchResults({
             ]?.focus();
           }}
         >
-          {results.titles.slice(page * 10, page * 10 + 10).map((title) => (
+          {results.titles.slice(0, 10).map((title) => (
             <li key={title}>
               <button
                 className="text-left w-full text-accent p-3 hover:bg-surface-2"
@@ -134,14 +115,10 @@ export function SearchResults({
           ))}
         </ul>
       )}
-      {results.nextOffset === null && (
+      {!results.titles.length && (
         <p role="status" className="text-muted">
-          {!results.titles.length && <Scout pose="lost" />}
-          {results.titles.length
-            ? pages === 1
-              ? "All results shown."
-              : "All results loaded."
-            : "No articles found. Try a different title."}
+          <Scout pose="lost" />
+          No articles found. Try a different title.
         </p>
       )}
     </section>
@@ -234,7 +211,7 @@ export default function ArticleLookup() {
     return { articles, errors };
   }, [outcomes]);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Results>();
+  const [results, setResults] = useState<SearchPage>();
   const [problem, setProblem] = useState<Failure>();
 
   const [busy, setBusy] = useState(selection.titles.length ? loadingMessage : "");
@@ -356,24 +333,18 @@ export default function ArticleLookup() {
     }
   }, []);
 
-  async function search(text: string, previous?: Results) {
+  async function search(text: string) {
     const id = ++generation.current;
     setProblem(undefined);
     setBusy(searching);
-    if (!previous) setResults(undefined);
+    setResults(undefined);
     try {
-      const result = await lookup.search(text, previous?.nextOffset ?? 0);
-      if (id === generation.current)
-        setResults({
-          ...result,
-          start: previous?.titles.length ?? 0,
-          text,
-          titles: distinct([...(previous?.titles ?? []), ...result.titles]),
-        });
+      const result = await lookup.search(text);
+      if (id === generation.current) setResults({ titles: distinct(result.titles) });
     } catch (e) {
       if (id === generation.current) {
         if (failure(e).kind === "excluded") setQuery("");
-        setProblem({ title: text, error: failure(e), retry: () => void search(text, previous) });
+        setProblem({ title: text, error: failure(e), retry: () => void search(text) });
       }
     } finally {
       if (id === generation.current) setBusy("");
@@ -671,10 +642,7 @@ export default function ArticleLookup() {
           )}
           {!replaceTitle && !selected.length && <p>Choose an article to see pageviews.</p>}
           <SearchResults
-            key={results.start}
-            pending={busy === searching}
             results={results}
-            more={() => void search(results.text, results)}
             choose={(title) => {
               chosenColor.current = slot === undefined ? undefined : articleColors[slot];
               void open({

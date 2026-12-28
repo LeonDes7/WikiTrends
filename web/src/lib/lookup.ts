@@ -9,7 +9,7 @@ const action = "https://en.wikipedia.org/w/api.php";
 const metrics =
   "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/";
 const compact = (date: string) => date.replaceAll("-", "");
-export type SearchPage = { titles: string[]; nextOffset: number | null; totalHits?: number };
+export type SearchPage = { titles: string[] };
 
 function page(value: unknown) {
   const { title, pageid, ns, missing, invalid: bad } = object(value);
@@ -72,41 +72,26 @@ export function createLookupClient() {
       });
     const data = await send(url, "action");
     if (data.error) invalid();
-    return { result: object(data.query), continuation: data.continue };
+    return { result: object(data.query) };
   }
-  async function search(input: string, offset = 0): Promise<SearchPage> {
+  async function search(input: string): Promise<SearchPage> {
     const text = input.trim().slice(0, maxTitleLength);
     if (blocked(text)) throw new LookupFailure("excluded");
-    if (!text) return { titles: [], nextOffset: null };
-    if (!Number.isSafeInteger(offset) || offset < 0) invalid();
-    const { result, continuation } = await query({
+    if (!text) return { titles: [] };
+    const { result } = await query({
       list: "search",
       srsearch: text,
       srnamespace: "0",
       srprop: "",
-      srinfo: "totalhits",
+      srsort: "relevance",
       srlimit: "10",
-      sroffset: String(offset),
     });
     if (!Array.isArray(result.search) || result.search.length > 10) invalid();
     const titles = result.search
       .map(page)
       .filter((p) => !blocked(p.title, p.pageId))
       .map((p) => p.title);
-    const next = continuation === undefined ? null : object(continuation).sroffset;
-    if (
-      next !== null &&
-      (typeof next !== "number" || !Number.isSafeInteger(next) || next <= offset)
-    )
-      invalid();
-    const hits = result.searchinfo == null ? undefined : object(result.searchinfo).totalhits;
-    return {
-      titles: [...new Set(titles)],
-      nextOffset: next,
-      ...(typeof hits === "number" && Number.isSafeInteger(hits) && hits > 0
-        ? { totalHits: hits }
-        : {}),
-    };
+    return { titles: [...new Set(titles)] };
   }
   async function load(requested: string, range: RangeKey, endDate: string): Promise<ArticleSeries> {
     const end = Date.parse(endDate);
