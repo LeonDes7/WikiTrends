@@ -130,3 +130,17 @@ it("renders the accessible normalized table with observed counts and gaps", () =
   ])
     expect(html).toContain(text);
 });
+
+it("limits article suggestions to ten rows", () => {
+  const titles = Array.from({ length: 21 }, (_, i) => "Entry " + (i + 1));
+  const html = render(
+    <SearchResults
+      results={{ text: "q", titles, nextOffset: null }}
+      more={() => {}}
+      choose={() => {}}
+    />,
+  );
+  expect(html.match(/<li>/g)).toHaveLength(10);
+  expect(html).not.toContain("Entry 11");
+  expect(html).toContain("Search results page");
+});

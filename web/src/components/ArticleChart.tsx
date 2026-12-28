@@ -1,3 +1,4 @@
+import Pager from "./Pager";
 import { Scout } from "./WeeklyArt";
 import { useMemo, useEffect, useRef, useState } from "react";
 import { align, type Selection } from "../lib/articleCompare";
@@ -51,6 +52,58 @@ function Plot({ data, colors, loading }: { data: Data; colors: string[]; loading
       <div className="trend-chart min-w-0" aria-hidden="true" ref={node} />
       {(loading || mounted !== data) && <ChartLoader />}
     </div>
+  );
+}
+
+function Counts({ data }: { data: Data }) {
+  const [page, setPage] = useState(0);
+  const normalized = data.mode === "normalized";
+  const size = Math.max(1, Math.floor(10 / Math.max(1, data.series.length)));
+  const pages = Math.ceil(data.dates.length / size);
+  const current = Math.min(page, Math.max(0, pages - 1));
+  const start = current * size;
+  const dates = data.dates.slice(start, start + size);
+  return (
+    <>
+      <Pager label="Pageview counts" page={current} pages={pages} go={setPage} />
+      <div className="overflow-auto" tabIndex={0} role="region" aria-label="Article data">
+        <table className="w-full text-left">
+          <caption>
+            {normalized ? "Normalized values and views" : "Pageviews"} by period (UTC)
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Period start</th>
+              <th scope="col">Article</th>
+              <th scope="col">Views</th>
+              {normalized && <th scope="col">0–100</th>}
+              <th scope="col">Days observed / expected</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dates.map((date, offset) =>
+              data.series.map((s) => {
+                const i = start + offset;
+                const point = s.byDate.get(date);
+                return (
+                  <tr key={date + s.topic.slug}>
+                    <th scope="row" className="whitespace-nowrap">
+                      {date}
+                    </th>
+                    <td>{s.topic.label}</td>
+                    <td>{formatInteger(s.raw[i])}</td>
+                    {normalized && <td>{s.values[i]?.toFixed(1) ?? "—"}</td>}
+                    <td>{point ? point.observedDays + " / " + point.expectedDays : "—"}</td>
+                    <td>{point?.partial ? "Partial" : point?.complete ? "Complete" : "Missing"}</td>
+                  </tr>
+                );
+              }),
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -113,44 +166,7 @@ export default function ArticleChart({
       </p>
       <details key={JSON.stringify(data.series.map((s) => s.topic.slug))} className="min-w-0">
         <summary className="cursor-pointer text-accent">View pageview counts</summary>
-        <div className="overflow-auto" tabIndex={0} role="region" aria-label="Article data">
-          <table className="w-full text-left">
-            <caption>
-              {normalized ? "Normalized values and views" : "Pageviews"} by period (UTC)
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Period start</th>
-                <th scope="col">Article</th>
-                <th scope="col">Views</th>
-                {normalized && <th scope="col">0–100</th>}
-                <th scope="col">Days observed / expected</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.dates.map((date, i) =>
-                data.series.map((s) => {
-                  const point = s.byDate.get(date);
-                  return (
-                    <tr key={date + s.topic.slug}>
-                      <th scope="row" className="whitespace-nowrap">
-                        {date}
-                      </th>
-                      <td>{s.topic.label}</td>
-                      <td>{formatInteger(s.raw[i])}</td>
-                      {normalized && <td>{s.values[i]?.toFixed(1) ?? "—"}</td>}
-                      <td>{point ? point.observedDays + " / " + point.expectedDays : "—"}</td>
-                      <td>
-                        {point?.partial ? "Partial" : point?.complete ? "Complete" : "Missing"}
-                      </td>
-                    </tr>
-                  );
-                }),
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Counts key={selection.range} data={data} />
       </details>
     </>
   );

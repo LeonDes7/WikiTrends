@@ -1051,3 +1051,53 @@ body.v2 {
     opacity: 0.78;
   }
 }
+
+.v2 .page-picker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline-start: auto;
+  padding: 3px;
+  border-radius: 12px;
+  background: #190a24;
+}
+.v2 .page-picker select,
+.v2 .page-picker option {
+  font:
+    600 1rem ui-monospace,
+    "Cascadia Mono",
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.v2 .page-picker select {
+  width: 11rem;
+  min-width: 0;
+  padding: 4px 8px;
+  text-align: center;
+  cursor: pointer;
+  border: 1px solid #92729f;
+  border-radius: 9px;
+  background-color: #2a1437;
+  color: var(--color-text);
+}
+.v2 .page-picker .btn {
+  width: 2.75rem;
+  min-width: 2rem;
+  padding: 4px;
+  font-size: 1.2rem;
+}
+.arcade-lookup .page-picker {
+  margin-block: 8px;
+}
+@media (max-width: 420px) {
+  .v2 .page-picker .btn {
+    width: 2rem;
+  }
+  .v2 .page-picker select {
+    font-size: 0.875rem;
+    padding-inline: 4px;
+  }
+}

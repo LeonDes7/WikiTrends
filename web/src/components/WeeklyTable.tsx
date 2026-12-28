@@ -1,3 +1,4 @@
+import Pager from "./Pager";
 import { Picture } from "./WeeklyArt";
 import { useMemo, useRef, useState } from "react";
 import type { Board, Leader } from "../lib/weeklyData";
@@ -270,37 +271,7 @@ export default function WeeklyTable({ board }: { board: Board }) {
             ))}
           </select>
         </label>
-        {pages > 1 && (
-          <nav aria-label="Ranking pages">
-            <button
-              className="btn"
-              aria-label="Previous page"
-              disabled={!page}
-              onClick={() => go(page - 1)}
-            >
-              ‹
-            </button>
-            <select
-              aria-label="Ranking page"
-              value={page + 1}
-              onChange={(e) => go(Number(e.target.value) - 1)}
-            >
-              {Array.from({ length: pages }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  Page {i + 1} / {pages}
-                </option>
-              ))}
-            </select>
-            <button
-              className="btn"
-              aria-label="Next page"
-              disabled={page === pages - 1}
-              onClick={() => go(page + 1)}
-            >
-              ›
-            </button>
-          </nav>
-        )}
+        <Pager label="Ranking" page={page} pages={pages} go={go} />
       </div>
       {expanded && (
         <small className="week-hint">Swipe across the table for daily ranks and streaks →</small>

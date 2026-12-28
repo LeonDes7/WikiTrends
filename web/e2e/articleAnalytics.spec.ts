@@ -118,7 +118,10 @@ test("keeps charts lazy, pages search, compares titles and reuses IndexedDB on r
     await page.getByRole("button", { name: "Search", exact: true }).click();
   };
   await search();
-  await page.getByRole("button", { name: "Load more" }).click();
+  await page
+    .getByRole("navigation", { name: "Search results pages" })
+    .getByRole("button", { name: "Next page" })
+    .click();
   await expect(page.getByText("All results shown.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Alpha" })).toHaveCount(1);
   expect(log.chart()).toEqual([]);
@@ -132,12 +135,18 @@ test("keeps charts lazy, pages search, compares titles and reuses IndexedDB on r
   await expect(page.locator(".metric-card")).toHaveCount(1);
   await expect(page.locator(".pick-card")).toHaveCount(2);
   await search();
-  await page.getByRole("button", { name: "Load more" }).click();
+  await page
+    .getByRole("navigation", { name: "Search results pages" })
+    .getByRole("button", { name: "Next page" })
+    .click();
   await page.getByRole("button", { name: "Beta" }).click();
   await expect(page.getByRole("heading", { name: "Beta" })).toBeVisible({ timeout: 12000 });
   await page.getByRole("button", { name: "Normalized" }).click();
   expect(new URL(page.url()).searchParams.get("titles")).toBe("Alpha|Beta");
   await page.getByText("View pageview counts").click();
+  await expect(page.locator('[aria-label="Article data"] tbody tr')).toHaveCount(10);
+  const counts = page.getByLabel("Pageview counts page", { exact: true });
+  await counts.selectOption({ index: (await counts.locator("option").count()) - 1 });
   await expect(page.getByRole("cell", { name: "100.0", exact: true })).toHaveCount(2);
   await expect(page.locator(".trend-chart canvas")).toBeVisible();
   await accessible(page);
