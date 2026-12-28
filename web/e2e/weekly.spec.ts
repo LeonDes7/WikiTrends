@@ -76,9 +76,11 @@ test("weekly archive, partial coverage and paged results", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await expect(page.locator("tbody tr").first()).toContainText("101");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await picker.selectOption("2026-11-30");
   await expect(page).toHaveURL(/2026-11-30\/$/);
   await expect(page.locator(".missing-week")).toHaveCount(0);
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await page.getByLabel("Published week").selectOption("2026-12-14");
   await expect(page).toHaveURL(/2026-12-14\/$/);
 });
@@ -109,12 +111,14 @@ test("full-week metrics and filtering preserve official rank and history", async
   await expect(rank).toHaveText("105");
   const selector = page.getByLabel("Published week");
   await expect(selector.locator('option[value="2026-12-07"]')).toBeDisabled();
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await selector.selectOption("2026-11-30");
   await expect(highlights.last()).toHaveText("4");
   await page.goBack();
   await expect(highlights.last()).toHaveText("105");
   await page.goForward();
   await expect(highlights.last()).toHaveText("4");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await selector.selectOption("2026-12-14");
   await expect(page).toHaveURL(/2026-12-14\/$/);
 });
