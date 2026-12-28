@@ -72,7 +72,8 @@ it("shows paging and comparison controls", () => {
         choose={() => {}}
       />,
     );
-    expect(html.includes("Load more")).toBe(nextOffset !== null);
+    expect(html).not.toContain("Load more");
+    expect(html.includes("Next page")).toBe(nextOffset !== null);
     expect(html.includes("All results shown")).toBe(nextOffset === null);
   }
   const html = render(

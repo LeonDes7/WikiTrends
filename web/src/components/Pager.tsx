@@ -4,25 +4,26 @@ export default function Pager({
   pages,
   go,
   more,
+  pending = false,
+  total,
 }: {
   label: string;
   page: number;
   pages: number;
   go: (page: number) => void;
+  pending?: boolean;
+  total?: number | undefined;
   more?: (() => void) | undefined;
 }) {
   if (pages <= 1 && !more) return null;
-  function jump(index: number) {
-    if (index >= pages) more?.();
-    else go(index);
-  }
+  const count = more ? total : pages;
   return (
     <nav className="page-picker" aria-label={label + " pages"}>
       <button
         type="button"
         className="btn"
         aria-label="Previous page"
-        disabled={!page}
+        disabled={pending || !page}
         onClick={() => go(page - 1)}
       >
         ‹
@@ -30,22 +31,22 @@ export default function Pager({
       <select
         aria-label={label + " page"}
         value={page + 1}
-        onChange={(e) => jump(Number(e.target.value) - 1)}
+        disabled={pending || pages === 1}
+        onChange={(e) => go(Number(e.target.value) - 1)}
       >
         {Array.from({ length: pages }, (_, i) => (
           <option key={i} value={i + 1}>
-            Page {i + 1} / {pages}
-            {more ? "+" : ""}
+            Page {i + 1}
+            {count ? " / " + count : ""}
           </option>
         ))}
-        {more && <option value={pages + 1}>Load more</option>}
       </select>
       <button
         type="button"
         className="btn"
         aria-label="Next page"
-        disabled={!more && page === pages - 1}
-        onClick={() => jump(page + 1)}
+        disabled={pending || (!more && page === pages - 1)}
+        onClick={() => (page === pages - 1 ? more?.() : go(page + 1))}
       >
         ›
       </button>
