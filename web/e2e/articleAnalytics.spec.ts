@@ -62,11 +62,19 @@ async function mock(page: Page, baseURL: string | undefined) {
     if (url.origin === "https://en.wikipedia.org" && url.searchParams.get("origin") === "*") {
       if (url.searchParams.get("list") === "search") {
         const next = url.searchParams.get("sroffset") === "10";
-        const titles = next ? ["Alpha", "Beta"] : ["Alpha"];
+        const full = url.searchParams.get("srsearch") === "wiki";
+        const titles = next
+          ? ["Alpha", "Beta"]
+          : full
+            ? ["Alpha", ...Array.from({ length: 9 }, (_, i) => "Example " + i)]
+            : ["Alpha"];
         return route.fulfill({
           headers,
           json: {
-            query: { search: titles.map((title, i) => ({ title, pageid: i + 1, ns: 0 })) },
+            query: {
+              searchinfo: { totalhits: 12 },
+              search: titles.map((title, i) => ({ title, pageid: i + 1, ns: 0 })),
+            },
             ...(next ? {} : { continue: { sroffset: 10 } }),
           },
         });
@@ -122,7 +130,13 @@ test("keeps charts lazy, pages search, compares titles and reuses IndexedDB on r
     .getByRole("navigation", { name: "Search results pages" })
     .getByRole("button", { name: "Next page" })
     .click();
-  await expect(page.getByText("All results shown.")).toBeVisible();
+  const resultPage = page.getByLabel("Search results page", { exact: true });
+  await expect(page.locator("#suggestions button")).toHaveCount(1);
+  await expect(resultPage).toHaveValue("2");
+  const requests = log.external.length;
+  await resultPage.selectOption("1");
+  await expect(page.locator("#suggestions button")).toHaveCount(10);
+  expect(log.external.length).toBe(requests);
   await expect(page.getByRole("button", { name: "Alpha" })).toHaveCount(1);
   expect(log.chart()).toEqual([]);
   await page.getByRole("button", { name: "Alpha" }).click();

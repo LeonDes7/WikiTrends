@@ -9,7 +9,7 @@ const action = "https://en.wikipedia.org/w/api.php";
 const metrics =
   "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/";
 const compact = (date: string) => date.replaceAll("-", "");
-export type SearchPage = { titles: string[]; nextOffset: number | null };
+export type SearchPage = { titles: string[]; nextOffset: number | null; totalHits?: number };
 
 function page(value: unknown) {
   const { title, pageid, ns, missing, invalid: bad } = object(value);
@@ -84,6 +84,7 @@ export function createLookupClient() {
       srsearch: text,
       srnamespace: "0",
       srprop: "",
+      srinfo: "totalhits",
       srlimit: "10",
       sroffset: String(offset),
     });
@@ -98,7 +99,14 @@ export function createLookupClient() {
       (typeof next !== "number" || !Number.isSafeInteger(next) || next <= offset)
     )
       invalid();
-    return { titles: [...new Set(titles)], nextOffset: next };
+    const hits = result.searchinfo == null ? undefined : object(result.searchinfo).totalhits;
+    return {
+      titles: [...new Set(titles)],
+      nextOffset: next,
+      ...(typeof hits === "number" && Number.isSafeInteger(hits) && hits > 0
+        ? { totalHits: hits }
+        : {}),
+    };
   }
   async function load(requested: string, range: RangeKey, endDate: string): Promise<ArticleSeries> {
     const end = Date.parse(endDate);

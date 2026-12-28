@@ -855,6 +855,7 @@ body.v2 {
     17px 0 #a1f3d1;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .lookup-progress svg,
   .chart-loader svg {
     animation: owl-hop 0.85s steps(5) infinite alternate;
   }

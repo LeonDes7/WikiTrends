@@ -83,9 +83,11 @@ type Results = SearchPage & { text: string; start?: number };
 export function SearchResults({
   results,
   more,
+  pending = false,
   choose,
 }: {
   results: Results;
+  pending?: boolean;
   more: () => void;
   choose: (title: string) => void;
 }) {
@@ -95,6 +97,10 @@ export function SearchResults({
     <section className="grid gap-2">
       <Pager
         label="Search results"
+        pending={pending}
+        total={
+          results.totalHits ? Math.max(pages + 1, Math.ceil(results.totalHits / 10)) : undefined
+        }
         page={page}
         pages={pages}
         go={setPage}
@@ -354,7 +360,7 @@ export default function ArticleLookup() {
     const id = ++generation.current;
     setProblem(undefined);
     setBusy(searching);
-    setResults(undefined);
+    if (!previous) setResults(undefined);
     try {
       const result = await lookup.search(text, previous?.nextOffset ?? 0);
       if (id === generation.current)
@@ -598,9 +604,6 @@ export default function ArticleLookup() {
               Search
             </button>
           </div>
-          {results && results.titles.length > 0 && (
-            <p className="text-muted text-sm">Use ↑ and ↓ to browse results.</p>
-          )}
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -662,16 +665,14 @@ export default function ArticleLookup() {
       )}
       {results && (
         <>
-          <p>
-            {replaceTitle
-              ? "Choose a replacement article."
-              : selected.length === 3
-                ? "Choose a title to start a new comparison."
-                : selected.length
-                  ? "Choose an article to add to the chart."
-                  : "Choose an article to see pageviews."}
-          </p>
+          {replaceTitle && <p>Choose a replacement article.</p>}
+          {!replaceTitle && selected.length === 3 && (
+            <p>Choose a title to start a new comparison.</p>
+          )}
+          {!replaceTitle && !selected.length && <p>Choose an article to see pageviews.</p>}
           <SearchResults
+            key={results.start}
+            pending={busy === searching}
             results={results}
             more={() => void search(results.text, results)}
             choose={(title) => {
