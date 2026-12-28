@@ -124,12 +124,12 @@ test("movement and page size reset pagination without changing the summary", asy
   await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await page.getByLabel("Rows per page").selectOption("25");
   const pager = page.getByRole("navigation", { name: "Ranking pages" });
-  const width = await pager.evaluate((el) => el.offsetWidth);
+  const width = await pager.evaluate((el) => el.getBoundingClientRect().width);
   const jump = page.getByLabel("Ranking page", { exact: true });
   await jump.selectOption("5");
   await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
   await jump.selectOption("2");
-  expect(await pager.evaluate((el) => el.offsetWidth)).toBe(width);
+  expect(await pager.evaluate((el) => el.getBoundingClientRect().width)).toBe(width);
   await expect(page.locator("tbody th").first()).toHaveText("26");
   await page.getByRole("button", { name: "Rising", exact: true }).click();
   await expect(page.getByText("No matching articles")).toBeVisible();
