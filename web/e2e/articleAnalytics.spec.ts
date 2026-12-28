@@ -192,9 +192,16 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
   page.on("request", (request) => {
     if (request.url().includes("/data/v1/")) problems.push(request.url());
   });
-  page.on("requestfailed", (request) => problems.push(request.url()));
+  const iconURL = new URL("/favicon.svg", baseURL).href;
+  page.on("requestfailed", (request) => {
+    const reason = request.failure()?.errorText;
+    // Chromium may cancel the tab icon when this test immediately navigates away.
+    // Verify the asset independently below and still report HTTP and transport errors.
+    if (request.url() === iconURL && reason === "net::ERR_ABORTED") return;
+    problems.push(`${reason ?? "Request failed"} ${request.url()}`);
+  });
   page.on("response", (response) => {
-    if (response.status() >= 400) problems.push(response.url());
+    if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
   });
   const log = await mock(page, baseURL);
   const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
@@ -221,6 +228,11 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
     if (await button.isVisible()) await button.click();
   }
   await page.goto("/weekly/");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
+  const icon = await page.request.get(iconURL, { maxRedirects: 0 });
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()["content-type"]).toMatch(/^image\/svg\+xml\b/i);
+  expect(await icon.text()).toContain("<svg");
   await menu();
   const links = page.locator("#nav a");
   await expect(links).toHaveText(["Rankings", "Compare", "About"]);
