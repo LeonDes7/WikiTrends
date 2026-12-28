@@ -146,3 +146,26 @@ test("compact rankings expand on a phone", async ({ page }) => {
   await page.getByRole("button", { name: /Week highlights/ }).click();
   await expect(page.locator(".week-metrics")).toBeVisible();
 });
+
+test("data details stay below the rankings and toggle in place", async ({ page }) => {
+  await page.goto("/weekly/");
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  const toggle = page.locator(".week-info summary");
+  const table = page.locator(".week-scroll").first();
+  const position = () =>
+    toggle.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left, top: rect.top + window.scrollY };
+    });
+  await expect(toggle).toBeVisible();
+  await expect(table).toBeVisible();
+  const before = await position();
+  expect(before.top).toBeGreaterThan(
+    await table.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY),
+  );
+  await toggle.click();
+  await expect(page.getByText("Publication index")).toBeVisible();
+  expect(await position()).toEqual(before);
+  await toggle.click();
+  await expect(page.getByText("Publication index")).toBeHidden();
+});
