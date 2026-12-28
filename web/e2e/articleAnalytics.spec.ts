@@ -270,8 +270,10 @@ test("V2 navigation, global search, CSP, legacy redirects and responsive sizing"
       expect(await scroll.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
       await page.getByRole("button", { name: /Fewer columns/ }).click();
     }
-    for (const name of ["Next page", "Last page"]) {
-      const control = page.getByRole("button", { name });
+    for (const control of [
+      page.getByRole("button", { name: "Next page" }),
+      page.getByLabel("Ranking page", { exact: true }),
+    ]) {
       await control.scrollIntoViewIfNeeded();
       await expect(control).toBeInViewport({ ratio: 0.99 });
     }

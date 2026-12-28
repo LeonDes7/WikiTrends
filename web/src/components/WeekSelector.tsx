@@ -16,17 +16,12 @@ export default function WeekSelector({
   current: string;
   withheld?: string[];
 }) {
-  const { weeks, previous, next } = selectWeek(entries, current);
+  const { weeks } = selectWeek(entries, current);
   const statuses = new Map(entries.map((e) => [e.week_start, e.status]));
   const dates = [...weeks, ...withheld].sort().reverse();
   const years = [...new Set(dates.map((d) => d.slice(0, 4)))];
   return (
     <nav aria-label="Weekly archive" className="week-nav">
-      {previous && (
-        <a className="btn" href={weekLink(previous)} aria-label="Previous week">
-          ← Previous
-        </a>
-      )}
       <select
         aria-label="Published week"
         value={current}
@@ -48,14 +43,6 @@ export default function WeekSelector({
           </optgroup>
         ))}
       </select>
-      {next && (
-        <a className="btn" aria-label="Next week" href={weekLink(next)}>
-          Next →
-        </a>
-      )}
-      <a className="btn" href="/weekly/">
-        Latest week
-      </a>
     </nav>
   );
 }
