@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { articleCache } from "./articleCache";
-import { align, parse, serialize, distinct } from "./articleCompare";
+import { align, parse, serialize } from "./articleCompare";
 import { buckets, day, iso, type ArticleSeries } from "./articleSeries";
 import { compareHref, parseCompare } from "./compare";
 import { createLookupClient } from "./lookup";
@@ -253,31 +253,29 @@ it("22: checks FIFO and TTL against a generated memory model when IndexedDB fail
   vi.advanceTimersByTime(day);
   for (const name of model.keys()) expect(await cache.get(name, "7d", iso(base))).toBeUndefined();
 });
-it("uses ten-result pages and a validated continuation, removing overlap", async () => {
+it("requests ten matches in relevance order and ignores continuation", async () => {
   vi.useFakeTimers();
   const fetch = vi.fn(async (url: string) => {
     const params = new URL(url).searchParams;
     expect(params.get("srlimit")).toBe("10");
-    const offset = Number(params.get("sroffset"));
+    expect(params.get("srsort")).toBe("relevance");
+    expect(params.has("sroffset")).toBe(false);
     return Response.json({
       query: {
         search: Array.from({ length: 10 }, (_, i) => ({
-          title: "T" + (offset + i),
-          pageid: offset + i + 1,
+          title: "T" + (10 - i),
+          pageid: i + 1,
           ns: 0,
         })),
       },
-      ...(offset ? {} : { continue: { sroffset: 9 } }),
+      continue: { sroffset: 10 },
     });
   });
   vi.stubGlobal("fetch", fetch);
   const client = createLookupClient();
   const first = await client.search("test");
-  const pending = client.search("test", first.nextOffset ?? 0);
-  await vi.advanceTimersByTimeAsync(1000);
-  const second = await pending;
-  expect(distinct([...first.titles, ...second.titles])).toHaveLength(19);
-  expect(second.nextOffset).toBeNull();
+  expect(first.titles).toEqual(Array.from({ length: 10 }, (_, i) => "T" + (10 - i)));
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 it.each(
   [

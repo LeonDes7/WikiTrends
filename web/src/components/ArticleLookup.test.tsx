@@ -63,19 +63,7 @@ it("offers retry only for temporary failures and a longer range for no views", (
     expect(html.includes("connection")).toBe(kind === "network");
   }
 });
-it("shows paging and comparison controls", () => {
-  for (const nextOffset of [null, 10]) {
-    const html = render(
-      <SearchResults
-        results={{ text: "q", titles: ["A"], nextOffset }}
-        more={() => {}}
-        choose={() => {}}
-      />,
-    );
-    expect(html).not.toContain("Load more");
-    expect(html.includes("Next page")).toBe(nextOffset !== null);
-    expect(html.includes("All results shown")).toBe(nextOffset === null);
-  }
+it("shows comparison controls", () => {
   const html = render(
     <Controls
       selection={{ titles: ["A", "B"], range: "1y", mode: "normalized" }}
@@ -134,14 +122,9 @@ it("renders the accessible normalized table with observed counts and gaps", () =
 
 it("limits article suggestions to ten rows", () => {
   const titles = Array.from({ length: 21 }, (_, i) => "Entry " + (i + 1));
-  const html = render(
-    <SearchResults
-      results={{ text: "q", titles, nextOffset: null }}
-      more={() => {}}
-      choose={() => {}}
-    />,
-  );
+  const html = render(<SearchResults results={{ titles }} choose={() => {}} />);
   expect(html.match(/<li>/g)).toHaveLength(10);
   expect(html).not.toContain("Entry 11");
-  expect(html).toContain("Search results page");
+  expect(html).not.toContain("Next page");
+  expect(html).not.toContain("Load more");
 });
