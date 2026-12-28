@@ -95,9 +95,7 @@ function Counts({ data }: { data: Data }) {
                     <td>{formatInteger(s.raw[i])}</td>
                     {normalized && <td>{s.values[i]?.toFixed(1) ?? "—"}</td>}
                     <td>{point ? point.observedDays + " / " + point.expectedDays : "—"}</td>
-                    <td>
-                      {point?.partial ? "Partial" : point?.complete ? "Complete" : "Missing"}
-                    </td>
+                    <td>{point?.partial ? "Partial" : point?.complete ? "Complete" : "Missing"}</td>
                   </tr>
                 );
               }),

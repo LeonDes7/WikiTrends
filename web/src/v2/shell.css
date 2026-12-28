@@ -1065,7 +1065,11 @@ body.v2 {
 }
 .v2 .page-picker select,
 .v2 .page-picker option {
-  font: 600 1rem ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font:
+    600 1rem ui-monospace,
+    "Cascadia Mono",
+    Consolas,
+    monospace;
   font-variant-numeric: tabular-nums;
 }
 .v2 .page-picker select {
