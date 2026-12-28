@@ -48,6 +48,7 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
     {!method && !board && <p>No weeks published yet.</p>}
     {week && board && (
       <>
+        <WeeklyTable board={board} client:load />
         <section class="week-info">
           <div class="week-date">
             <h2>{day.formatRange(new Date(week.week_start), new Date(week.week_end))} · UTC</h2>
@@ -87,7 +88,6 @@ const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly
             <a href="/data/v2/meta/weeks.json">Publication index</a>
           </details>
         </section>
-        <WeeklyTable board={board} client:load />
       </>
     )}
     {!slug && index.withheld_weeks.length > 0 && (

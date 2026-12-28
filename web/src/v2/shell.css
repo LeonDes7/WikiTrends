@@ -755,24 +755,8 @@ body.v2 {
 .guide-cover a:focus-visible {
   outline-color: #30143d;
 }
-.arcade-guide nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 24px 0 16px;
-}
-.arcade-guide nav a {
-  padding: 6px 15px;
-  text-decoration: none;
-  color: var(--color-text);
-  font-weight: 700;
-  border-radius: 9px;
-  border: 1px solid #946daf;
-}
-.arcade-guide nav a:hover {
-  background: #472859;
-}
 .guide-grid {
+  margin-top: 24px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
@@ -841,10 +825,6 @@ body.v2 {
     right: 15px;
     width: 76px;
     height: 76px;
-  }
-  .arcade-guide nav a {
-    padding: 6px 9px;
-    font-size: 0.9rem;
   }
 }
 
