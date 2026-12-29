@@ -128,6 +128,14 @@ test("movement and page size reset pagination without changing the summary", asy
   await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await page.getByLabel("Rows per page").selectOption("25");
   const pager = page.getByRole("navigation", { name: "Ranking pages" });
+  await expect(pager).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  if (await page.evaluate(() => window.innerWidth >= 960)) {
+    const rows = page.getByLabel("Rows per page");
+    const edge = await rows.evaluate((el) => el.getBoundingClientRect().right);
+    const left = await pager.evaluate((el) => el.getBoundingClientRect().left);
+    expect(left - edge).toBeGreaterThanOrEqual(0);
+    expect(left - edge).toBeLessThanOrEqual(12);
+  }
   const width = await pager.evaluate((el) => el.getBoundingClientRect().width);
   const jump = page.getByLabel("Ranking page", { exact: true });
   await jump.selectOption("5");
