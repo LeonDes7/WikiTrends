@@ -1,0 +1,171 @@
+name: V2 Pages deployment
+on:
+  workflow_call:
+    inputs:
+      snapshot_id:
+        required: true
+        type: string
+      source_run:
+        required: true
+        type: string
+      target:
+        required: true
+        type: string
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment target (production requires main)
+        type: choice
+        options: [preview, production]
+        default: preview
+        required: true
+      snapshot_id:
+        description: Full v2lake- release tag
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-pages-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       ((inputs.target == 'preview' && (github.ref == 'refs/heads/v2' || github.ref == 'refs/heads/main')) ||
+        (inputs.target == 'production' && github.ref == 'refs/heads/main'))) ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+       github.repository == 'LeonDes7/WikiTrends' &&
+       github.workflow_ref == 'LeonDes7/WikiTrends/.github/workflows/v2-weekly.yml@refs/heads/main' &&
+       inputs.target == 'production' && inputs.source_run != '' &&
+       vars.WIKITRENDS_V2__ENABLED == '1' && vars.WIKITRENDS_V2_AUTO_PUBLISH == '1')
+    environment: v2-publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SOURCE_RUN: ${{ inputs.source_run }}
+      SNAPSHOT_ID: ${{ inputs.snapshot_id }}
+      ASTRO_TELEMETRY_DISABLED: "1"
+      TARGET: ${{ inputs.target }}
+      WIKITRENDS_SITE_URL: ${{ inputs.target == 'production' && 'https://wikitrends.pages.dev' || 'https://v2-preview.wikitrends.pages.dev' }}
+    steps:
+      - name: Validate release tag
+        run: |
+          [[ "$SNAPSHOT_ID" =~ ^v2lake-[A-Za-z0-9._-]+$ ]] || exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - run: uv sync --locked --no-dev
+        working-directory: pipeline
+      - name: Restore and verify pinned release
+        working-directory: pipeline
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          parent=$(mktemp -d "$RUNNER_TEMP/v2-pages.XXXXXXXX")
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            args+=(--source-run "${SOURCE_RUN:?Missing pipeline run}")
+          fi
+          .venv/bin/python -m wikitrends.weekly.restore --id "$SNAPSHOT_ID" --output "$parent" "${args[@]}"
+          echo "WIKITRENDS_V2_SNAPSHOT=$parent/$SNAPSHOT_ID" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - name: Build and verify Pages output
+        working-directory: web
+        env:
+          WIKITRENDS_V2_UI: "1"
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm build
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync, statSync} from "node:fs";
+          const headers = readFileSync("dist/_headers", "utf8");
+          assert.deepEqual(headers.match(/\bconnect-src\b[^;\r\n]*/gi),
+            ["connect-src 'self' https://wikimedia.org https://en.wikipedia.org"]);
+          const sources = ["/", "/rankings", "/rankings/*", "/categories", "/categories/*",
+            "/topics", "/topics/*", "/compare", "/compare/*"];
+          const redirects = readFileSync("dist/_redirects", "utf8").trim().split("\n");
+          assert.deepEqual(redirects.sort(), sources.map(path => path + " /weekly/ 302").sort());
+          const {weeks} = JSON.parse(readFileSync("dist/data/v2/meta/weeks.json", "utf8"));
+          assert(weeks.length > 0, "No published weeks");
+          const routes = ["", "article/", "weekly/", "weekly/methodology/",
+            ...weeks.map(w => "weekly/" + w.week_start + "/")];
+          for (const route of routes) {
+            const file = "dist/" + route + "index.html";
+            const stat = statSync(file);
+            assert(stat.isFile() && stat.size > 0, file);
+          }
+          JS
+      - name: Confirm production still targets the trusted main commit
+        if: inputs.target == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Publish to the approved Pages target
+        shell: bash
+        working-directory: web
+        env:
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/pages-output.ndjson
+        run: |
+          test "$CF_PAGES_PROJECT" = wikitrends
+          : "${CLOUDFLARE_API_TOKEN:?Missing Pages token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
+          project="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CF_PAGES_PROJECT"
+          metadata=$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project")
+          production_branch=$(jq -er 'select(.success and .result.name == "wikitrends") | .result.production_branch | strings' <<< "$metadata")
+          case "$TARGET:$GITHUB_REF" in
+            preview:refs/heads/v2|preview:refs/heads/main)
+              [[ -n "$production_branch" && "$production_branch" != v2-preview ]]
+              pnpm exec wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch v2-preview
+              ;;
+            production:refs/heads/main)
+              [[ "$production_branch" == main ]]
+              ACTIVE_URL=$(jq -er '.result.canonical_deployment.url' <<< "$metadata")
+              ACTIVE_SHA=$(jq -er '.result.canonical_deployment.deployment_trigger.metadata.commit_hash' <<< "$metadata")
+              ACTIVE_MESSAGE=$(jq -r '.result.canonical_deployment.deployment_trigger.metadata.commit_message // ""' <<< "$metadata")
+              export ACTIVE_URL ACTIVE_SHA ACTIVE_MESSAGE
+              echo "Rollback deployment: $ACTIVE_URL" >> "$GITHUB_STEP_SUMMARY"
+              decision=$(node scripts/pages-gate.ts)
+              publication=$(node scripts/pages-gate.ts --publication)
+              [[ "$publication" =~ ^wikitrends-v2-[a-f0-9]{64}$ ]]
+              current=$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project")
+              identity='.result | [.name, .production_branch, .canonical_deployment.id, .canonical_deployment.url, .canonical_deployment.deployment_trigger.metadata]'
+              [[ "$(jq -er '.result.canonical_deployment.id | strings | select(length > 0)' <<< "$metadata")" ]]
+              if [[ "$(jq -cS "$identity" <<< "$current")" != "$(jq -cS "$identity" <<< "$metadata")" ]]; then
+                echo "::error::Production changed during validation. Start a fresh run."
+                exit 1
+              fi
+              if [[ "$decision" == unchanged ]]; then
+                echo "Already published or no data change: $SNAPSHOT_ID" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              [[ "$decision" == publish ]]
+              pnpm exec wrangler pages deploy dist --project-name "$CF_PAGES_PROJECT" --branch main \
+                --commit-hash "$GITHUB_SHA" --commit-message "$publication"
+              ;;
+            *) exit 1 ;;
+          esac
+          jq -ser --arg target "$TARGET" --arg sha "$GITHUB_SHA" --arg snapshot "$SNAPSHOT_ID" '
+            map(select(.type == "pages-deploy" and .pages_project == "wikitrends")) | last |
+            if .deployment_id and .url then
+              "### V2 \($target)\n\n- URL: \(.url)\n- Deployment ID: \(.deployment_id)\n- Git SHA: \($sha)\n- Snapshot ID: \($snapshot)"
+            else error("Missing Wrangler deployment record") end
+          ' "$WRANGLER_OUTPUT_FILE_PATH" >> "$GITHUB_STEP_SUMMARY"

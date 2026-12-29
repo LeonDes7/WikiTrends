@@ -13,7 +13,7 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: ["success", "failed"]
+                values: ["success", "failed", "budget_exhausted"]
       - name: duration_s
         description: Wall-clock seconds.
         data_tests: [not_null, non_negative]

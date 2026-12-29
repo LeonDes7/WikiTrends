@@ -11,7 +11,7 @@ dependencies = [
     "dbt-duckdb>=1.12.0",
     "duckdb>=2.0.1",
     "httpx>=0.29.0",
-    "psutil>=7.2.2 ; sys_platform == 'win32'",
+    "psutil>=7.2.2",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-dotenv>=1.2.4",
@@ -34,7 +34,6 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "respx>=0.23.1",
     "ruff>=0.17.8",
     "types-psutil>=7.2.2.20261223",
     "types-pyyaml>=6.0.12.20261223",
@@ -53,7 +52,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "S105", "S106", "S107", "S608", "PLC0415", "TRY301"]
+"tests/**" = ["S101", "PLR2004", "S105", "S106", "S107", "S608", "S311", "PLC0415", "TRY301"]
 "tests/fakes/**" = ["PLR0911", "PLR0912", "PLR0915"]  # one routing function mirrors the API surface
 
 [tool.mypy]

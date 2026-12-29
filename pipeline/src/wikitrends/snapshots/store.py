@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from wikitrends.config import RetentionSettings
 from wikitrends.errors import IntegrityError, SnapshotNotFoundError, StorageError
-from wikitrends.lake.keys import validate_prefix
+from wikitrends.lake.keys import validate_key, validate_prefix
 from wikitrends.lake.local import TEMP_SUFFIX, LocalLake, sha256_file
 from wikitrends.logs import get_logger, log_event
 from wikitrends.runctx import is_run_id, new_run_id, utcnow
@@ -155,6 +155,8 @@ class SnapshotStore:
         snapshot_id: str | None = None,
         prefixes: Iterable[str] = ("",),
         force: bool = False,
+        carry_forward: bool = False,
+        delete_paths: Iterable[str] = (),
     ) -> PublishResult:
         """Publish the lake (keys under ``prefixes``) as a new valid snapshot.
 
@@ -166,7 +168,10 @@ class SnapshotStore:
         if not is_run_id(snapshot_id):
             raise StorageError(f"invalid snapshot id: {snapshot_id!r}")
         files = self._scan(lake, prefixes)
-        if not files:
+        deleted = {validate_key(path) for path in delete_paths}
+        if deleted and not carry_forward:
+            raise StorageError("delete_paths requires carry_forward")
+        if not files and not carry_forward:
             raise StorageError("refusing to publish an empty snapshot")
 
         parent = self.latest_valid()
@@ -179,10 +184,22 @@ class SnapshotStore:
         if parent_manifest:
             stored = {f.sha256: f.stored_in for f in parent_manifest.files}
 
-        entries = tuple(
-            FileEntry(path=key, sha256=sha, bytes=size, stored_in=stored.get(sha, snapshot_id))
-            for key, (sha, size) in sorted(files.items())
+        merged = (
+            {entry.path: entry for entry in parent_manifest.files if entry.path not in deleted}
+            if carry_forward and parent_manifest
+            else {}
         )
+        merged.update(
+            {
+                key: FileEntry(
+                    path=key, sha256=sha, bytes=size, stored_in=stored.get(sha, snapshot_id)
+                )
+                for key, (sha, size) in files.items()
+            }
+        )
+        if not merged:
+            raise StorageError("refusing to publish an empty snapshot")
+        entries = tuple(merged[key] for key in sorted(merged))
         if (
             parent_manifest is not None
             and not force

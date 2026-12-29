@@ -52,3 +52,9 @@ class SnapshotNotFoundError(StorageError):
 
 class NotImplementedYetError(WikiTrendsError):
     exit_code = ExitCode.NOT_IMPLEMENTED
+
+
+class BudgetExhaustedError(WikiTrendsError):
+    """The run's request budget is used up. Callers persist progress and stop cleanly."""
+
+    exit_code = 0  # type: ignore[assignment]  # not a failure (Requirement 1.7)

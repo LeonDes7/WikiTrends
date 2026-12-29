@@ -1,67 +1,82 @@
 ---
 import "../styles/global.css";
-
+import "../v2/shell.css";
+import WeeklyHeader from "../components/WeeklyHeader";
+import Header from "../components/Header";
+import DataStatus from "../components/DataStatus";
 interface Props {
   title: string;
   description?: string;
 }
-
-const { title, description = "Open-source analytics for Wikipedia pageviews." } = Astro.props;
-
-const nav = [
-  { href: "/", label: "Home" },
-  { href: "/trending/", label: "Trending" },
-  { href: "/rankings/", label: "Rankings" },
-  { href: "/categories/", label: "Categories" },
-  { href: "/compare/", label: "Compare" },
-  { href: "/time-machine/", label: "Time Machine" },
-  { href: "/watchlist/", label: "Watchlist" },
-  { href: "/methodology/", label: "Methodology" },
-  { href: "/about/", label: "About" },
-];
-// Only routes that exist are linked; the rest are listed as upcoming so no link is broken.
-const built = new Set(["/"]);
+const {
+  title,
+  description = import.meta.env.PUBLIC_WEEKLY_ENABLED
+    ? "Explore weekly English Wikipedia rankings and article pageviews."
+    : "Explore daily English Wikipedia pageviews and trends among tracked topics.",
+} = Astro.props;
+const weekly = import.meta.env.PUBLIC_WEEKLY_ENABLED;
+const path = Astro.url.pathname;
+const redirect =
+  weekly &&
+  (path === "/weekly/methodology/" ||
+    /^\/(?:$|(?:rankings|topics|categories|compare|methodology)(?:\/|$))/.test(path))
+    ? path.includes("/methodology")
+      ? "/about/#methodology"
+      : "/weekly/"
+    : null;
+const canonical = new URL(redirect ?? Astro.url.pathname, Astro.site).href;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
+    {redirect && <meta http-equiv="refresh" content={"0;url=" + redirect} />}
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title + " | WikiTrends"} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="WikiTrends" />
+    <meta name="twitter:card" content="summary" />
+    <title>{title} · WikiTrends</title>
   </head>
-  <body class="min-h-screen">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:p-2">
+  <body class:list={["min-h-screen flex flex-col", { v2: weekly }]}>
+    <a
+      class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-surface focus:p-3"
+      href="#main"
+    >
       Skip to content
     </a>
-    <header class="border-b border-border bg-surface">
-      <nav
-        aria-label="Main"
-        class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"
-      >
-        <a href="/" class="mr-2 font-semibold text-accent">
-          WikiTrends
-        </a>
-        {nav.map((item) =>
-          built.has(item.href) ? (
-            <a href={item.href} class="text-text hover:text-accent">
-              {item.label}
-            </a>
-          ) : (
-            <span class="text-muted" title="Not built yet">
-              {item.label}
-            </span>
-          ),
-        )}
-      </nav>
-    </header>
-    <main id="main" class="mx-auto max-w-7xl px-4 py-4">
-      <slot />
+    {redirect ? null : weekly ? (
+      <WeeklyHeader client:load path={path} />
+    ) : (
+      <Header client:load path={path} />
+    )}
+    <main class="wrap grow" id="main">
+      {redirect ? <a href={redirect}>Continue to WikiTrends</a> : <slot />}
     </main>
-    <footer class="mx-auto max-w-7xl border-t border-border px-4 py-3 text-xs text-muted">
-      Pageview data: Wikimedia Foundation (CC0). Not affiliated with the Wikimedia Foundation. Code:
-      Apache-2.0.
+    <footer>
+      <div class="wrap">
+        {!weekly && <DataStatus client:load />}
+        <nav class="flex gap-4 text-accent" aria-label="Project">
+          {!weekly && <a href="/methodology/">Methodology</a>}
+          <a href="/about/">About</a>
+        </nav>
+        <p>
+          {weekly
+            ? "Weekly rankings cover English Wikipedia articles observed in daily top 1,000 lists."
+            : "Rankings cover tracked English Wikipedia topics only."}{" "}
+          Pageviews count page loads, including repeat visits. Gaps indicate missing data.
+        </p>
+        <p>
+          Wikimedia pageview data (CC0) · Independent of the Wikimedia Foundation · Code licensed
+          under Apache 2.0
+        </p>
+      </div>
     </footer>
   </body>
 </html>

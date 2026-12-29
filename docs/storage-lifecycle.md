@@ -10,7 +10,7 @@ Releases now, designed for a straightforward move to Cloudflare R2.
 | Wikimedia originals (dumps, API) | Wikimedia servers                                                      | Wikimedia keeps historical dumps (listing goes back to 2011) | Yes, for raw data               |
 | Working lake                     | `.lake/` on the machine or CI runner running the pipeline              | One run (CI) or until deleted (local)                        | No, it is a cache               |
 | Snapshots                        | GitHub Releases tagged `lake-<snapshot_id>` (local dev: `.snapshots/`) | Retention policy below                                       | Yes, for everything we derived  |
-| Published site data              | Cloudflare Pages deployment (Spec 05/12)                               | Pages keeps deployment history for rollback                  | No, it is regenerated from gold |
+| Published site data              | Cloudflare Pages deployment (Spec 06)                               | Pages keeps deployment history for rollback                  | No, it is regenerated from gold |
 
 A CI run is: **restore latest valid snapshot → run steps → validate → publish new snapshot**.
 
@@ -19,7 +19,7 @@ A CI run is: **restore latest valid snapshot → run steps → validate → publ
 | Data                                                                | Stored in snapshots?                     | Rationale                                                                                                |
 | ------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Raw daily dump files (`pageviews-YYYYMMDD-user.bz2`, ~500 MB each)  | **Never**                                | Immutable at a stable Wikimedia URL; streamed and filtered on the fly                                    |
-| Dump provenance (`_source.json`: URL, size, SHA-1, Last-Modified)   | Yes, forever                             | Makes every extract reproducible and verifiable                                                          |
+| Dump provenance (`_source.json`: URL, size, SHA-256, Last-Modified)   | Yes, forever                             | Makes every extract reproducible and verifiable                                                          |
 | Bronze dump extracts (tracked titles + top-N, ~0.5 MB/day estimate) | Yes; rolling 30 days in the working lake | Fast replay of recent days; older days are re-derivable from Wikimedia                                   |
 | Bronze API responses (NDJSON.gz)                                    | Yes, forever                             | Small; some API history (for example, top-list gaps that later resolve) cannot be re-fetched identically |
 | Silver and gold Parquet                                             | Yes                                      | Expensive to rebuild from scratch (hours of rate-limited backfill)                                       |
@@ -69,7 +69,7 @@ references a blob inside it. Otherwise it becomes `pruned`: its manifest and unr
 are deleted and the referenced blobs stay. A property-based test checks that no referenced blob is
 ever scheduled for deletion.
 
-Run `wikitrends snapshot prune` for a dry run and `--apply` to delete. Spec 12 schedules it weekly.
+Run `wikitrends snapshot prune` for a dry run and `--apply` to delete. Scheduling it is Spec 06 work.
 
 Expected footprint: daily snapshots mostly reuse unchanged partitions. With the policy above
 about 30 snapshots are kept at any time, and the storage used is roughly the current lake size
@@ -108,3 +108,15 @@ run the shared contract test suite against it (with an S3 fake), restore the lat
 snapshot from GitHub and publish it to R2. Older GitHub snapshots stay where they are as an
 archive until they expire; a dedicated copy command can be added if their history must move too. R2 needs owner approval because enabling it
 may require a payment method on file (expected cost $0 within the 10 GB free tier).
+
+## Partial restores and monthly compaction
+
+On a daily run that processes dates, restore closed-month inputs and any prior monthly
+batch before merging. The bronze index must point to the new one-based line numbers.
+Pass superseded paths and expired objects in `delete_paths` when publishing with
+carry-forward. Otherwise a missing local file survives through the parent manifest.
+Local replacements take precedence. Ordinary publication still defaults to a full snapshot.
+
+Keep dump sidecars even after the default 30-day extract window. Rejected files also
+expire after 30 days. Retention applies to the new manifest. Existing snapshots keep
+their referenced blobs until snapshot pruning makes those blobs unreachable.

@@ -1,0 +1,315 @@
+{
+  "$defs": {
+    "Daily": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Start"
+        },
+        "views": {
+          "items": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Views",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "views"
+      ],
+      "title": "Daily",
+      "type": "object"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "properties": {
+        "complete": {
+          "title": "Complete",
+          "type": "boolean"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "views": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Views"
+        }
+      },
+      "required": [
+        "start",
+        "views",
+        "complete"
+      ],
+      "title": "Period",
+      "type": "object"
+    },
+    "Stats": {
+      "additionalProperties": false,
+      "properties": {
+        "avg_daily": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avg Daily"
+        },
+        "delta_7d": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delta 7D"
+        },
+        "latest_views": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Views"
+        },
+        "pct_1d": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pct 1D"
+        },
+        "pct_30d": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pct 30D"
+        },
+        "pct_7d": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pct 7D"
+        },
+        "pct_yoy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pct Yoy"
+        },
+        "peak_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Peak Date"
+        },
+        "peak_views": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Peak Views"
+        },
+        "rank_all": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rank All"
+        },
+        "rank_category": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rank Category"
+        }
+      },
+      "required": [
+        "latest_views",
+        "pct_1d",
+        "pct_7d",
+        "pct_30d",
+        "pct_yoy",
+        "delta_7d",
+        "peak_views",
+        "peak_date",
+        "avg_daily",
+        "rank_all",
+        "rank_category"
+      ],
+      "title": "Stats",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "daily": {
+      "$ref": "#/$defs/Daily"
+    },
+    "former_titles": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Former Titles",
+      "type": "array"
+    },
+    "label": {
+      "title": "Label",
+      "type": "string"
+    },
+    "monthly": {
+      "items": {
+        "$ref": "#/$defs/Period"
+      },
+      "title": "Monthly",
+      "type": "array"
+    },
+    "qid": {
+      "title": "Qid",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "size": {
+      "exclusiveMinimum": 0,
+      "title": "Size",
+      "type": "integer"
+    },
+    "slug": {
+      "pattern": "^[a-z0-9-]+$",
+      "title": "Slug",
+      "type": "string"
+    },
+    "stats": {
+      "$ref": "#/$defs/Stats"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "universe": {
+      "const": "tracked_topics",
+      "title": "Universe",
+      "type": "string"
+    },
+    "weekly": {
+      "items": {
+        "$ref": "#/$defs/Period"
+      },
+      "title": "Weekly",
+      "type": "array"
+    },
+    "wiki_url": {
+      "title": "Wiki Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "universe",
+    "size",
+    "as_of",
+    "qid",
+    "title",
+    "former_titles",
+    "wiki_url",
+    "slug",
+    "label",
+    "category",
+    "stats",
+    "daily",
+    "weekly",
+    "monthly"
+  ],
+  "title": "Topic",
+  "type": "object"
+}

@@ -10,7 +10,7 @@ import os
 import re
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 import yaml
 from dotenv import dotenv_values
@@ -95,6 +95,50 @@ class RetentionSettings(_Section):
     stale_draft_days: int = Field(default=7, ge=1)
 
 
+class RateGroups(_Section):
+    wikimedia_api: tuple[str, ...] = ("wikimedia.org", "wikipedia.org", "wikidata.org")
+    wikimedia_dumps: tuple[str, ...] = ("dumps.wikimedia.org",)
+
+    @model_validator(mode="after")
+    def validate_groups(self) -> Self:
+        hosts = self.wikimedia_api + self.wikimedia_dumps
+        if not self.wikimedia_api or not self.wikimedia_dumps or len(set(hosts)) != len(hosts):
+            raise ValueError("rate groups must be nonempty and disjoint")
+        if any(not re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", host) for host in hosts):
+            raise ValueError("invalid rate group host")
+        return self
+
+    def resolve(self, host: str) -> str:
+        name = host.lower().removesuffix(".")
+        for suffix in sorted(self.wikimedia_api + self.wikimedia_dumps, key=len, reverse=True):
+            if name == suffix or name.endswith("." + suffix):
+                return "wikimedia_dumps" if suffix in self.wikimedia_dumps else "wikimedia_api"
+        raise ConfigError(f"unknown Wikimedia host: {host!r}")
+
+
+class IngestSettings(_Section):
+    history_days: int = Field(default=1096, ge=1)
+    use_dumps: bool = False
+    max_topics: int = Field(default=1000, ge=1)
+    discovery: bool = False
+    checkpoint_minutes: int = Field(default=30, ge=1)
+    max_runtime_minutes: int = Field(default=300, ge=1, lt=360)
+    max_catchup_days: int = Field(default=14, ge=1, le=14)
+    bronze_dump_retention_days: int = Field(default=30, ge=7)
+    daily_request_budget: int = Field(default=6000, ge=1)
+    redirect_share_min: float = Field(default=0.01, ge=0, le=1)
+    volume_tolerance: float = Field(default=0.3, ge=0, le=1)
+    single_title_share_flag: float = Field(default=0.05, ge=0, le=1)
+    totals_confirmed: bool = False
+    projects: tuple[str, ...] = Field(default=("en.wikipedia",), min_length=1)
+    dump_top_n: int = Field(default=5000, ge=1)
+    max_memory_mb: int = Field(default=1536, ge=64)
+    agent: Literal["user", "automated", "spider", "all-agents"] = "user"
+    batch_max_bytes: int = Field(default=16777216, ge=1)
+    batch_max_records: int = Field(default=500, ge=1)
+    rate_groups: RateGroups = RateGroups()
+
+
 class Settings(BaseSettings):
     """Validated pipeline configuration.
 
@@ -112,6 +156,7 @@ class Settings(BaseSettings):
 
     user_agent: UserAgentSettings = UserAgentSettings()
     http: HttpSettings = HttpSettings()
+    ingest: IngestSettings = IngestSettings()
     lake: LakeSettings = LakeSettings()
     snapshots: SnapshotSettings = SnapshotSettings()
     retention: RetentionSettings = RetentionSettings()

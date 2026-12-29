@@ -1,5 +1,6 @@
 # Local data (never commit pipeline data)
 .lake/
+.export/
 .snapshots/
 *.duckdb
 *.duckdb.wal
@@ -26,10 +27,18 @@ logs/
 # Node / web
 node_modules/
 web/dist/
+web/public/data/
 web/.astro/
 web/coverage/
 web/test-results/
 web/playwright-report/
+web/blob-report/
+
+# Local Cloudflare project metadata and generated review screenshots
+.wrangler/
+/.wrangler/cache/
+/frontend-review/before/*.png
+/frontend-review/after/*.png
 
 # Secrets and local env
 .env
@@ -40,8 +49,10 @@ web/playwright-report/
 .DS_Store
 Thumbs.db
 .idea/
+/.kiro/
 .vscode/*
 !.vscode/extensions.json
 
 # Scratch
 *.tmp
+.cache/

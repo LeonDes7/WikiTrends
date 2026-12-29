@@ -1,0 +1,836 @@
+{
+  "assets": [
+    {
+      "digest": "sha256:18aebdd685d2e6e34f97c468ce09eb978f46fd8282d9e0427ffe1716ee024992",
+      "id": "938627455",
+      "name": "18aebdd685d2e6e34f97c468ce09eb978f46fd8282d9e0427ffe1716ee024992.blob",
+      "size": 2573
+    },
+    {
+      "digest": "sha256:269d1736c733b67fd84b14b1cf43bc30827cee04e50d19be774d893918d72b9e",
+      "id": "938627500",
+      "name": "269d1736c733b67fd84b14b1cf43bc30827cee04e50d19be774d893918d72b9e.blob",
+      "size": 454178
+    },
+    {
+      "digest": "sha256:4ba3197d0433f519742e3f7c47986349c6eff4443d04a6a9e2c68096414c9ce0",
+      "id": "938627546",
+      "name": "4ba3197d0433f519742e3f7c47986349c6eff4443d04a6a9e2c68096414c9ce0.blob",
+      "size": 52521
+    },
+    {
+      "digest": "sha256:573b2b358cdf52470fcae1a4992428f0249567d6592320eb6cf9cf1194e0c4ef",
+      "id": "938627578",
+      "name": "573b2b358cdf52470fcae1a4992428f0249567d6592320eb6cf9cf1194e0c4ef.blob",
+      "size": 23202
+    },
+    {
+      "digest": "sha256:58cfff4f970dfe3f1d6d764e948460570680c2f665bd2658fa70b60d429043b2",
+      "id": "938627629",
+      "name": "58cfff4f970dfe3f1d6d764e948460570680c2f665bd2658fa70b60d429043b2.blob",
+      "size": 24292
+    },
+    {
+      "digest": "sha256:97e07483021b4189918cdcf494669689231db222b578a0bf21ab875aebb74fa5",
+      "id": "938627667",
+      "name": "97e07483021b4189918cdcf494669689231db222b578a0bf21ab875aebb74fa5.blob",
+      "size": 66099
+    },
+    {
+      "digest": "sha256:bc59288e2c745ff2d5bd5b7ec9b74e91b7d09167f39ac5e8975c50ffd2be7267",
+      "id": "938627707",
+      "name": "bc59288e2c745ff2d5bd5b7ec9b74e91b7d09167f39ac5e8975c50ffd2be7267.blob",
+      "size": 25238
+    },
+    {
+      "digest": "sha256:c863c71f4b9177ba339e9e09653f2b63f654a40cce35079e9ba8bc8b30afdb74",
+      "id": "938627749",
+      "name": "c863c71f4b9177ba339e9e09653f2b63f654a40cce35079e9ba8bc8b30afdb74.blob",
+      "size": 2264126
+    },
+    {
+      "digest": "sha256:d55a4b735129684b962e1a70cf6c6bf15c82bbbb9715d4a9250da2902b9d6629",
+      "id": "938627802",
+      "name": "d55a4b735129684b962e1a70cf6c6bf15c82bbbb9715d4a9250da2902b9d6629.blob",
+      "size": 2338184
+    },
+    {
+      "digest": "sha256:dbbccb2af733b164918b6a748309b004cd3491e4ea5c98a216f8f5ae2ea3d306",
+      "id": "938627885",
+      "name": "dbbccb2af733b164918b6a748309b004cd3491e4ea5c98a216f8f5ae2ea3d306.blob",
+      "size": 2623
+    },
+    {
+      "digest": "sha256:e7da87bb6130be474174c417dd6ddb7255d0ca85193868cda2039630f8c128c2",
+      "id": "938627916",
+      "name": "e7da87bb6130be474174c417dd6ddb7255d0ca85193868cda2039630f8c128c2.blob",
+      "size": 12950
+    },
+    {
+      "digest": "sha256:f051fff535865e09f79446ab4a7f1e86b8cb85af95a49737df51a2517708fd7a",
+      "id": "938627948",
+      "name": "f051fff535865e09f79446ab4a7f1e86b8cb85af95a49737df51a2517708fd7a.blob",
+      "size": 983
+    },
+    {
+      "digest": "sha256:f7aff6e921b4a47b94d1bfe56c39e263c59d4656b6f2e20f340b22e8c7ae76ad",
+      "id": "938627979",
+      "name": "f7aff6e921b4a47b94d1bfe56c39e263c59d4656b6f2e20f340b22e8c7ae76ad.blob",
+      "size": 46094
+    },
+    {
+      "digest": "sha256:5a62d27aa76dfc36b7d00f206c7605065e7b19d3c13c62c5ad470f8067c58aa2",
+      "id": "938628023",
+      "name": "manifest.json",
+      "size": 16446
+    }
+  ],
+  "manifest": {
+    "created_at": "2026-12-25T04:58:40.702216Z",
+    "files": [
+      {
+        "bytes": 24292,
+        "path": "bronze/_index/pageviews_api/project=en.wikipedia.parquet",
+        "sha256": "58cfff4f970dfe3f1d6d764e948460570680c2f665bd2658fa70b60d429043b2",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 2295,
+        "path": "bronze/_index/wikidata/project=global.parquet",
+        "sha256": "d5772434a039c35690f91e8aa84835ab1c33113899cb94585d5723cc80e8337b",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 623305,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000001.ndjson.gz",
+        "sha256": "9dc0c00557c1b4ed3ab2ff4fd03a94e74b36b4add6a2231fd06c0465a95696e4",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 634103,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000002.ndjson.gz",
+        "sha256": "8b60e25fea945c5cdba360eb52f855ec2ff25112eb03618cd4e23ce1b0852be4",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 621546,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000003.ndjson.gz",
+        "sha256": "3d4fd8a27ae21a2b257250fe27e0d4d36cb9637dcd0595d6d5ed96b873dd46d4",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 628092,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000004.ndjson.gz",
+        "sha256": "7ab5087e4bc42d17a2c48c10e7df4c6711f1bf3226cb6ccf94a00f97c8a7a892",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 635322,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000005.ndjson.gz",
+        "sha256": "531b0363f4b6e502b409963a7d6728f1fa9be79d122e727bff111813ad7a8c3d",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 618583,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000006.ndjson.gz",
+        "sha256": "e7db39f67c99c0db382ee6280668cb3139a29235cb015b49cdbf251cfc7e4bf2",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 635050,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000007.ndjson.gz",
+        "sha256": "c96a95f51376384b829d120c9af959693652d4cccb422dea50722f286a8ee1a7",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 631227,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000008.ndjson.gz",
+        "sha256": "aebec5549ef70317a5badfb06cac8dbf39ecf249d93e8cbe68fa1df4fb9a81be",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 613079,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000009.ndjson.gz",
+        "sha256": "45653519bd89d1c8e14c5d2048a4b53b91fc5e7a34e6a3d2ad7aeff073ffa56b",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 229025,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000010.ndjson.gz",
+        "sha256": "3ac48061d346792bbade60accc181bb66c8e0080e0099593f383bb2fb7663dd4",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 25238,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000001.ndjson.gz",
+        "sha256": "bc59288e2c745ff2d5bd5b7ec9b74e91b7d09167f39ac5e8975c50ffd2be7267",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 23202,
+        "path": "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000002.ndjson.gz",
+        "sha256": "573b2b358cdf52470fcae1a4992428f0249567d6592320eb6cf9cf1194e0c4ef",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 16406,
+        "path": "bronze/seeds/run=20261225T021853Z-b9f19d/candidates.parquet",
+        "sha256": "e72f888dad574026c0f630bcde4b3c02171af8abfd7643e11c8acbcf6e56a002",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 16406,
+        "path": "bronze/seeds/run=20261225T023038Z-6bedd7/candidates.parquet",
+        "sha256": "e72f888dad574026c0f630bcde4b3c02171af8abfd7643e11c8acbcf6e56a002",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2451588,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000001.ndjson.gz",
+        "sha256": "ee443ef545e2f97e5ee1ee709e1a6a687eb59f08a14049e95cac373c177a8fa3",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2260134,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000002.ndjson.gz",
+        "sha256": "6b47b61badff631a6bc7aa933fea25f8650dc233653e05c3e2c9a48aa906b9c0",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2395737,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000003.ndjson.gz",
+        "sha256": "7f03b472db04ab6cbbc1e71de10b585789f215b77daa876eee5b0c5e4916f003",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2450758,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000004.ndjson.gz",
+        "sha256": "872dd1ae5970b0d1d2cd36741b36a577b80ea3402cdf0bfca331ff914f57d4f5",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2450171,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000005.ndjson.gz",
+        "sha256": "88110ef1e69dce71256185f41eec6c9da20e102efe10844a949403c61e863255",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 1941423,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000006.ndjson.gz",
+        "sha256": "8caadab3ad5b7112f2b287acd45b71e7ce665e9968599e057f18ec5c691d4458",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2040370,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000007.ndjson.gz",
+        "sha256": "00b294fb56635f4c1dd5bdb51258ebfeab29f834bba2b72b6d0d8ef9f045a414",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2716254,
+        "path": "bronze/wikidata/batch=20261225T021257Z-da83f8-000008.ndjson.gz",
+        "sha256": "d385002c4e548790874817e5c46d8628e4c8bdf4a76e5d0573136e4b94c6af54",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2451578,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000001.ndjson.gz",
+        "sha256": "9b7f8df04b79833093fbd0ad4aec7834530cc742c4caff2f39451e8e19c0a852",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2260131,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000002.ndjson.gz",
+        "sha256": "ea37b97e2d1e0277358ae7ed3591ffad6a8527dd35214faa70f2749d9364310a",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2395739,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000003.ndjson.gz",
+        "sha256": "e8f524fc3c1747d730406bab12e6e3ae51e293fbac4cf74f9b7350136ac42863",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2450760,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000004.ndjson.gz",
+        "sha256": "f3ffa5ac5ddfc9224729f46ddccfb38da9e981760a82bc0535b99583e267a076",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2450172,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000005.ndjson.gz",
+        "sha256": "4de628712bd5c4dbb14a2b825ea31f34d9822c4ba0b3fb810ab22711101a2a1f",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 1941431,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000006.ndjson.gz",
+        "sha256": "52fce1530a4e2aa716311e1c68b86dd23a8b86d40d437ed1d5b875fed80c9864",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2040371,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000007.ndjson.gz",
+        "sha256": "f23c5aab12780d21b771b579369af072a8a53f70ebfb07a28cea5edd3bf76779",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2716253,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000008.ndjson.gz",
+        "sha256": "d6b7975026e84d87c5c046d78a755985d56adef02e1f8979a2e0439105ff233d",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 96849,
+        "path": "bronze/wikidata/batch=20261225T021853Z-b9f19d-000009.ndjson.gz",
+        "sha256": "cf5ff593c6657c9608dca6c6a127d44375363a989ad906494bbfd53d1a6ea35e",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2451584,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000001.ndjson.gz",
+        "sha256": "99be40a647c3a6965aa8752d5826733dadbc923d674b656c3cb3a0af202c546b",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2260132,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000002.ndjson.gz",
+        "sha256": "df32586fe420d40860a5e86a6150694f0268ebc3eb89b09979a24e0184a60f2c",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2395732,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000003.ndjson.gz",
+        "sha256": "817a4749fdf4dd70e5d71b843c3715cf1f845340a74c5754b496966ce722b0da",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2450758,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000004.ndjson.gz",
+        "sha256": "54f201888aa8494d25fb175f6a837d1ae0814af484f8d988e0eda73d063c2c76",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2450175,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000005.ndjson.gz",
+        "sha256": "6b55331b9ec8254a8f5571bf85f8be6fc23ebde9989b229ccb6623714200aabc",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 1941420,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000006.ndjson.gz",
+        "sha256": "3833e561157db748f322324b4aad0cb3097938d26b9fef684e1a272c0a339f0d",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2040370,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000007.ndjson.gz",
+        "sha256": "a61a566e62a600241fcf4cc5240417f1e02309db0581f5aa2b42be3b5edc7372",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2716256,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000008.ndjson.gz",
+        "sha256": "3102cc47cacba2e6adaf9338e51e0371880f331d9c3df0d6a958e565297c14fe",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 96852,
+        "path": "bronze/wikidata/batch=20261225T023038Z-6bedd7-000009.ndjson.gz",
+        "sha256": "1ed5e60ecb77b56b079474abe397a6b8f32b0ba0f41eb7e4ca592b1dc0cd8bef",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 454178,
+        "path": "gold/agg_topic_period.parquet",
+        "sha256": "269d1736c733b67fd84b14b1cf43bc30827cee04e50d19be774d893918d72b9e",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 66099,
+        "path": "gold/agg_topic_stats.parquet",
+        "sha256": "97e07483021b4189918cdcf494669689231db222b578a0bf21ab875aebb74fa5",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 46094,
+        "path": "gold/dim_topic.parquet",
+        "sha256": "f7aff6e921b4a47b94d1bfe56c39e263c59d4656b6f2e20f340b22e8c7ae76ad",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 2264126,
+        "path": "gold/fct_topic_daily.parquet",
+        "sha256": "c863c71f4b9177ba339e9e09653f2b63f654a40cce35079e9ba8bc8b30afdb74",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 289,
+        "path": "ops/dq_results/run=20261225T021853Z-b9f19d.parquet",
+        "sha256": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 289,
+        "path": "ops/dq_results/run=20261225T023038Z-6bedd7.parquet",
+        "sha256": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 289,
+        "path": "ops/dq_results/run=20261225T023916Z-13d16b.parquet",
+        "sha256": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 289,
+        "path": "ops/dq_results/run=20261225T044214Z-7b9858.parquet",
+        "sha256": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 250,
+        "path": "ops/gap_events/run=20261225T021853Z-b9f19d.parquet",
+        "sha256": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 250,
+        "path": "ops/gap_events/run=20261225T023038Z-6bedd7.parquet",
+        "sha256": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 250,
+        "path": "ops/gap_events/run=20261225T023916Z-13d16b.parquet",
+        "sha256": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 250,
+        "path": "ops/gap_events/run=20261225T044214Z-7b9858.parquet",
+        "sha256": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 197,
+        "path": "ops/ingest_days/run=20261225T021853Z-b9f19d.parquet",
+        "sha256": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 197,
+        "path": "ops/ingest_days/run=20261225T023038Z-6bedd7.parquet",
+        "sha256": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 197,
+        "path": "ops/ingest_days/run=20261225T023916Z-13d16b.parquet",
+        "sha256": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 983,
+        "path": "ops/ingest_days/run=20261225T044214Z-7b9858.parquet",
+        "sha256": "f051fff535865e09f79446ab4a7f1e86b8cb85af95a49737df51a2517708fd7a",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 5062,
+        "path": "ops/request_log/run=20261225T021853Z-b9f19d.parquet",
+        "sha256": "dccbc355458d009073790d9c42714b6156dd6520b1e3eaabe99ee108654df390",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 4975,
+        "path": "ops/request_log/run=20261225T023038Z-6bedd7.parquet",
+        "sha256": "11145004b4d79a8e5680fab914b2b1c7fc2482b3ec025ee3ad28bdecd76015fe",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 53928,
+        "path": "ops/request_log/run=20261225T023916Z-13d16b.parquet",
+        "sha256": "591bcf5edba85a07a2a65c59585d59c688e2ae7faf274657280062eaabcb70bd",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 52521,
+        "path": "ops/request_log/run=20261225T044214Z-7b9858.parquet",
+        "sha256": "4ba3197d0433f519742e3f7c47986349c6eff4443d04a6a9e2c68096414c9ce0",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 2712,
+        "path": "ops/runs/run=20261225T013559Z-dbb812.parquet",
+        "sha256": "8d907becbcd8e4c8c875aaab1c99843071a5aa608a5d0d2c437e98e624adf2ea",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2706,
+        "path": "ops/runs/run=20261225T014301Z-240e2f.parquet",
+        "sha256": "a4b52ebda2a18bdafeaefc338c5b5e93725ef9b192c455e7756070e159e4d961",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2696,
+        "path": "ops/runs/run=20261225T021257Z-da83f8.parquet",
+        "sha256": "13c439cf09af1ddba10300c53a0aa4019c7c0e9555bf6e287e1ff3fb6da3b7d3",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2659,
+        "path": "ops/runs/run=20261225T021853Z-b9f19d.parquet",
+        "sha256": "1916d30aa482bdf42849fca5413b80e99ff2d1cd9c7966802b516f2578bbb206",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2635,
+        "path": "ops/runs/run=20261225T023038Z-6bedd7.parquet",
+        "sha256": "3b79c0e75cb39e18dd72e7fad44adf53b308c76df20840d56ea2e56bb9ece019",
+        "stored_in": "20261225T023307Z-6474b8"
+      },
+      {
+        "bytes": 2633,
+        "path": "ops/runs/run=20261225T023916Z-13d16b.parquet",
+        "sha256": "4edd3f7a86ea162c5c55fb52d404a7ac995c086fe2d2245a4c06f79517564a50",
+        "stored_in": "20261225T025519Z-392b2c"
+      },
+      {
+        "bytes": 2573,
+        "path": "ops/runs/run=20261225T044214Z-0d1a65.parquet",
+        "sha256": "18aebdd685d2e6e34f97c468ce09eb978f46fd8282d9e0427ffe1716ee024992",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 2623,
+        "path": "ops/runs/run=20261225T044214Z-7b9858.parquet",
+        "sha256": "dbbccb2af733b164918b6a748309b004cd3491e4ea5c98a216f8f5ae2ea3d306",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 2338184,
+        "path": "silver/pageviews_daily.parquet",
+        "sha256": "d55a4b735129684b962e1a70cf6c6bf15c82bbbb9715d4a9250da2902b9d6629",
+        "stored_in": "20261225T045839Z-f85fba"
+      },
+      {
+        "bytes": 12950,
+        "path": "state/slugs.parquet",
+        "sha256": "e7da87bb6130be474174c417dd6ddb7255d0ca85193868cda2039630f8c128c2",
+        "stored_in": "20261225T045839Z-f85fba"
+      }
+    ],
+    "git_sha": "0996cea9e0f20a44a9b129632d878c7fb877bec3",
+    "parent_id": "20261225T025519Z-392b2c",
+    "run_id": "20261225T044214Z-0d1a65",
+    "schema_version": 1,
+    "snapshot_id": "20261225T045839Z-f85fba"
+  },
+  "prefixes": [
+    "state/",
+    "ops/",
+    "bronze/_index/",
+    "bronze/seeds/",
+    "bronze/pageviews_api/"
+  ],
+  "restore": {
+    "bytes": 67615712,
+    "bytes_by_path": {
+      "bronze/_index/pageviews_api/project=en.wikipedia.parquet": 24292,
+      "bronze/_index/wikidata/project=global.parquet": 2295,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000001.ndjson.gz": 623305,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000002.ndjson.gz": 634103,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000003.ndjson.gz": 621546,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000004.ndjson.gz": 628092,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000005.ndjson.gz": 635322,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000006.ndjson.gz": 618583,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000007.ndjson.gz": 635050,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000008.ndjson.gz": 631227,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000009.ndjson.gz": 613079,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000010.ndjson.gz": 229025,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000001.ndjson.gz": 25238,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000002.ndjson.gz": 23202,
+      "bronze/seeds/run=20261225T021853Z-b9f19d/candidates.parquet": 16406,
+      "bronze/seeds/run=20261225T023038Z-6bedd7/candidates.parquet": 16406,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000001.ndjson.gz": 2451588,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000002.ndjson.gz": 2260134,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000003.ndjson.gz": 2395737,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000004.ndjson.gz": 2450758,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000005.ndjson.gz": 2450171,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000006.ndjson.gz": 1941423,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000007.ndjson.gz": 2040370,
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000008.ndjson.gz": 2716254,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000001.ndjson.gz": 2451578,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000002.ndjson.gz": 2260131,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000003.ndjson.gz": 2395739,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000004.ndjson.gz": 2450760,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000005.ndjson.gz": 2450172,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000006.ndjson.gz": 1941431,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000007.ndjson.gz": 2040371,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000008.ndjson.gz": 2716253,
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000009.ndjson.gz": 96849,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000001.ndjson.gz": 2451584,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000002.ndjson.gz": 2260132,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000003.ndjson.gz": 2395732,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000004.ndjson.gz": 2450758,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000005.ndjson.gz": 2450175,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000006.ndjson.gz": 1941420,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000007.ndjson.gz": 2040370,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000008.ndjson.gz": 2716256,
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000009.ndjson.gz": 96852,
+      "gold/agg_topic_period.parquet": 454178,
+      "gold/agg_topic_stats.parquet": 66099,
+      "gold/dim_topic.parquet": 46094,
+      "gold/fct_topic_daily.parquet": 2264126,
+      "ops/dq_results/run=20261225T021853Z-b9f19d.parquet": 289,
+      "ops/dq_results/run=20261225T023038Z-6bedd7.parquet": 289,
+      "ops/dq_results/run=20261225T023916Z-13d16b.parquet": 289,
+      "ops/dq_results/run=20261225T044214Z-7b9858.parquet": 289,
+      "ops/gap_events/run=20261225T021853Z-b9f19d.parquet": 250,
+      "ops/gap_events/run=20261225T023038Z-6bedd7.parquet": 250,
+      "ops/gap_events/run=20261225T023916Z-13d16b.parquet": 250,
+      "ops/gap_events/run=20261225T044214Z-7b9858.parquet": 250,
+      "ops/ingest_days/run=20261225T021853Z-b9f19d.parquet": 197,
+      "ops/ingest_days/run=20261225T023038Z-6bedd7.parquet": 197,
+      "ops/ingest_days/run=20261225T023916Z-13d16b.parquet": 197,
+      "ops/ingest_days/run=20261225T044214Z-7b9858.parquet": 983,
+      "ops/request_log/run=20261225T021853Z-b9f19d.parquet": 5062,
+      "ops/request_log/run=20261225T023038Z-6bedd7.parquet": 4975,
+      "ops/request_log/run=20261225T023916Z-13d16b.parquet": 53928,
+      "ops/request_log/run=20261225T044214Z-7b9858.parquet": 52521,
+      "ops/runs/run=20261225T013559Z-dbb812.parquet": 2712,
+      "ops/runs/run=20261225T014301Z-240e2f.parquet": 2706,
+      "ops/runs/run=20261225T021257Z-da83f8.parquet": 2696,
+      "ops/runs/run=20261225T021853Z-b9f19d.parquet": 2659,
+      "ops/runs/run=20261225T023038Z-6bedd7.parquet": 2635,
+      "ops/runs/run=20261225T023916Z-13d16b.parquet": 2633,
+      "ops/runs/run=20261225T044214Z-0d1a65.parquet": 2573,
+      "ops/runs/run=20261225T044214Z-7b9858.parquet": 2623,
+      "ops/runs/run=20261226T022651Z-cc9031.parquet": 2459,
+      "silver/pageviews_daily.parquet": 2338184,
+      "state/slugs.parquet": 12950
+    },
+    "checked_at": "2026-12-26T02:28:35.326124+00:00",
+    "differences": [
+      {
+        "kind": "extra",
+        "path": "ops/runs/run=20261226T022651Z-cc9031.parquet"
+      }
+    ],
+    "files": 73,
+    "manifest_bytes": 67613253,
+    "manifest_files": 72,
+    "release": "lake-20261225T045839Z-f85fba",
+    "sha256_by_path": {
+      "bronze/_index/pageviews_api/project=en.wikipedia.parquet": "58cfff4f970dfe3f1d6d764e948460570680c2f665bd2658fa70b60d429043b2",
+      "bronze/_index/wikidata/project=global.parquet": "d5772434a039c35690f91e8aa84835ab1c33113899cb94585d5723cc80e8337b",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000001.ndjson.gz": "9dc0c00557c1b4ed3ab2ff4fd03a94e74b36b4add6a2231fd06c0465a95696e4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000002.ndjson.gz": "8b60e25fea945c5cdba360eb52f855ec2ff25112eb03618cd4e23ce1b0852be4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000003.ndjson.gz": "3d4fd8a27ae21a2b257250fe27e0d4d36cb9637dcd0595d6d5ed96b873dd46d4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000004.ndjson.gz": "7ab5087e4bc42d17a2c48c10e7df4c6711f1bf3226cb6ccf94a00f97c8a7a892",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000005.ndjson.gz": "531b0363f4b6e502b409963a7d6728f1fa9be79d122e727bff111813ad7a8c3d",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000006.ndjson.gz": "e7db39f67c99c0db382ee6280668cb3139a29235cb015b49cdbf251cfc7e4bf2",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000007.ndjson.gz": "c96a95f51376384b829d120c9af959693652d4cccb422dea50722f286a8ee1a7",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000008.ndjson.gz": "aebec5549ef70317a5badfb06cac8dbf39ecf249d93e8cbe68fa1df4fb9a81be",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000009.ndjson.gz": "45653519bd89d1c8e14c5d2048a4b53b91fc5e7a34e6a3d2ad7aeff073ffa56b",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000010.ndjson.gz": "3ac48061d346792bbade60accc181bb66c8e0080e0099593f383bb2fb7663dd4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000001.ndjson.gz": "bc59288e2c745ff2d5bd5b7ec9b74e91b7d09167f39ac5e8975c50ffd2be7267",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000002.ndjson.gz": "573b2b358cdf52470fcae1a4992428f0249567d6592320eb6cf9cf1194e0c4ef",
+      "bronze/seeds/run=20261225T021853Z-b9f19d/candidates.parquet": "e72f888dad574026c0f630bcde4b3c02171af8abfd7643e11c8acbcf6e56a002",
+      "bronze/seeds/run=20261225T023038Z-6bedd7/candidates.parquet": "e72f888dad574026c0f630bcde4b3c02171af8abfd7643e11c8acbcf6e56a002",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000001.ndjson.gz": "ee443ef545e2f97e5ee1ee709e1a6a687eb59f08a14049e95cac373c177a8fa3",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000002.ndjson.gz": "6b47b61badff631a6bc7aa933fea25f8650dc233653e05c3e2c9a48aa906b9c0",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000003.ndjson.gz": "7f03b472db04ab6cbbc1e71de10b585789f215b77daa876eee5b0c5e4916f003",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000004.ndjson.gz": "872dd1ae5970b0d1d2cd36741b36a577b80ea3402cdf0bfca331ff914f57d4f5",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000005.ndjson.gz": "88110ef1e69dce71256185f41eec6c9da20e102efe10844a949403c61e863255",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000006.ndjson.gz": "8caadab3ad5b7112f2b287acd45b71e7ce665e9968599e057f18ec5c691d4458",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000007.ndjson.gz": "00b294fb56635f4c1dd5bdb51258ebfeab29f834bba2b72b6d0d8ef9f045a414",
+      "bronze/wikidata/batch=20261225T021257Z-da83f8-000008.ndjson.gz": "d385002c4e548790874817e5c46d8628e4c8bdf4a76e5d0573136e4b94c6af54",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000001.ndjson.gz": "9b7f8df04b79833093fbd0ad4aec7834530cc742c4caff2f39451e8e19c0a852",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000002.ndjson.gz": "ea37b97e2d1e0277358ae7ed3591ffad6a8527dd35214faa70f2749d9364310a",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000003.ndjson.gz": "e8f524fc3c1747d730406bab12e6e3ae51e293fbac4cf74f9b7350136ac42863",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000004.ndjson.gz": "f3ffa5ac5ddfc9224729f46ddccfb38da9e981760a82bc0535b99583e267a076",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000005.ndjson.gz": "4de628712bd5c4dbb14a2b825ea31f34d9822c4ba0b3fb810ab22711101a2a1f",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000006.ndjson.gz": "52fce1530a4e2aa716311e1c68b86dd23a8b86d40d437ed1d5b875fed80c9864",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000007.ndjson.gz": "f23c5aab12780d21b771b579369af072a8a53f70ebfb07a28cea5edd3bf76779",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000008.ndjson.gz": "d6b7975026e84d87c5c046d78a755985d56adef02e1f8979a2e0439105ff233d",
+      "bronze/wikidata/batch=20261225T021853Z-b9f19d-000009.ndjson.gz": "cf5ff593c6657c9608dca6c6a127d44375363a989ad906494bbfd53d1a6ea35e",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000001.ndjson.gz": "99be40a647c3a6965aa8752d5826733dadbc923d674b656c3cb3a0af202c546b",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000002.ndjson.gz": "df32586fe420d40860a5e86a6150694f0268ebc3eb89b09979a24e0184a60f2c",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000003.ndjson.gz": "817a4749fdf4dd70e5d71b843c3715cf1f845340a74c5754b496966ce722b0da",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000004.ndjson.gz": "54f201888aa8494d25fb175f6a837d1ae0814af484f8d988e0eda73d063c2c76",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000005.ndjson.gz": "6b55331b9ec8254a8f5571bf85f8be6fc23ebde9989b229ccb6623714200aabc",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000006.ndjson.gz": "3833e561157db748f322324b4aad0cb3097938d26b9fef684e1a272c0a339f0d",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000007.ndjson.gz": "a61a566e62a600241fcf4cc5240417f1e02309db0581f5aa2b42be3b5edc7372",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000008.ndjson.gz": "3102cc47cacba2e6adaf9338e51e0371880f331d9c3df0d6a958e565297c14fe",
+      "bronze/wikidata/batch=20261225T023038Z-6bedd7-000009.ndjson.gz": "1ed5e60ecb77b56b079474abe397a6b8f32b0ba0f41eb7e4ca592b1dc0cd8bef",
+      "gold/agg_topic_period.parquet": "269d1736c733b67fd84b14b1cf43bc30827cee04e50d19be774d893918d72b9e",
+      "gold/agg_topic_stats.parquet": "97e07483021b4189918cdcf494669689231db222b578a0bf21ab875aebb74fa5",
+      "gold/dim_topic.parquet": "f7aff6e921b4a47b94d1bfe56c39e263c59d4656b6f2e20f340b22e8c7ae76ad",
+      "gold/fct_topic_daily.parquet": "c863c71f4b9177ba339e9e09653f2b63f654a40cce35079e9ba8bc8b30afdb74",
+      "ops/dq_results/run=20261225T021853Z-b9f19d.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/dq_results/run=20261225T023038Z-6bedd7.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/dq_results/run=20261225T023916Z-13d16b.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/dq_results/run=20261225T044214Z-7b9858.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/gap_events/run=20261225T021853Z-b9f19d.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/gap_events/run=20261225T023038Z-6bedd7.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/gap_events/run=20261225T023916Z-13d16b.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/gap_events/run=20261225T044214Z-7b9858.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/ingest_days/run=20261225T021853Z-b9f19d.parquet": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+      "ops/ingest_days/run=20261225T023038Z-6bedd7.parquet": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+      "ops/ingest_days/run=20261225T023916Z-13d16b.parquet": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+      "ops/ingest_days/run=20261225T044214Z-7b9858.parquet": "f051fff535865e09f79446ab4a7f1e86b8cb85af95a49737df51a2517708fd7a",
+      "ops/request_log/run=20261225T021853Z-b9f19d.parquet": "dccbc355458d009073790d9c42714b6156dd6520b1e3eaabe99ee108654df390",
+      "ops/request_log/run=20261225T023038Z-6bedd7.parquet": "11145004b4d79a8e5680fab914b2b1c7fc2482b3ec025ee3ad28bdecd76015fe",
+      "ops/request_log/run=20261225T023916Z-13d16b.parquet": "591bcf5edba85a07a2a65c59585d59c688e2ae7faf274657280062eaabcb70bd",
+      "ops/request_log/run=20261225T044214Z-7b9858.parquet": "4ba3197d0433f519742e3f7c47986349c6eff4443d04a6a9e2c68096414c9ce0",
+      "ops/runs/run=20261225T013559Z-dbb812.parquet": "8d907becbcd8e4c8c875aaab1c99843071a5aa608a5d0d2c437e98e624adf2ea",
+      "ops/runs/run=20261225T014301Z-240e2f.parquet": "a4b52ebda2a18bdafeaefc338c5b5e93725ef9b192c455e7756070e159e4d961",
+      "ops/runs/run=20261225T021257Z-da83f8.parquet": "13c439cf09af1ddba10300c53a0aa4019c7c0e9555bf6e287e1ff3fb6da3b7d3",
+      "ops/runs/run=20261225T021853Z-b9f19d.parquet": "1916d30aa482bdf42849fca5413b80e99ff2d1cd9c7966802b516f2578bbb206",
+      "ops/runs/run=20261225T023038Z-6bedd7.parquet": "3b79c0e75cb39e18dd72e7fad44adf53b308c76df20840d56ea2e56bb9ece019",
+      "ops/runs/run=20261225T023916Z-13d16b.parquet": "4edd3f7a86ea162c5c55fb52d404a7ac995c086fe2d2245a4c06f79517564a50",
+      "ops/runs/run=20261225T044214Z-0d1a65.parquet": "18aebdd685d2e6e34f97c468ce09eb978f46fd8282d9e0427ffe1716ee024992",
+      "ops/runs/run=20261225T044214Z-7b9858.parquet": "dbbccb2af733b164918b6a748309b004cd3491e4ea5c98a216f8f5ae2ea3d306",
+      "ops/runs/run=20261226T022651Z-cc9031.parquet": "f1630b52480fa97a3ec7916cb10a680fea3d078bb9602f588f170438886706b5",
+      "silver/pageviews_daily.parquet": "d55a4b735129684b962e1a70cf6c6bf15c82bbbb9715d4a9250da2902b9d6629",
+      "state/slugs.parquet": "e7da87bb6130be474174c417dd6ddb7255d0ca85193868cda2039630f8c128c2"
+    }
+  },
+  "subset": {
+    "bytes": 6134032,
+    "bytes_by_path": {
+      "bronze/_index/pageviews_api/project=en.wikipedia.parquet": 24292,
+      "bronze/_index/wikidata/project=global.parquet": 2295,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000001.ndjson.gz": 623305,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000002.ndjson.gz": 634103,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000003.ndjson.gz": 621546,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000004.ndjson.gz": 628092,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000005.ndjson.gz": 635322,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000006.ndjson.gz": 618583,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000007.ndjson.gz": 635050,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000008.ndjson.gz": 631227,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000009.ndjson.gz": 613079,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000010.ndjson.gz": 229025,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000001.ndjson.gz": 25238,
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000002.ndjson.gz": 23202,
+      "bronze/seeds/run=20261225T021853Z-b9f19d/candidates.parquet": 16406,
+      "bronze/seeds/run=20261225T023038Z-6bedd7/candidates.parquet": 16406,
+      "ops/dq_results/run=20261225T021853Z-b9f19d.parquet": 289,
+      "ops/dq_results/run=20261225T023038Z-6bedd7.parquet": 289,
+      "ops/dq_results/run=20261225T023916Z-13d16b.parquet": 289,
+      "ops/dq_results/run=20261225T044214Z-7b9858.parquet": 289,
+      "ops/gap_events/run=20261225T021853Z-b9f19d.parquet": 250,
+      "ops/gap_events/run=20261225T023038Z-6bedd7.parquet": 250,
+      "ops/gap_events/run=20261225T023916Z-13d16b.parquet": 250,
+      "ops/gap_events/run=20261225T044214Z-7b9858.parquet": 250,
+      "ops/ingest_days/run=20261225T021853Z-b9f19d.parquet": 197,
+      "ops/ingest_days/run=20261225T023038Z-6bedd7.parquet": 197,
+      "ops/ingest_days/run=20261225T023916Z-13d16b.parquet": 197,
+      "ops/ingest_days/run=20261225T044214Z-7b9858.parquet": 983,
+      "ops/request_log/run=20261225T021853Z-b9f19d.parquet": 5062,
+      "ops/request_log/run=20261225T023038Z-6bedd7.parquet": 4975,
+      "ops/request_log/run=20261225T023916Z-13d16b.parquet": 53928,
+      "ops/request_log/run=20261225T044214Z-7b9858.parquet": 52521,
+      "ops/runs/run=20261225T013559Z-dbb812.parquet": 2712,
+      "ops/runs/run=20261225T014301Z-240e2f.parquet": 2706,
+      "ops/runs/run=20261225T021257Z-da83f8.parquet": 2696,
+      "ops/runs/run=20261225T021853Z-b9f19d.parquet": 2659,
+      "ops/runs/run=20261225T023038Z-6bedd7.parquet": 2635,
+      "ops/runs/run=20261225T023916Z-13d16b.parquet": 2633,
+      "ops/runs/run=20261225T044214Z-0d1a65.parquet": 2573,
+      "ops/runs/run=20261225T044214Z-7b9858.parquet": 2623,
+      "ops/runs/run=20261226T022757Z-041192.parquet": 2458,
+      "state/slugs.parquet": 12950
+    },
+    "checked_at": "2026-12-26T02:28:35.357288+00:00",
+    "differences": [
+      {
+        "kind": "extra",
+        "path": "ops/runs/run=20261226T022757Z-041192.parquet"
+      }
+    ],
+    "files": 42,
+    "manifest_bytes": 6131574,
+    "manifest_files": 41,
+    "release": "lake-20261225T045839Z-f85fba",
+    "sha256_by_path": {
+      "bronze/_index/pageviews_api/project=en.wikipedia.parquet": "58cfff4f970dfe3f1d6d764e948460570680c2f665bd2658fa70b60d429043b2",
+      "bronze/_index/wikidata/project=global.parquet": "d5772434a039c35690f91e8aa84835ab1c33113899cb94585d5723cc80e8337b",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000001.ndjson.gz": "9dc0c00557c1b4ed3ab2ff4fd03a94e74b36b4add6a2231fd06c0465a95696e4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000002.ndjson.gz": "8b60e25fea945c5cdba360eb52f855ec2ff25112eb03618cd4e23ce1b0852be4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000003.ndjson.gz": "3d4fd8a27ae21a2b257250fe27e0d4d36cb9637dcd0595d6d5ed96b873dd46d4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000004.ndjson.gz": "7ab5087e4bc42d17a2c48c10e7df4c6711f1bf3226cb6ccf94a00f97c8a7a892",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000005.ndjson.gz": "531b0363f4b6e502b409963a7d6728f1fa9be79d122e727bff111813ad7a8c3d",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000006.ndjson.gz": "e7db39f67c99c0db382ee6280668cb3139a29235cb015b49cdbf251cfc7e4bf2",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000007.ndjson.gz": "c96a95f51376384b829d120c9af959693652d4cccb422dea50722f286a8ee1a7",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000008.ndjson.gz": "aebec5549ef70317a5badfb06cac8dbf39ecf249d93e8cbe68fa1df4fb9a81be",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000009.ndjson.gz": "45653519bd89d1c8e14c5d2048a4b53b91fc5e7a34e6a3d2ad7aeff073ffa56b",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T023916Z-13d16b-000010.ndjson.gz": "3ac48061d346792bbade60accc181bb66c8e0080e0099593f383bb2fb7663dd4",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000001.ndjson.gz": "bc59288e2c745ff2d5bd5b7ec9b74e91b7d09167f39ac5e8975c50ffd2be7267",
+      "bronze/pageviews_api/project=en.wikipedia/batch=20261225T044214Z-7b9858-000002.ndjson.gz": "573b2b358cdf52470fcae1a4992428f0249567d6592320eb6cf9cf1194e0c4ef",
+      "bronze/seeds/run=20261225T021853Z-b9f19d/candidates.parquet": "e72f888dad574026c0f630bcde4b3c02171af8abfd7643e11c8acbcf6e56a002",
+      "bronze/seeds/run=20261225T023038Z-6bedd7/candidates.parquet": "e72f888dad574026c0f630bcde4b3c02171af8abfd7643e11c8acbcf6e56a002",
+      "ops/dq_results/run=20261225T021853Z-b9f19d.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/dq_results/run=20261225T023038Z-6bedd7.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/dq_results/run=20261225T023916Z-13d16b.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/dq_results/run=20261225T044214Z-7b9858.parquet": "91762d1209d1a7b0a4b3c7745e711fc154dc4081f483412edc951a2276c7dc76",
+      "ops/gap_events/run=20261225T021853Z-b9f19d.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/gap_events/run=20261225T023038Z-6bedd7.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/gap_events/run=20261225T023916Z-13d16b.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/gap_events/run=20261225T044214Z-7b9858.parquet": "b412e6bf3842c6ff8083cff88f2fb939a63fb5fe0a2ec68584892b91e8cd9b6c",
+      "ops/ingest_days/run=20261225T021853Z-b9f19d.parquet": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+      "ops/ingest_days/run=20261225T023038Z-6bedd7.parquet": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+      "ops/ingest_days/run=20261225T023916Z-13d16b.parquet": "06666544f56e2af18f9dc4fd7435342280f645512df760699be098d411dc9e20",
+      "ops/ingest_days/run=20261225T044214Z-7b9858.parquet": "f051fff535865e09f79446ab4a7f1e86b8cb85af95a49737df51a2517708fd7a",
+      "ops/request_log/run=20261225T021853Z-b9f19d.parquet": "dccbc355458d009073790d9c42714b6156dd6520b1e3eaabe99ee108654df390",
+      "ops/request_log/run=20261225T023038Z-6bedd7.parquet": "11145004b4d79a8e5680fab914b2b1c7fc2482b3ec025ee3ad28bdecd76015fe",
+      "ops/request_log/run=20261225T023916Z-13d16b.parquet": "591bcf5edba85a07a2a65c59585d59c688e2ae7faf274657280062eaabcb70bd",
+      "ops/request_log/run=20261225T044214Z-7b9858.parquet": "4ba3197d0433f519742e3f7c47986349c6eff4443d04a6a9e2c68096414c9ce0",
+      "ops/runs/run=20261225T013559Z-dbb812.parquet": "8d907becbcd8e4c8c875aaab1c99843071a5aa608a5d0d2c437e98e624adf2ea",
+      "ops/runs/run=20261225T014301Z-240e2f.parquet": "a4b52ebda2a18bdafeaefc338c5b5e93725ef9b192c455e7756070e159e4d961",
+      "ops/runs/run=20261225T021257Z-da83f8.parquet": "13c439cf09af1ddba10300c53a0aa4019c7c0e9555bf6e287e1ff3fb6da3b7d3",
+      "ops/runs/run=20261225T021853Z-b9f19d.parquet": "1916d30aa482bdf42849fca5413b80e99ff2d1cd9c7966802b516f2578bbb206",
+      "ops/runs/run=20261225T023038Z-6bedd7.parquet": "3b79c0e75cb39e18dd72e7fad44adf53b308c76df20840d56ea2e56bb9ece019",
+      "ops/runs/run=20261225T023916Z-13d16b.parquet": "4edd3f7a86ea162c5c55fb52d404a7ac995c086fe2d2245a4c06f79517564a50",
+      "ops/runs/run=20261225T044214Z-0d1a65.parquet": "18aebdd685d2e6e34f97c468ce09eb978f46fd8282d9e0427ffe1716ee024992",
+      "ops/runs/run=20261225T044214Z-7b9858.parquet": "dbbccb2af733b164918b6a748309b004cd3491e4ea5c98a216f8f5ae2ea3d306",
+      "ops/runs/run=20261226T022757Z-041192.parquet": "59f5c36ff759d71bc5ea0b8ce975e540577c6fa5852cd8e6d15971ad0afcbc32",
+      "state/slugs.parquet": "e7da87bb6130be474174c417dd6ddb7255d0ca85193868cda2039630f8c128c2"
+    }
+  },
+  "subset_omissions": [
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000001.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000002.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000003.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000004.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000005.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000006.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000007.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021257Z-da83f8-000008.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000001.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000002.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000003.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000004.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000005.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000006.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000007.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000008.ndjson.gz",
+    "bronze/wikidata/batch=20261225T021853Z-b9f19d-000009.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000001.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000002.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000003.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000004.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000005.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000006.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000007.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000008.ndjson.gz",
+    "bronze/wikidata/batch=20261225T023038Z-6bedd7-000009.ndjson.gz",
+    "gold/agg_topic_period.parquet",
+    "gold/agg_topic_stats.parquet",
+    "gold/dim_topic.parquet",
+    "gold/fct_topic_daily.parquet",
+    "silver/pageviews_daily.parquet"
+  ]
+}

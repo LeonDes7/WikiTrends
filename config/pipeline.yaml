@@ -4,9 +4,8 @@
 
 user_agent:
   client: WikiTrends
-  # Public repository URL (contact method: GitHub issues). Set via WIKITRENDS_USER_AGENT__CONTACT
-  # until the repository is public. Commands that call Wikimedia refuse to run while this is null.
-  contact: null
+  # Owner-approved public contact via GitHub issues.
+  contact: https://github.com/LeonDes7/WikiTrends
 
 http:
   requests_per_minute: 60 # documented limit is 200; 429s were observed at ~130 (DATA_SOURCES.md)
@@ -20,7 +19,7 @@ lake:
 snapshots:
   backend: local # local | github_release
   local_root: .snapshots # used by the local backend (git-ignored)
-  github_repo: null # owner/wikitrends, required for github_release
+  github_repo: LeonDes7/WikiTrends
   tag_prefix: lake-
 
 retention: # see docs/storage-lifecycle.md
@@ -29,3 +28,27 @@ retention: # see docs/storage-lifecycle.md
   keep_yearly: true
   min_valid: 3
   stale_draft_days: 7
+
+ingest:
+  history_days: 1096
+  use_dumps: false
+  max_topics: 1000
+  discovery: false
+  checkpoint_minutes: 30
+  max_runtime_minutes: 300
+  max_catchup_days: 14
+  bronze_dump_retention_days: 30
+  daily_request_budget: 6000
+  redirect_share_min: 0.01
+  volume_tolerance: 0.30
+  single_title_share_flag: 0.05
+  totals_confirmed: false
+  projects: [en.wikipedia]
+  dump_top_n: 5000
+  max_memory_mb: 1536
+  agent: user
+  batch_max_bytes: 16777216
+  batch_max_records: 500
+  rate_groups:
+    wikimedia_api: [wikimedia.org, wikipedia.org, wikidata.org]
+    wikimedia_dumps: [dumps.wikimedia.org]

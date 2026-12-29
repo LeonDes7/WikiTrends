@@ -1,0 +1,105 @@
+---
+import { Scout } from "../components/WeeklyArt";
+import Base from "../layouts/Base.astro";
+import { snapshot } from "../lib/weeklySnapshot";
+
+import WeeklyTable from "../components/WeeklyTable";
+import WeekSelector from "../components/WeekSelector";
+
+import "./weekly.css";
+export function getStaticPaths() {
+  return [undefined, "methodology", ...snapshot().index.weeks.map((e) => e.week_start)].map(
+    (slug) => ({ params: { slug } }),
+  );
+}
+const { index, boards, latest } = snapshot();
+const slug = Astro.params.slug;
+const method = slug === "methodology";
+const board = slug ? boards.find((b) => b.week.week_start === slug) : latest;
+const week = board?.week;
+const day = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "2-digit",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const title = method ? "Weekly methodology" : slug ? "Week of " + slug : "Weekly rankings";
+---
+
+<Base
+  title={title}
+  description="Explore English Wikipedia articles observed in the daily top 1,000 lists."
+>
+  <div class="weekly">
+    <div>
+      <h1>{title}</h1>
+      <a href={method ? "/weekly/" : "/about/#methodology"}>
+        {method ? "Back to weekly rankings" : "How it works"}
+      </a>
+      {week && (
+        <WeekSelector
+          entries={index.weeks}
+          current={week.week_start}
+          withheld={index.withheld_weeks}
+          client:load
+        />
+      )}
+    </div>
+    {!method && !board && <p>No weeks published yet.</p>}
+    {week && board && (
+      <>
+        <WeeklyTable board={board} client:load />
+        <section class="week-info">
+          <div class="week-date">
+            <h2>{day.formatRange(new Date(week.week_start), new Date(week.week_end))} · UTC</h2>
+            <span class:list={["week-status", { complete: week.status === "complete" }]}>
+              {week.status === "complete" ? "Complete" : "Incomplete"} ·{" "}
+              {week.observed_dates.length}/7 days
+            </span>
+            <span>
+              Updated{" "}
+              <time datetime={week.published_at}>
+                {day.format(new Date(week.published_at))} ·{" "}
+                {new Date(week.published_at).toISOString().slice(11, 16)} UTC
+              </time>
+            </span>
+          </div>
+          {week.status === "incomplete" && (
+            <p class="missing-week">
+              <Scout pose="calendar" />
+              <strong>Incomplete week.</strong> Rankings exclude{" "}
+              {week.missing_dates.map((d) => day.format(new Date(d))).join(" and ")}. Wikimedia’s
+              daily list may have been delayed, unavailable, or too short to verify. Missing days
+              can affect ranks and view totals.
+            </p>
+          )}
+          <p>Only daily top 1,000 appearances count. Views may be partial.</p>
+          <details>
+            <summary>Data details</summary>
+            <p>Observed dates: {week.observed_dates.join(", ")}</p>
+            <p>
+              Missing dates: {week.missing_dates.join(", ") || "none"} · Delayed dates:{" "}
+              {week.delayed_dates.join(", ") || "none"}
+            </p>
+            <p>
+              History {week.left_censored ? "limited" : "available"} · {week.leaderboard_count}{" "}
+              ranked articles
+            </p>
+            <a href="/data/v2/meta/weeks.json">Publication index</a>
+          </details>
+        </section>
+      </>
+    )}
+    {!slug && index.withheld_weeks.length > 0 && (
+      <section>
+        <h2>Withheld weeks</h2>
+        <ul>
+          {index.withheld_weeks.map((d) => (
+            <li>{d} · Withheld</li>
+          ))}
+        </ul>
+      </section>
+    )}
+    {method && <a href="/about/#methodology">Read how WikiTrends calculates rankings →</a>}
+  </div>
+</Base>

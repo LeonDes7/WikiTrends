@@ -1,0 +1,121 @@
+---
+import { Scout } from "../components/WeeklyArt";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="About"
+  description="WikiTrends is an independent, open-source project for exploring English Wikipedia pageviews."
+>
+  <article class:list={["reader", { "arcade-guide": import.meta.env.PUBLIC_WEEKLY_ENABLED }]}>
+    {import.meta.env.PUBLIC_WEEKLY_ENABLED ? (
+      <>
+        <header class="guide-cover">
+          <div>
+            <h1>About WikiTrends</h1>
+            <p>
+              WikiTrends is an independent, open-source guide to English Wikipedia readership.
+              Explore <a href="/weekly/">weekly rankings</a> or{" "}
+              <a href="/article/?compare=1">compare up to three articles</a>.
+            </p>
+          </div>
+          <Scout pose="teach" />
+        </header>
+        <div class="guide-grid">
+          <section>
+            <h2 id="methodology">How rankings work</h2>
+            <p>
+              Each week runs Monday through Sunday in UTC. We add the views an article receives on
+              days it appears in English Wikipedia’s daily top 1,000. We then rank up to 1,000
+              eligible articles by those observed views. Days outside the list are unknown, so the
+              weekly total can be lower than the count on an article chart.
+            </p>
+            <p>
+              <strong>Example</strong> If an article ranks on Monday and Thursday only, its weekly
+              total counts views from those two days. Open the article chart to see the other days.
+            </p>
+          </section>
+          <section>
+            <h2 id="numbers">Reading the numbers</h2>
+            <p>
+              <strong>Views</strong> count page loads, including repeat visits. Weekly lists may
+              include automated traffic. The article charts show user pageviews across all devices.
+            </p>
+            <p>
+              <strong>Rank change</strong> compares positions with the previous week. New means no
+              match in retained history with at least four earlier rankings available. Back means
+              returning, N/A means insufficient history and a dash means unchanged.
+            </p>
+            <p>
+              <strong>Streak</strong> counts consecutive ranked weeks. A plus sign (54+, for
+              example) means the streak reaches the beginning of available history. Best and average
+              daily ranks use observed days only.
+            </p>
+          </section>
+          <section>
+            <h2 id="coverage">Coverage and limits</h2>
+            <p>
+              A complete week includes seven days with at least 900 articles per day. Five or six
+              observed days make a week incomplete. We withhold weeks with fewer than five days.
+              Gaps represent missing observations, never zero views. Redirects and renames can split
+              an article’s history.
+            </p>
+            <p>
+              We exclude reviewed adult entertainment subjects using titles, aliases, page IDs and
+              selected categories where available. Filtering can miss articles or make mistakes.
+              Health, education and mainstream culture remain eligible. We fill open positions from
+              eligible candidates and recalculate movement and streaks. Unresolved titles have no
+              verified link.
+            </p>
+          </section>
+          <section>
+            <h2 id="privacy">Data sources and privacy</h2>
+            <p>
+              Searches and chart requests send your search text or article title and IP address
+              directly to Wikimedia. Opened article data may be cached in your browser for up to 24
+              hours; the article lookup page has a button to clear it. WikiTrends does not keep
+              search text in the address bar or in browser storage once a search starts. Your
+              browser may keep its own autofill or search history. No account is required.{" "}
+              <a href="https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/">
+                Wikimedia pageview data
+              </a>{" "}
+              is available under CC0. See the{" "}
+              <a href="/data/v2/meta/weeks.json">weekly archive index (JSON)</a>.
+            </p>
+          </section>
+          <section>
+            <h2 id="source">Open source</h2>
+            <p>
+              Python prepares the rankings. Astro and React serve the dashboard, with interactive
+              charts drawn by ECharts. Explore the{" "}
+              <a href="https://github.com/LeonDes7/WikiTrends">source on GitHub</a> under Apache
+              2.0.
+            </p>
+          </section>
+        </div>
+      </>
+    ) : (
+      <>
+        <h1>About WikiTrends</h1>
+        <p>
+          WikiTrends helps you explore which English Wikipedia topics are attracting attention.
+          Browse the <a href="/categories/">categories</a>, inspect a topic’s history or{" "}
+          <a href="/compare/">compare up to three topics</a> over time.
+        </p>
+        <h2>How the site works</h2>
+        <p>
+          A batch pipeline collects public Wikimedia data. DuckDB and dbt turn the observations into
+          checked tables and small JSON files. Astro builds static pages designed for Cloudflare
+          Pages. Your browser searches and charts those files locally. No account is required.
+        </p>
+        <h2>Data and licensing</h2>
+        <p>
+          Pageview data comes from the Wikimedia Foundation and topic identifiers come from Wikidata
+          under CC0. WikiTrends is independent of the Wikimedia Foundation. The project code is
+          licensed under Apache-2.0.
+        </p>
+        <a href="/methodology/">How we calculate rankings and trends →</a>
+      </>
+    )}
+  </article>
+</Base>

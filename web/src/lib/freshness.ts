@@ -1,20 +1,31 @@
-/** States of the published-data indicator. The `published` body is validated against the
- * freshness contract in Spec 05; until then only its presence is reported. */
+import type { FreshnessData } from "./contracts";
+import { formatDate, formatInteger } from "./format";
 export type Freshness =
   | { kind: "loading" }
   | { kind: "unpublished" }
-  | { kind: "published"; body: unknown }
+  | { kind: "published"; body: FreshnessData }
   | { kind: "error"; message: string };
-
-export function describeFreshness(state: Freshness): string {
+export function describeFreshness(state: Freshness, referenceDate = new Date()) {
   switch (state.kind) {
     case "loading":
-      return "Checking for published data…";
+      return "Checking data status…";
     case "unpublished":
-      return "No dataset has been published yet. The data pipeline is under construction.";
-    case "published":
-      return "A dataset is published. Freshness details arrive with the data contract (Spec 05).";
+      return "No dataset has been published yet.";
     case "error":
-      return `Could not check published data (${state.message}).`;
+      return "Could not check data status (" + state.message + ").";
+    case "published": {
+      const { latest_complete_date, topic_count, missing_topic_count } = state.body;
+      const age =
+        Date.parse(referenceDate.toISOString().slice(0, 10)) - Date.parse(latest_complete_date);
+      return (
+        (age > 3 * 86400000 ? "Stale · " : "") +
+        "Data through " +
+        formatDate(latest_complete_date) +
+        " · " +
+        formatInteger(topic_count) +
+        (topic_count === 1 ? " tracked topic" : " tracked topics") +
+        (missing_topic_count ? " · " + formatInteger(missing_topic_count) + " missing" : "")
+      );
+    }
   }
 }

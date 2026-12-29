@@ -1,6 +1,9 @@
 # Data Sources
 
-Status: Phase 0 verification, performed 2026-12-24 (UTC) from a residential connection.
+V2 uses daily top lists for discovery and browser requests for article lookup.
+See [weekly coverage](METHODOLOGY.md#coverage-and-publication) for current rules.
+
+Historical evidence: Phase 0 verification, performed 2026-12-24 (UTC) from a residential connection.
 Every claim below is tagged:
 
 - **[Verified]** observed directly by a live request or read from official documentation on 2026-12-24.
@@ -8,6 +11,9 @@ Every claim below is tagged:
 - **[Hypothesis]** plausible, must be verified in Phase 1 before code depends on it.
 
 Raw evidence lives in `research/` (scripts and CSV output).
+
+**v1 usage:** per-article API for tracked topics, Action API and Wikidata for metadata. Daily dumps are
+disabled for v1 (see `ARCHITECTURE.md` section 3); their facts below are kept for later use.
 
 ## 1. Wikimedia Analytics API (AQS) — pageviews
 
@@ -106,6 +112,12 @@ must be tracked in a gap ledger, retried on later runs, and eventually backfille
 2026-12-20..22 [Verified]. Useful as a denominator for language-normalized metrics.
 
 ## 2. Wikimedia pageview dumps (bulk)
+
+Dumps server policy [Verified, front page and directory listing, 2026-12-24]: the User-Agent policy is
+enforced, downloads are rate-limited and capped at 3 connections per IP (WikiTrends uses at most 2).
+No checksum files are published for daily `pageview_complete` files, so verify length and bzip2
+integrity. Hourly `other/pageviews/` files are named by the end of the hour [Verified, Wikitech] and
+are not used.
 
 Index: https://dumps.wikimedia.org/other/pageview_complete/
 Readme: https://dumps.wikimedia.org/other/pageview_complete/readme.html

@@ -10,14 +10,20 @@ import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
-from wikitrends import __version__
+from wikitrends import __version__, refresh
 from wikitrends.config import Settings, load_settings
 from wikitrends.errors import ExitCode, NotImplementedYetError, WikiTrendsError
+from wikitrends.export import writer
+from wikitrends.http.client import BudgetExhaustedError
+from wikitrends.ingest import commands
+from wikitrends.ingest.compact import compact
+from wikitrends.ingest.study import reconcile
 from wikitrends.lake.local import LocalLake
 from wikitrends.logs import (
     configure_logging,
@@ -28,8 +34,10 @@ from wikitrends.logs import (
     step,
 )
 from wikitrends.ops.metrics import RunRecorder
-from wikitrends.runctx import git_sha, new_run_id
+from wikitrends.quality.gate import gate
+from wikitrends.runctx import git_sha, new_run_id, utcnow
 from wikitrends.snapshots import build_store
+from wikitrends.warehouse import build
 
 app = typer.Typer(
     name="wikitrends",
@@ -132,6 +140,17 @@ def snapshot_publish(
     prefix: Annotated[
         list[str] | None, typer.Option("--prefix", help="Only include keys under this prefix.")
     ] = None,
+    carry_forward: Annotated[
+        bool, typer.Option("--carry-forward", help="Keep unrestored parent files.")
+    ] = False,
+    delete_paths: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--delete",
+            metavar="PATH",
+            help="Omit an unrestored parent key with --carry-forward. Repeatable.",
+        ),
+    ] = None,
     force: Annotated[bool, typer.Option(help="Publish even if nothing changed.")] = False,
 ) -> None:
     """Publish the working lake as a new valid snapshot (atomic)."""
@@ -144,6 +163,8 @@ def snapshot_publish(
             git_sha=git_sha(),
             prefixes=prefix or [""],
             force=force,
+            carry_forward=carry_forward,
+            delete_paths=delete_paths or (),
         )
         rec.incr("snapshot_files_total", result.files_total)
         rec.incr("snapshot_bytes_total", result.bytes_total)
@@ -261,25 +282,155 @@ def status(ctx: typer.Context) -> None:
 # -- placeholders for later specs --------------------------------------------------------
 def _placeholder(name: str, spec: str, summary: str) -> None:
     def command() -> None:
-        raise NotImplementedYetError(f"'{name}' is implemented in {spec}")
+        raise NotImplementedYetError(f"'{name}' is reserved for {spec}")
 
     command.__doc__ = f"(Not implemented yet: {spec}.) {summary}"
     app.command(name)(command)
 
 
-_placeholder("ingest", "Spec 02 (Wikimedia ingestion)", "Ingest Wikimedia data into bronze.")
-_placeholder("backfill", "Spec 02 (Wikimedia ingestion)", "Resumable historical backfill.")
-_placeholder("transform", "Spec 03 (data warehouse)", "Build silver and gold with dbt.")
-_placeholder("rebuild", "Spec 03 (data warehouse)", "Re-derive selected partitions.")
-_placeholder("validate", "Spec 03 (data warehouse)", "Run the data-quality gate.")
-_placeholder("export", "Spec 05 (data publishing)", "Export JSON contracts for the site.")
-_placeholder("run", "Spec 12 (deployment and monitoring)", "Run the full daily pipeline.")
+ingest_app = typer.Typer(no_args_is_help=True)
+ops_app = typer.Typer(no_args_is_help=True)
+app.add_typer(ingest_app, name="ingest")
+app.add_typer(ops_app, name="ops")
+
+
+@ingest_app.command("daily")
+def ingest_daily(
+    ctx: typer.Context,
+    project: str | None = None,
+    final_attempt: bool = False,
+    budget: int | None = None,
+) -> None:
+    st = _state(ctx)
+    commands.run(
+        st.settings, st.run_id, "daily", _emit, project=project, final=final_attempt, budget=budget
+    )
+
+
+@ingest_app.command("seed")
+def ingest_seed(ctx: typer.Context, project: str | None = None) -> None:
+    st = _state(ctx)
+    commands.run(st.settings, st.run_id, "seed", _emit, project=project)
+
+
+@app.command("backfill")
+def run_backfill(
+    ctx: typer.Context,
+    *,
+    source: Annotated[str, typer.Option()],
+    start: Annotated[str | None, typer.Option("--from")] = None,
+    end: Annotated[str | None, typer.Option("--to")] = None,
+    topics: Path | None = None,
+    project: str | None = None,
+    refresh: bool = False,
+    budget: int | None = None,
+) -> None:
+    st = _state(ctx)
+    if source not in ("per_article", "top", "metadata"):
+        raise typer.BadParameter("expected per_article, top or metadata")
+    commands.run(
+        st.settings,
+        st.run_id,
+        "backfill",
+        _emit,
+        source=source,
+        start=date.fromisoformat(start) if start else None,
+        end=date.fromisoformat(end) if end else None,
+        topics=topics,
+        project=project,
+        refresh=refresh,
+        budget=budget,
+    )
+
+
+@ops_app.command("compact")
+def ops_compact(ctx: typer.Context, month: str | None = None) -> None:
+    st = _state(ctx)
+    lake = LocalLake(st.settings.lake_root)
+    today = utcnow().date()
+    store = build_store(st.settings)
+    with _recorded(ctx, "ops.compact"):
+        deleted = commands.restore(st.settings, store, lake, daily_run=True)
+        deleted.update(compact(lake, today, st.settings.ingest.bronze_dump_retention_days, month))
+    if deleted:
+        store.publish(
+            lake, run_id=st.run_id, git_sha=git_sha(), carry_forward=True, delete_paths=deleted
+        )
+    _emit({"deleted": sorted(deleted)})
+
+
+@app.command()
+def transform(ctx: typer.Context, allow_shrink: bool = False) -> None:
+    """Build, test and promote silver and gold."""
+    st = _state(ctx)
+    with _recorded(ctx, "transform"):
+        _emit(build.transform(st.settings, st.run_id, allow_shrink=allow_shrink))
+
+
+@app.command()
+def validate(ctx: typer.Context, allow_shrink: bool = False) -> None:
+    """Check the working lake without modifying it."""
+    s = _state(ctx).settings
+    day, counts = gate(s, s.lake_root, allow_shrink=allow_shrink)
+    _emit({"as_of": day, **counts})
+
+
+_placeholder(
+    "rebuild", "a future Spec (use transform for full rebuilds)", "Re-derive selected partitions."
+)
+
+
+@app.command()
+def export(ctx: typer.Context, out: Path | None = None) -> None:
+    """Validate and publish the local data/v1 JSON directory."""
+    st = _state(ctx)
+    target = out or st.settings.resolve_path(Path(".export"))
+    writer.export(st.settings, target, st.run_id)
+    _emit({"out": target})
+
+
+@app.command()
+def run(
+    ctx: typer.Context,
+    project: str | None = None,
+    final_attempt: bool = False,
+    out: Path | None = None,
+    allow_shrink: bool = False,
+) -> None:
+    """Rebuild from daily observations and publish only after validation."""
+    st = _state(ctx)
+    result = refresh.daily_run(
+        st.settings,
+        st.run_id,
+        project=project,
+        final=final_attempt,
+        out=out or st.settings.resolve_path(Path(".export")),
+        allow_shrink=allow_shrink,
+    )
+    _emit(result)
+
+
+study_app = typer.Typer(no_args_is_help=True)
+app.add_typer(study_app, name="study")
+
+
+@study_app.command("reconcile")
+def study_reconcile(
+    ctx: typer.Context, sample: Path | None = None, dates: Path | None = None
+) -> None:
+    st = _state(ctx)
+    root = st.settings.resolve_path(Path("research/reconcile"))
+    with _recorded(ctx, "study.reconcile"):
+        reconcile(st.settings, sample or root / "sample.yaml", dates or root / "dates.yaml")
 
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point; maps expected errors to exit codes (see ``wikitrends.errors.ExitCode``)."""
     try:
         result = app(args=argv, standalone_mode=False)
+    except BudgetExhaustedError as exc:
+        log_event(_log, "budget_exhausted", message=str(exc))
+        return 0
     except WikiTrendsError as exc:
         log_event(_log, "command_failed", level=40, error=type(exc).__name__, message=str(exc))
         typer.echo(f"error: {exc}", err=True)

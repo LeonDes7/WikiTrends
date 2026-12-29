@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "git_sha": {
+      "title": "Git Sha",
+      "type": "string"
+    },
+    "latest_complete_date": {
+      "format": "date",
+      "title": "Latest Complete Date",
+      "type": "string"
+    },
+    "missing_topic_count": {
+      "minimum": 0,
+      "title": "Missing Topic Count",
+      "type": "integer"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "topic_count": {
+      "exclusiveMinimum": 0,
+      "title": "Topic Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "latest_complete_date",
+    "generated_at",
+    "run_id",
+    "git_sha",
+    "topic_count",
+    "missing_topic_count"
+  ],
+  "title": "Freshness",
+  "type": "object"
+}

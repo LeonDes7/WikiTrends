@@ -1,4 +1,4 @@
-"""Shared fixtures. Tests never touch the network: GitHub is faked, Wikimedia is not called."""
+"""Shared fixtures. Only explicitly opted-in live tests may contact Wikimedia."""
 
 from __future__ import annotations
 
@@ -18,10 +18,13 @@ from wikitrends.snapshots.store import SnapshotStore
 
 
 @pytest.fixture(autouse=True)
-def _isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
-    """Strip WIKITRENDS_* / GITHUB_* variables and run from an empty directory."""
+def _isolated_env(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Iterator[None]:
+    """Keep WikiTrends settings only for live tests. Always isolate GitHub credentials."""
+    live = request.node.get_closest_marker("live") is not None
     for key in list(os.environ):
-        if key.startswith(("WIKITRENDS_", "GITHUB_")):
+        if key.startswith("GITHUB_") or (not live and key.startswith("WIKITRENDS_")):
             monkeypatch.delenv(key, raising=False)
     work = tmp_path / "cwd"
     work.mkdir()

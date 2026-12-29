@@ -1,0 +1,112 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "delayed_dates": {
+      "items": {
+        "format": "date",
+        "type": "string"
+      },
+      "title": "Delayed Dates",
+      "type": "array"
+    },
+    "git_sha": {
+      "title": "Git Sha",
+      "type": "string"
+    },
+    "leaderboard_count": {
+      "maximum": 1000,
+      "minimum": 0,
+      "title": "Leaderboard Count",
+      "type": "integer"
+    },
+    "left_censored": {
+      "title": "Left Censored",
+      "type": "boolean"
+    },
+    "missing_dates": {
+      "items": {
+        "format": "date",
+        "type": "string"
+      },
+      "title": "Missing Dates",
+      "type": "array"
+    },
+    "observed_dates": {
+      "items": {
+        "format": "date",
+        "type": "string"
+      },
+      "title": "Observed Dates",
+      "type": "array"
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Published At"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source": {
+      "const": "top_api",
+      "default": "top_api",
+      "title": "Source",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "pending",
+        "incomplete",
+        "withheld"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "week_end": {
+      "format": "date",
+      "title": "Week End",
+      "type": "string"
+    },
+    "week_start": {
+      "format": "date",
+      "title": "Week Start",
+      "type": "string"
+    }
+  },
+  "required": [
+    "week_start",
+    "week_end",
+    "status",
+    "observed_dates",
+    "missing_dates",
+    "delayed_dates",
+    "published_at",
+    "revision",
+    "leaderboard_count",
+    "run_id",
+    "git_sha",
+    "left_censored"
+  ],
+  "title": "Week",
+  "type": "object"
+}

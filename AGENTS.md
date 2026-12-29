@@ -1,69 +1,55 @@
-# AGENTS.md
+# Working on WikiTrends
 
-Instructions for AI coding assistants (Kiro, OpenAI Codex, others) and human contributors.
-This file and the documents it links are the shared source of truth; tool-specific folders
-(`.kiro/`) only point here.
+WikiTrends V2 runs in production on Cloudflare Pages. Start from current
+`origin/main`, use a focused branch and submit changes through a pull request.
+Keep local work separate from generated fixtures. Read the scoped runbook
+before touching a workflow, snapshot or deployment.
 
-## Project
+**Standing approval (owner, 2026-12-24):** agents may proceed without asking, including starting
+specs, committing, pushing, creating repositories and deploying to free tiers, and report what
+they did afterwards. Still never, without asking first:
 
-WikiTrends: an open-source, static-first analytics site for Wikipedia pageviews. A daily GitHub
-Actions pipeline (Python + DuckDB + dbt + Parquet) precomputes everything; an Astro/React site on
-Cloudflare Pages (`*.pages.dev`) serves static files. Lake snapshots live in GitHub Releases.
-No backend server, no accounts, $0/month.
+- spend money, enter billing information or enable a paid plan (target remains $0/month);
+- publish personal data (e.g. the owner's personal e-mail in commit metadata);
+- delete, force-push or overwrite anything the agent did not create;
+- continue when something unexpected appears (wrong account or target, a charge, a policy warning).
 
-Current status: **Spec 01 (foundation) implemented; awaiting owner review before Spec 02.**
-Do not start a spec until the owner approves it. Do not push, deploy, purchase services or enter
-billing information without explicit owner approval.
+## System boundaries
 
-## Read before working
+- `pipeline/src/wikitrends/weekly/` owns weekly discovery, ranking, checkpoints
+  and validation. Check [architecture](ARCHITECTURE.md), [sources](DATA_SOURCES.md),
+  [methodology](METHODOLOGY.md) and [contracts](DATA_DICTIONARY.md) before edits.
+- GitHub Releases hold immutable snapshot data. V2 uses `v2lake-`, V1 uses
+  `lake-`. Publish through `SnapshotStore.publish` after the quality gate.
+  Preserve referenced blobs, backups and recovery paths. See [retention](docs/storage-lifecycle.md)
+  and [snapshot recovery](docs/runbooks/snapshots.md).
+- `web/` builds static Astro pages with React islands. V2 needs
+  `WIKITRENDS_V2_UI=1` and a verified `WIKITRENDS_V2_SNAPSHOT`. The build
+  applies audience rules before recalculating public rankings. Keep the flag-off
+  routes and V1 dbt models for regression tests and rollback.
+- Scheduled ingestion on main calls the protected deployment workflow only
+  for changed publications. Keep the [deployment gates](docs/runbooks/automatic-publication.md),
+  environment protections, manual recovery and monitoring intact.
 
-| Topic                                           | File                                                      |
-| ----------------------------------------------- | --------------------------------------------------------- |
-| Product vision, UX rules, required caveats      | `docs/guidelines/product.md`                              |
-| Data sources and verified behavior              | `DATA_SOURCES.md`                                         |
-| Data, licensing, API etiquette, privacy rules   | `docs/guidelines/data-policy.md`                          |
-| Architecture, decisions, owner requirements A–E | `ARCHITECTURE.md`                                         |
-| Code conventions, testing, definition of done   | `docs/guidelines/conventions.md`                          |
-| Storage, retention, recovery                    | `docs/storage-lifecycle.md`, `docs/runbooks/snapshots.md` |
-| Measured results (only real measurements)       | `docs/benchmarks/README.md`                               |
-| Phases and spec catalog                         | `ROADMAP.md`                                              |
-| Specs (requirements, design, tasks)             | `.kiro/specs/NN-name/`                                    |
-| Phase 0 research and decisions                  | `docs/phase-0/PHASE_0_REPORT.md`                          |
+## Engineering rules
 
-## Hard rules
+- Preserve gaps and observed counts. Never invent statistics or benchmarks.
+  Follow the [product](docs/guidelines/product.md) and [data](docs/guidelines/data-policy.md)
+  policies. Do not copy Wikipedia article text.
+- Use the configured rate-limited pipeline client with its contact User-Agent.
+  Browser lookups use the shared paced GET client and audited CSP hosts only.
+  Tests use fakes and intercepted responses. Never contact live services in CI tests.
+- Never commit secrets or introduce paid infrastructure or AI services without
+  approval. Explain each new dependency in the PR. Follow [conventions](docs/guidelines/conventions.md).
+- Check [current work](ROADMAP.md) and any active spec. Follow its task order
+  and document deviations. Archived plans are historical evidence.
 
-1. Never fabricate or fill statistics. Missing is not zero. Benchmarks report real measurements.
-2. All Wikimedia HTTP traffic goes through the project's rate-limited client with a compliant
-   User-Agent. Tests never call Wikimedia or GitHub; use `pipeline/tests/fakes/`.
-3. Never commit secrets. Never add paid infrastructure or paid/LLM APIs without owner approval.
-4. Do not copy Wikipedia article text (CC BY-SA) into the product.
-5. Never overwrite a valid published dataset with unvalidated output: publish through
-   `SnapshotStore.publish` (atomic) after the data-quality gate.
-6. Follow the spec's tasks in order; update the spec if reality differs, and say so.
-7. Every new dependency needs a one-line purpose in the PR description.
+## Verification
 
-## Environment
-
-- Python 3.12 via `uv` in `pipeline/`; Node 24 + pnpm 12 (Corepack) in `web/`.
-- WSL2 is the preferred dev environment; native Windows must keep working (CI runs Python tests
-  on both). Avoid Bash-only or Make-based tooling.
-- On Windows PowerShell 5, do not write files with `Set-Content -Encoding utf8` (it adds a BOM
-  that breaks TOML/YAML parsers).
-
-## Commands
-
-```
-# pipeline/
-uv sync
-uv run wikitrends --help
-uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy
-uv run pytest                      # all tests incl. dbt integration
-uv run pytest -m "not dbt"         # fast subset
-
-# web/
-pnpm install
-pnpm check && pnpm lint && pnpm format:check && pnpm test && pnpm build
-
-# repository root
-uv --project pipeline run pre-commit run --all-files
-```
+Use Python 3.12 with uv in `pipeline/` and Node 24 with Corepack pnpm 12 in
+`web/`. Support Windows and Linux. Write UTF-8 without a BOM.
+Follow the [setup and checks](README.md#offline-verification) and run
+`uv --project pipeline run pre-commit run --all-files` from the root.
+For web changes follow the [isolated browser runbook](docs/runbooks/frontend.md)
+for both build modes. Never deploy synthetic data. Record commands, results
+and any checks that could not run.

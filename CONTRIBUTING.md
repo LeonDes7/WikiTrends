@@ -59,7 +59,7 @@ faster file access.
 
 ## Configuration
 
-Settings live in `config/pipeline.yaml`. Override any key with `WIKITRENDS_<SECTION>__<KEY>`, for
+Check `config/v2.yaml` for weekly settings and `config/pipeline.yaml` for shared settings. Override any key with `WIKITRENDS_<SECTION>__<KEY>`, for
 example:
 
 ```bash
@@ -70,8 +70,8 @@ Copy `.env.example` to `.env` for local values. Never commit `.env` or any token
 
 ## Workflow
 
-1. Work from a spec in `.kiro/specs/NN-name/` (requirements → design → tasks). If reality differs
-   from the spec, update the spec in the same PR and say why.
+1. Branch from current main. Check the [roadmap](ROADMAP.md) and any relevant
+   active spec. Update the design if reality differs and explain why in the PR.
 2. Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`).
 3. Tests must not call Wikimedia or GitHub. Use the fakes in `pipeline/tests/fakes/` and recorded
    fixtures. Live smoke tests are opt-in: `uv run pytest -m live`.

@@ -1,0 +1,17 @@
+---
+import Base from "../../layouts/Base.astro";
+import RankingTable from "../../components/RankingTable";
+import { categories } from "../../lib/categories";
+export function getStaticPaths() {
+  return categories.map((category) => ({ params: { slug: category.slug }, props: { category } }));
+}
+const { category } = Astro.props;
+---
+
+<Base title={category.displayName}>
+  <a class="text-accent" href="/categories/">
+    ← Categories
+  </a>
+  <h1>{category.displayName}</h1>
+  <RankingTable category={category.key} client:load />
+</Base>
