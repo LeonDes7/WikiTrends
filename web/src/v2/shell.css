@@ -1059,10 +1059,6 @@ body.v2 {
   gap: 4px;
   width: fit-content;
   max-width: 100%;
-  margin-inline-start: auto;
-  padding: 3px;
-  border-radius: 12px;
-  background: #190a24;
 }
 .v2 .page-picker select,
 .v2 .page-picker option {
@@ -1091,6 +1087,7 @@ body.v2 {
   font-size: 1.2rem;
 }
 .arcade-lookup .page-picker {
+  margin-inline-start: auto;
   margin-block: 8px;
 }
 @media (max-width: 420px) {

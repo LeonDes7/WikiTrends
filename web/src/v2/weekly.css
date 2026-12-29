@@ -194,6 +194,7 @@
   flex-wrap: wrap;
 }
 .week-pages {
+  justify-content: flex-end;
   gap: 10px;
   margin-bottom: 9px;
   font-size: 0.9rem;
@@ -330,9 +331,6 @@
   .week-filters button {
     font-size: 0.85rem;
     padding: 6px 4px;
-  }
-  .week-pages {
-    justify-content: space-between;
   }
 
   .weekly {
