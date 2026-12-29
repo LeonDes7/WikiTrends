@@ -49,6 +49,7 @@ web/blob-report/
 .DS_Store
 Thumbs.db
 .idea/
+/.kiro/
 .vscode/*
 !.vscode/extensions.json
 
