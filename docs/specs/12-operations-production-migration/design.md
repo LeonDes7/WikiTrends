@@ -19,11 +19,11 @@ Labels: **[Done]** present and verified; **[Open]** not done; **[Owner]** needs 
 | Playwright in CI | `ci.yml` web job: check, lint, format, Vitest, build | [Open]. No e2e step. The flagged suite skips without a flagged build |
 | Snapshot commands | `wikitrends snapshot publish, list, restore, rollback, prune` | [Done]. Reused |
 | Restore runbook | `docs/runbooks/snapshots.md` | [Done]. Reused |
-| Launch checklist | [V1 launch history](../../../docs/archive/v1-launch.md) (Phase 6B) | [Done] for V1. Referenced by this spec |
+| Launch checklist | [V1 launch history](../../archive/v1-launch.md) (Phase 6B) | [Done] for V1. Referenced by this spec |
 | Snapshot restore gate | release `lake-20261225T045839Z-f85fba`: 14 assets, 5,329,509 bytes (read on 2026-12-25). Manifest: 72 files, 67,613,253 bytes. Owner: 41 files, 6,131,574 bytes | [Open]. Not reproduced |
 | Browser-direct lookups | Spec 07 V2-1 | [Owner]. Open |
 | Environment names | code: `WIKITRENDS_V2__ENABLED` (pipeline), `WIKITRENDS_V2_UI`, `WIKITRENDS_V2_SNAPSHOT` (web). Spec 07 phase 1 says `WIKITRENDS_V2_LIVE` | [Owner]. Naming mismatch (OD-12-5) |
-| Pages project for V2 | Spec 07 phase 2 says a separate project. The V2 preview runs on Workers (`wikitrends-v2-preview.hingzhang47.workers.dev`) | [Owner]. Choose the target (OD-12-4) |
+| Pages project for V2 | Spec 07 phase 2 says a separate project. The V2 preview runs on Workers (`wikitrends-v2-preview.example.invalid`) | [Owner]. Choose the target (OD-12-4) |
 | Rollback target | V1 deployment `959389f4-39bc-4623-aef3-41d64c38e317`, build `0996cea` | [Owner-supplied]. Re-verify before use |
 
 ## Gates

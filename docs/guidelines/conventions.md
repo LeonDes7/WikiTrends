@@ -13,7 +13,7 @@ change that file (with a short rationale) before changing the architecture in co
 | `web/` | Astro + React + TypeScript site |
 | `config/` | Versioned configuration (topics, categories, exclusions, pipeline settings) |
 | `docs/` | Guidelines, diagrams, runbooks, benchmarks, ADRs |
-| `.kiro/specs/` | Active specifications. Completed records live in `docs/archive/specs/`. |
+| [docs/specs/](../specs/) | Active specifications. Completed records live in [the archive](../archive/specs/). |
 | `research/` | Phase 0 scripts and evidence; not production code |
 
 ## Python

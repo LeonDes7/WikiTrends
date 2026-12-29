@@ -10,5 +10,5 @@ use the [publication runbook](../runbooks/automatic-publication.md) and
 - [Development records](specs/) for V1 (01–06) and V2 (07–11). The earlier
   03-data-warehouse and 04-analytics-engine proposals preceded the combined
   03-warehouse-analytics-publishing design. Spec 08 has a tracked handoff only.
-- [Spec 12](../../.kiro/specs/12-operations-production-migration/tasks.md)
+- [Spec 12](../specs/12-operations-production-migration/tasks.md)
   stays active for recovery, retention and retirement decisions.

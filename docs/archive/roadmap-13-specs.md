@@ -14,7 +14,8 @@ Status: Phase 0 approved 2026-12-24. Phase 1 in progress: Spec 01 implemented, a
 
 ## Spec catalog
 
-Specs live in `.kiro/specs/NN-name/` as plain Markdown (`requirements.md`, `design.md`,
+Completed specs live in [the engineering archive](specs/). Active specs live in
+[docs/specs](../specs/) as plain Markdown (`requirements.md`, `design.md`,
 `tasks.md`) so any tool can read them. Specs 01–04 are fully written. Specs 05–13 are scoped here
 and will be written in full when their dependencies are close to done, so they reflect what
 Phase 1 actually learns.

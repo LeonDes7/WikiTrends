@@ -17,7 +17,7 @@ Spec 08 must not start until all of these are true:
 
 ## Phase 12A update (2026-12-26 UTC)
 
-OD-12-1 conditionally approved V2-1 under the production probe and client safeguards in the design. [Both CLI restores](../../../../.kiro/specs/12-operations-production-migration/restore-reconciliation.md) reconcile the file counts at `cfb5011`. Use `WIKITRENDS_V2__ENABLED` and the existing `wikitrends` Pages target. Other cutover gates remain independent.
+OD-12-1 conditionally approved V2-1 under the production probe and client safeguards in the design. [Both CLI restores](../../../specs/12-operations-production-migration/restore-reconciliation.md) reconcile the file counts at `cfb5011`. Use `WIKITRENDS_V2__ENABLED` and the existing `wikitrends` Pages target. Other cutover gates remain independent.
 
 ## Tasks
 
@@ -70,7 +70,7 @@ Historical gate status on 2026-12-25: decisions met and root cause closed. Still
     - V2 lookup UI preview readiness recorded 2026-12-25 on `v2` `29dea50` (artifact 49 entries, 359,930 bytes; owner-reported 69 of 69 unit and 2 of 2 mocked Playwright tests). Live deployment, deployed CSP enforcement and live lookups are still unverified.
     - Live probe 2026-12-25: `v2.wikitrends.pages.dev` still returns the Cloudflare 404 placeholder with no CSP, so the V2 preview is not deployed. CSP enforcement, live lookup without `Api-User-Agent`, and error panel and retry were not run. V1 production was observed unchanged (build `0996cea`, CSP `connect-src 'self'`). Superseded by the live verification on 2026-12-25.
     - Task 3.1 closed 2026-12-25 by live verification: CSP enforcement, live lookup without `Api-User-Agent`, error panel and retry, external link, navigation, and V1 unchanged at probe time. Home-page caveat recorded.
-    - Done: V2 preview deployed at `wikitrends-v2-preview.hingzhang47.workers.dev` from `v2` `29dea50`; live checks recorded in `design.md` (Live preview verification).
+    - Done: V2 preview deployed at `wikitrends-v2-preview.example.invalid` from `v2` `29dea50`; live checks recorded in `design.md` (Live preview verification).
     - Use a separate free preview project; never touch the V1 project
     - _Requirements: 7.4, 7.6_
   - [x] 3.2 Review how the Top endpoint treats automated traffic and redirects in official docs

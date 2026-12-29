@@ -282,9 +282,6 @@ wikitrends/
 ├── README.md  ARCHITECTURE.md  DATA_SOURCES.md  ROADMAP.md
 ├── DATA_DICTIONARY.md  METHODOLOGY.md  CONTRIBUTING.md  SECURITY.md
 ├── DEPLOYMENT.md  CHANGELOG.md  LICENSE                 # created in Spec 01
-├── .kiro/
-│   ├── steering/             # thin wrappers that include docs/guidelines/*
-│   └── specs/NN-name/        # requirements.md, design.md, tasks.md
 ├── .github/workflows/        # ci, daily, backfill, monitor, keepalive
 ├── config/                   # topics/*.yaml, categories.yaml, exclusions.yaml, pipeline.yaml
 ├── pipeline/                 # Python package (uv project)
@@ -303,6 +300,7 @@ wikitrends/
 │   ├── src/{pages,components,lib,styles}/
 │   └── tests/{unit,e2e}/
 ├── docs/
+│   ├── specs/                # active specifications
 │   ├── guidelines/           # product, conventions, data policy (shared by all agents)
 │   ├── phase-0/              # this report
 │   ├── diagrams/  runbooks/  benchmarks/  adr/
