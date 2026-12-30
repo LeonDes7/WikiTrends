@@ -8,9 +8,9 @@
 **What caught Wikipedia readers’ attention this week?** Explore the weekly leaderboard,
 follow an article’s rise and fall, or compare readership across three topics.
 
-[**Weekly rankings**](https://wikitrends.pages.dev/weekly/) · [Find an article](https://wikitrends.pages.dev/article/) · [Compare articles](https://wikitrends.pages.dev/article/?compare=1) · [How it works](https://wikitrends.pages.dev/about/)
+[**Weekly rankings**](https://wikitrends.pages.dev/weekly/) · [Find an article](https://wikitrends.pages.dev/article/) · [Compare articles](https://wikitrends.pages.dev/article/?compare=1) · [Pipeline Health](https://wikitrends.pages.dev/weekly/health/) · [How it works](https://wikitrends.pages.dev/about/)
 
-[![Weekly rankings for December 14–20, 2026, with the most viewed article, biggest riser and sortable leaderboard](docs/images/weekly-rankings.png)](https://wikitrends.pages.dev/weekly/)
+[![Weekly rankings for December 21–27, 2026, with the most viewed article, biggest riser and sortable leaderboard](docs/images/weekly-rankings.png)](https://wikitrends.pages.dev/weekly/)
 
 ## Explore the data
 
