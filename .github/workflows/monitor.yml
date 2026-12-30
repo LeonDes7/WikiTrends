@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      stale: ${{ steps.age.outputs.stale }}
+      status: ${{ steps.age.outputs.status }}
       detail: ${{ steps.age.outputs.detail }}
     defaults:
       run:
@@ -23,6 +23,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Check repository inactivity
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "This monitor shares the Actions scheduler. Verify scheduler outages externally or manually." >> "$GITHUB_STEP_SUMMARY"
+          pushed=$(gh api "repos/$GITHUB_REPOSITORY" --jq .pushed_at)
+          days=$(( ($(date -u +%s) - $(date -ud "$pushed" +%s)) / 86400 ))
+          echo "Last repository push $days days ago" >> "$GITHUB_STEP_SUMMARY"
+          if (( days >= 45 )); then
+            echo "::warning::Review scheduled workflows before 60 days of inactivity."
+          fi
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       - run: uv sync --locked --no-dev
       - id: age
@@ -31,20 +43,27 @@ jobs:
         run: .venv/bin/python -m wikitrends.weekly.operations monitor
   alert:
     needs: check
-    if: needs.check.outputs.stale == 'true'
+    if: always() && !cancelled() && needs.check.result != 'skipped' && needs.check.outputs.status != 'fresh'
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
-      - name: Report stale publication once
+      - name: Report publication or monitor failure once
         env:
+          STATUS: ${{ needs.check.outputs.status }}
           GH_TOKEN: ${{ github.token }}
           DETAIL: ${{ needs.check.outputs.detail }}
         run: |
-          title='V2 weekly publication stale or missing'
+          if [[ "$STATUS" == stale_publication ]]; then
+            title='V2 stale_publication'
+            DETAIL="$DETAIL. Expected publication within 8 days."
+          else
+            title='V2 monitor_error'
+            DETAIL='Unable to verify publication age. Check monitor setup, release access and snapshot integrity.'
+          fi
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if test -z "$existing"; then
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$DETAIL. Expected publication within 8 days."
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$DETAIL The Actions scheduler is shared. Check it externally or manually."
           fi
           echo "::error::$DETAIL"
           exit 1

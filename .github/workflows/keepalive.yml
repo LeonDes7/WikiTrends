@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   heartbeat:
-    if: github.ref == 'refs/heads/v2'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -16,8 +16,13 @@ jobs:
         run: |
           pushed=$(gh api "repos/$GITHUB_REPOSITORY" --jq .pushed_at)
           days=$(( ($(date -u +%s) - $(date -ud "$pushed" +%s)) / 86400 ))
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows" --jq '.workflows[] | [.name,.state] | @tsv' >> "$GITHUB_STEP_SUMMARY"
+          echo "Production branch main. No dummy commits are created." >> "$GITHUB_STEP_SUMMARY"
+          for file in v2-weekly.yml monitor.yml; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$file" --jq .state)
+            echo "$file $state" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$state" != active ]]; then echo "::warning::$file is not active"; fi
+          done
           echo "Last repository push $pushed ($days days ago)" >> "$GITHUB_STEP_SUMMARY"
-          if (( days >= 50 )); then
+          if (( days >= 45 )); then
             echo "::warning::Review repository activity before scheduled workflows become inactive."
           fi

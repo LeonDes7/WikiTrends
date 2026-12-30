@@ -115,7 +115,8 @@ jobs:
           test -s dist/weekly/index.html
           test -s dist/weekly/2026-12-14/index.html
           grep -Fq "connect-src 'self' https://wikimedia.org https://en.wikipedia.org;" dist/_headers
-          pnpm test:e2e e2e/weekly.spec.ts e2e/articleAnalytics.spec.ts e2e/lookup.spec.ts
+          node scripts/check-assets.mjs
+          pnpm test:e2e e2e/weekly.spec.ts e2e/articleAnalytics.spec.ts e2e/lookup.spec.ts e2e/health.spec.ts
 
   workflows:
     runs-on: ubuntu-latest

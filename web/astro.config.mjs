@@ -29,6 +29,7 @@ export default defineConfig({
           for (const [pattern, file] of Object.entries({
             "/article": "article.astro",
             "/weekly/[...slug]": "weekly.astro",
+            "/weekly/health": "health.astro",
             "/data/v2/[...file]": "export.ts",
           }))
             injectRoute({ pattern, entrypoint: "./src/v2/" + file, prerender: true });

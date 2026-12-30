@@ -1,0 +1,180 @@
+---
+import Base from "../layouts/Base.astro";
+import { snapshot } from "../lib/weeklySnapshot";
+import "./weekly.css";
+const { health: h } = snapshot();
+const t = h.telemetry;
+const stages = Object.entries(t?.latest_stage_seconds ?? {});
+const max = Math.max(1, ...stages.map(([, n]) => n));
+---
+
+<Base
+  title="Pipeline health"
+  description="Published weekly coverage and historical checkpoint reliability."
+>
+  <div class="weekly health">
+    <header>
+      <h1>Pipeline health</h1>
+      <a href="/weekly/">Weekly rankings</a>
+      <a href="/data/v2/meta/health.json">Health JSON</a>
+    </header>
+    <section>
+      <h2>Published Snapshot &amp; Historical Reliability Report</h2>
+      <p>
+        This report reflects the latest published snapshot and historical runs only. It cannot
+        independently detect an active outage before a new snapshot publishes.
+      </p>
+      {h.as_of_published_at ? (
+        <div>
+          Week of <strong>{h.latest_week}</strong> · {h.latest_status}
+          <br />
+          Published{" "}
+          <time data-published-at={h.as_of_published_at} datetime={h.as_of_published_at}>
+            {h.as_of_published_at}
+          </time>{" "}
+          UTC
+        </div>
+      ) : (
+        <p>No published week yet.</p>
+      )}
+      <strong hidden id="age" role="status">
+        Publication is over 8 days old according to your device clock. Check the publication
+        schedule.
+      </strong>
+    </section>
+    <div class="panels">
+      <section>
+        <h2>Daily coverage</h2>
+        <b>{h.coverage_pct === null ? "Unavailable" : h.coverage_pct.toFixed(2) + "%"}</b>
+        {h.expected_days > 0 && (
+          <meter aria-label="Published days" value={h.stored_days} max={h.expected_days} />
+        )}
+        <p>
+          {h.stored_days} of {h.expected_days} days across published weeks ·{" "}
+          {h.record_count.toLocaleString("en-US")} public records
+        </p>
+        {h.missing_count > 0 && (
+          <details>
+            <summary>{h.missing_count} missing days</summary>Most recent dates (up to 366) ·{" "}
+            {h.missing_dates.join(", ")}
+          </details>
+        )}
+      </section>
+      <section>
+        <h2>Week inventory</h2>
+        <b>{h.published} published</b>
+        <p>
+          {h.partial} partial · {h.revised} revised (may overlap)
+        </p>
+        <p>
+          {h.withheld} withheld · {h.total_weeks} total
+        </p>
+      </section>
+    </div>
+    <section>
+      <h2>Historical reliability</h2>
+      <p>{h.telemetry_status}</p>
+      {t && (
+        <>
+          <p>
+            {t.run_count} retained runs · {t.published} published · {t.partial} partial ·{" "}
+            {t.unknown} unknown · {t.retries} retries
+          </p>
+          <p>
+            Blocking checks · {t.blocking_passed} passed · {t.blocking_failed} failed ·{" "}
+            {t.warnings_count} warnings
+          </p>
+        </>
+      )}
+      <p>
+        Final job success, HTTP 429 and 5xx counts, and file and byte reuse are unavailable in the
+        checkpoint ledger.
+      </p>
+    </section>
+    {t && (
+      <div class="panels">
+        <section>
+          <h2>Latest checkpoint timings</h2>
+          {!stages.length && <p>Timings unavailable</p>}
+          {stages.map(([name, n]) => (
+            <p>
+              {name.replaceAll("_", " ")} · {n.toFixed(3)} s
+              <meter aria-label={name + " seconds"} value={n} max={max} />
+            </p>
+          ))}
+        </section>
+        <section>
+          <h2>Recent runs</h2>
+          <table>
+            <caption>Latest {t.history.length} checkpoints</caption>
+            <thead>
+              <tr>
+                <th>UTC</th>
+                <th>Publication</th>
+                <th>Retries</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...t.history].reverse().map((r) => (
+                <tr>
+                  <td>
+                    <time datetime={r.at}>{r.at.slice(0, 16).replace("T", " ")}</time>
+                  </td>
+                  <td>{r.status}</td>
+                  <td>{r.retries}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+    )}
+  </div>
+</Base>
+<script>
+  import { stale } from "../lib/weeklyAge";
+  const published = document.querySelector<HTMLElement>("[data-published-at]")?.dataset.publishedAt;
+  if (published && stale(published)) document.querySelector("#age")?.removeAttribute("hidden");
+</script>
+<style>
+  .panels {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    align-items: start;
+  }
+  section {
+    border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+    border-radius: 1rem;
+    padding: clamp(0.85rem, 2vw, 1.6rem);
+    min-width: 0;
+  }
+  .health b {
+    display: block;
+    font-size: 1.8rem;
+    color: var(--color-accent);
+  }
+  #age {
+    border-inline-start: 4px solid var(--color-accent);
+    padding-inline-start: 0.6rem;
+  }
+  meter,
+  table {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  meter {
+    display: block;
+    height: 1rem;
+  }
+  th,
+  td,
+  caption {
+    text-align: left;
+    padding-block: 0.38rem;
+    font-size: 0.9rem;
+  }
+  td {
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  }
+</style>

@@ -102,7 +102,7 @@ jobs:
           assert.deepEqual(redirects.sort(), sources.map(path => path + " /weekly/ 302").sort());
           const {weeks} = JSON.parse(readFileSync("dist/data/v2/meta/weeks.json", "utf8"));
           assert(weeks.length > 0, "No published weeks");
-          const routes = ["", "article/", "weekly/", "weekly/methodology/",
+          const routes = ["", "article/", "weekly/", "weekly/health/", "weekly/methodology/",
             ...weeks.map(w => "weekly/" + w.week_start + "/")];
           for (const route of routes) {
             const file = "dist/" + route + "index.html";
@@ -110,6 +110,10 @@ jobs:
             assert(stat.isFile() && stat.size > 0, file);
           }
           JS
+      - name: Enforce asset budgets and reconcile public rankings
+        run: |
+          node web/scripts/check-assets.mjs web/dist
+          pipeline/.venv/bin/python -m wikitrends.weekly.public_reconcile --snapshot "$WIKITRENDS_V2_SNAPSHOT" --public web/dist/data/v2
       - name: Confirm production still targets the trusted main commit
         if: inputs.target == 'production'
         env:

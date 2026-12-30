@@ -21,7 +21,8 @@ it("requires an explicit flag and a named restore and validates the full archive
   const path = fixture();
   try {
     const data = readSnapshot(path);
-    expect(data.files.size).toBe(3);
+    expect(data.files.size).toBe(4);
+    expect(data.files.get("meta/health.json")).toBe(JSON.stringify(data.health));
     expect(data.latest?.records.map((r) => r.article_id)).toEqual(
       board.records.map((r) => r.article_id),
     );
