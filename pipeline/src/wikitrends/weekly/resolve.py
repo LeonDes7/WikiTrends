@@ -5,7 +5,7 @@ from wikitrends.sources.contracts import ActionResponse
 from wikitrends.sources.mediawiki import Metadata
 
 from .clean import key
-from .collect import Source
+from .collect import RATE_LIMIT, Source
 from .settings import PROFILE, PROJECT
 
 type Cache = dict[str, tuple[int, str]]
@@ -43,9 +43,12 @@ def resolve(source: Source, titles: list[str], cache: Cache) -> None:
     for i, batch in enumerate(batched(sorted(set(titles) - cache.keys()), 50)):
         if i >= PROFILE.resolution_base_per_week:
             break
+        retry = False
+        limited = False
         while source.counts.resolution_requests < PROFILE.backfill_resolution_cap:
             source.tick()
             before = source.client.requests_sent
+            retrying = retry
             try:
                 cache.update(resolver.batch(batch))
                 break
@@ -53,5 +56,13 @@ def resolve(source: Source, titles: list[str], cache: Cache) -> None:
                 if not retries:
                     break
                 retries -= 1
+                retry = True
             finally:
-                source.counts.resolution_requests += source.client.requests_sent - before
+                sent = source.client.requests_sent - before
+                source.counts.resolution_requests += sent
+                if sent:
+                    source.counts.resolution_retries += int(retrying)
+                    source.counts.rate_limit_retries += int(retrying and limited)
+                    for request in source.client.request_log[-sent:]:
+                        source.counts.response(request.status)
+                        limited = request.status == RATE_LIMIT

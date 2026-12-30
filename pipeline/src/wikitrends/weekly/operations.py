@@ -97,12 +97,20 @@ def validate_context(ref: str | None, event: str | None) -> None:
         raise ConfigError("Expected dispatch or schedule on v2 or main")
 
 
-def handoff(root: Path, published: int, sha: str) -> dict[str, str]:
+def handoff(root: Path, published: int, sha: str, *, legacy: bool = True) -> dict[str, str]:
     """Only export the final checkpoint of this run, never a discovered latest release."""
     if not published:
         return {}
-    (metrics,) = (root / "ops/runs").glob("*.json")
+    directory = root / "ops/handoff"
+    if legacy and not directory.exists():  # Older fixtures stored both payloads together.
+        directory = root / "ops/runs"
+    files = list(directory.glob("*.json"))
+    if len(files) != 1:
+        raise DataQualityError("Expected exactly one weekly handoff")
+    metrics = files[0]
     record = json.loads(metrics.read_bytes())
+    if directory.name == "runs" and "publication_status" in record:
+        raise DataQualityError("Optional telemetry cannot replace the weekly handoff")
     tag = guard(PROFILE.tag_prefix + record["snapshot_id"])
     run_id = record["run_id"]
     if (
@@ -147,12 +155,10 @@ def main() -> int:
             and os.environ["GITHUB_REF"] == "refs/heads/main"
         )
         counts = run(root, mode, destination=store, scheduled=scheduled)
-        record = json.loads(next((root / "ops/runs").glob("*.json")).read_bytes())
-        print(json.dumps(record, sort_keys=True))
         if counts.reason != "complete":
             return 1
         if scheduled:
-            values = handoff(root, counts.weeks_published, os.environ["GITHUB_SHA"])
+            values = handoff(root, counts.weeks_published, os.environ["GITHUB_SHA"], legacy=False)
             with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf8") as output:
                 for key, value in values.items():
                     print(f"{key}={value}", file=output)

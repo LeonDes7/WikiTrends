@@ -30,6 +30,7 @@ from .publish import checkpoint, expired, gate, pack, write_layers
 from .rank import HISTORY, History, movement, rank
 from .resolve import Cache, resolve
 from .settings import PROFILE, ROOT, enabled, store
+from .telemetry import CHECK_SCOPE, LedgerEntry, Telemetry
 from .verify import verify
 
 
@@ -62,6 +63,7 @@ class Session:
         self.withheld: set[date] = set()
         self.cache: Cache = {}
         self.counts = Counts()
+        self.telemetry = Telemetry(clock)
         self.snapshot_id: str | None = None
         self.peak = 0
         self.process = psutil.Process()
@@ -73,7 +75,9 @@ class Session:
             self.store.restore(self.lake)
         except IntegrityError as exc:
             raise DataQualityError("Invalid V2 snapshot integrity") from exc
-        index, self.history = verify(self.lake)
+        with self.telemetry.stage("quality", "restore_verify"):
+            index, self.history = verify(self.lake)
+        self.telemetry.fingerprint(self.lake)
         self.withheld = set(index.withheld_weeks)
         for board in self.history.values():
             self.cache.update(
@@ -113,7 +117,11 @@ class Session:
             run_id=self.run_id,
             sha=self.sha,
             remove=remove,
+            telemetry=self.telemetry,
+            deadline=self.counts.reason == "time_limit",
+            entry=self.entry if self.counts.weeks_published > self.telemetry.committed else None,
         )
+        self.telemetry.committed = self.counts.weeks_published
         self.snapshot_id = (self.root / "latest").read_text(encoding="ascii")
         self.last = self.clock()
 
@@ -126,6 +134,7 @@ class Session:
             self.save()
 
     def wait(self, delay: float) -> None:
+        self.counts.observe_wait(delay)
         while delay > 0:
             self.tick()
             step = min(delay, 15.0)
@@ -143,11 +152,13 @@ class Session:
         if start < date(2015, 7, 1) or dates[-1] >= self.now.date():
             raise ValueError("Expected a closed UTC week")
         if command in {"collect", "backfill", "weekly"} or refresh:
-            collect(source, start, self.records, refresh=refresh)
+            with self.telemetry.stage("collect"):
+                collect(source, start, self.records, refresh=refresh)
         records = [self.records[d] for d in dates if d in self.records]
         observed = [r.date for r in records if r.status == "stored"]
         state = status(start, set(observed), self.now)
-        observations = clean(records)
+        with self.telemetry.stage("clean_rank"):
+            observations = clean(records)
         week = Week(
             week_start=start,
             week_end=dates[-1],
@@ -163,15 +174,21 @@ class Session:
             left_censored=sum(d < start for d in self.history) < HISTORY,
         )
         if state == "withheld" and not previous:
+            self.counts.weeks_withheld += int(start not in self.withheld)
             self.withheld.add(start)
         if command != "collect" and state in {"complete", "incomplete"}:
-            rows = rank(start, observations)
+            with self.telemetry.stage("clean_rank"):
+                rows = rank(start, observations)
             week.leaderboard_count = len(rows)
             board = Board(week=week, records=rows)
-            gate(board, self.records, observations)
-            resolve(source, [r.article_id for r in rows], self.cache)
-            board.records = movement(rows, self.history, self.cache)
-            gate(board, self.records, observations)
+            with self.telemetry.stage("quality", "weekly_gate"):
+                gate(board, self.records, observations)
+            with self.telemetry.stage("resolve"):
+                resolve(source, [r.article_id for r in rows], self.cache)
+            with self.telemetry.stage("clean_rank"):
+                board.records = movement(rows, self.history, self.cache)
+            with self.telemetry.stage("quality", "weekly_gate"):
+                gate(board, self.records, observations)
             if command == "rank":
                 atomic_write_bytes(
                     self.root / "candidates" / f"{start}.json", board.model_dump_json().encode()
@@ -181,6 +198,13 @@ class Session:
             week = board.week
             self.history[start] = board
             self.withheld.discard(start)
+            self.counts.weeks_revised += int(previous is not None)
+            with self.telemetry.optional("quality_warning_unavailable"):
+                if week.missing_dates:
+                    self.telemetry.warn("incomplete_week")
+                prior = self.history.get(start - WEEK)
+                if prior and len(prior.records) != len(rows):
+                    self.telemetry.warn("leaderboard_count_changed")
             self.counts.weeks_published += 1
             self.counts.records_published += len(rows)
         # Do not replace published layers with an unfinished revision.
@@ -215,7 +239,8 @@ class Session:
         if self.history:
             target = min(target, max(self.history) + WEEK)
         if target not in self.history:
-            collect(source, target, self.records, mode="scheduled")
+            with self.telemetry.stage("collect"):
+                collect(source, target, self.records, mode="scheduled")
             if all(self.records[d].status == "stored" for d in days(target)):
                 self.week(source, target, "publish", refresh=False, revise=False)
             else:
@@ -251,25 +276,99 @@ class Session:
         _, start = min(candidates)
         gaps = self.history[start].week.missing_dates
         print(f"Checking incomplete week {start}: {', '.join(map(str, gaps))}")
-        collect(source, start, self.records, mode="repair")
+        with self.telemetry.stage("collect"):
+            collect(source, start, self.records, mode="repair")
         if not all(self.records[d].status == "stored" for d in days(start)):
             print(f"Still incomplete: {start}; keeping published revision")
             return
         self.week(source, start, "publish", refresh=False, revise=True)
         print(f"Repaired {start} as revision {self.history[start].week.revision}")
 
-    def metrics(self) -> None:
-        values = {
-            **asdict(self.counts),
+    def handoff_record(self) -> None:
+        if self.counts.weeks_published and self.counts.reason == "complete":
+            atomic_write_bytes(
+                self.root / "ops/handoff" / f"{self.run_id}.json",
+                json.dumps(self.critical()).encode(),
+            )
+
+    def critical(self) -> dict[str, object]:
+        return {
             "run_id": self.run_id,
             "git_sha": self.sha,
             "snapshot_id": self.snapshot_id,
+            "reason": self.counts.reason,
+            "weeks_published": self.counts.weeks_published,
+        }
+
+    def entry(self) -> LedgerEntry:
+        """Snapshot coverage spans retained source weeks, including incomplete ones."""
+        expected = {d for start in {monday(d) for d in self.records} for d in days(start)}
+        stored = {d for d, r in self.records.items() if r.status == "stored"}
+        return LedgerEntry(
+            run_id=self.run_id,
+            at=self.now,
+            weeks_published=self.counts.weeks_published,
+            weeks_revised=self.counts.weeks_revised,
+            records_published=self.counts.records_published,
+            stored_days=len(stored),
+            expected_days=len(expected),
+            missing_dates=sorted(d.isoformat() for d in expected - stored),
+            recovered_dates=sorted(self.counts.recovered_dates),
+            weeks_withheld=self.counts.weeks_withheld,
+            requests=self.counts.top_requests + self.counts.resolution_requests,
+            retries=self.counts.top_retries + self.counts.resolution_retries,
+            warnings=self.telemetry.warnings,
+            blocking_checks=self.telemetry.checks,
+            stage_seconds=dict(self.telemetry.stages),
+        )
+
+    def status(self) -> str:
+        if self.counts.reason in {"failed", "gate_failed"}:
+            return "failed"
+        if self.counts.reason != "complete":
+            return "partial"
+        return "published" if self.telemetry.committed else "no_change"
+
+    def metrics(self) -> None:
+        with self.telemetry.stage("telemetry_export"):
+            entry = self.entry()
+            values = self.report(entry)
+            json.dumps(values, allow_nan=False)
+        values["stage_seconds"] = dict(self.telemetry.stages)
+        atomic_write_bytes(
+            self.root / "ops" / "runs" / f"{self.run_id}.json",
+            json.dumps(values, allow_nan=False).encode(),
+        )
+
+    def report(self, entry: LedgerEntry) -> dict[str, object]:
+        values = {
+            **asdict(self.counts),
+            **self.critical(),
+            "schema_version": 1,
+            "at": self.now.isoformat(),
+            "publication_status": self.status(),
+            "committed_weeks": self.telemetry.committed,
+            "requests": entry.requests,
+            "retries": entry.retries,
+            "backoff_note": "One positive pacing wait after a 429 before the next response.",
+            "coverage": {
+                "expected_days": entry.expected_days,
+                "stored_days": entry.stored_days,
+                "missing_dates": entry.missing_dates,
+            },
+            "quality": {
+                "check_scope": CHECK_SCOPE,
+                "blocking_checks": entry.blocking_checks,
+                "warnings": entry.warnings,
+            },
+            "reuse": self.telemetry.reuse,
+            "reuse_note": "Last changed checkpoint. Data matches exclude the ledger."
+            if self.telemetry.reuse
+            else "No comparable parent checkpoint or reuse unavailable",
             "duration_s": self.clock() - self.started,
             "peak_memory_bytes": max(self.peak, self.process.memory_info().rss),
         }
-        atomic_write_bytes(
-            self.root / "ops" / "runs" / f"{self.run_id}.json", json.dumps(values).encode()
-        )
+        return values
 
 
 def run(
@@ -300,7 +399,8 @@ def run(
                 raise ConfigError("Only v2lake- destinations are allowed")
             session.store = destination
         try:
-            session.restore()
+            with session.telemetry.stage("restore", "restore_integrity"):
+                session.restore()
             settings = load_settings(ROOT / "config/pipeline.yaml").model_copy(
                 update={"http": HttpSettings(max_retries=0)}
             )
@@ -328,6 +428,7 @@ def run(
                     session.save()
                     if destination is None:
                         session.store.prune(PROFILE.retention, dry_run=False)
+            session.handoff_record()
         except DataQualityError:
             session.counts.reason = "gate_failed"
             raise
@@ -335,5 +436,6 @@ def run(
             session.counts.reason = "failed"
             raise
         finally:
-            session.metrics()
+            with session.telemetry.optional("telemetry_export_failed"):
+                session.metrics()
         return session.counts

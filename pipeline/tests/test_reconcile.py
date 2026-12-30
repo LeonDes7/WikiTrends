@@ -108,6 +108,7 @@ def test_remote_checkpoint_is_atomic_and_resumable(monkeypatch, tmp_path):
         assert skipped.top_requests == skipped.weeks_published == 0
         assert handoff(tmp_path / "job2", skipped.weeks_published, "b" * 40) == {}
         latest = remote.latest_valid()
+        assert latest == previous
 
         def reject(lake):
             raise DataQualityError("staging failure")
@@ -115,6 +116,10 @@ def test_remote_checkpoint_is_atomic_and_resumable(monkeypatch, tmp_path):
         monkeypatch.setattr("wikitrends.weekly.publish.verify", reject)
         with pytest.raises(DataQualityError, match="staging failure"):
             execute(tmp_path / "job3", fake, "weekly", destination=remote)
+        evidence = next((tmp_path / "job3/ops/runs").glob("*.json"))
+        quality = json.loads(evidence.read_bytes())["quality"]
+        assert quality["blocking_checks"]["staging_verify"] == "fail"
+        assert not (tmp_path / "job3/ops/handoff").exists()
         assert remote.latest_valid() == latest
         assert not github.auth_leaks
         assert all(tag.startswith("v2lake-") for tag in github.tags)
