@@ -23,6 +23,7 @@ main hands the final snapshot ID and producer run ID to v2-deploy.yml. Manual
 ingestion and checkpoints without published weeks do not trigger deployment.
 The workflow restores that exact release, verifies provenance and blobs, validates
 the lake, builds with audience filtering and checks routes, redirects and CSP.
+Asset budgets and public JSON reconciliation must both pass before upload.
 
 Manual and automatic production runs share one Pages lock. Under the lock, check
 the current main SHA and immutable active Pages deployment. Require 54 consecutive
@@ -43,7 +44,55 @@ A skipped upload on unchanged data verifies only the no-change path.
 The 14:00 UTC monitor alerts on snapshots older than eight days. It does
 not verify which deployment is live.
 
+## Read pipeline health
+
+After merge, the first V2.1 Pages deployment can use a pre-telemetry
+snapshot. Merge alone does not trigger an upload. Check `/weekly/health/`
+and `/data/v2/meta/health.json` against the pinned release.
+
+| Source mode | Interpretation and action |
+| --- | --- |
+| `snapshot_only` | No ledger. Verify the publication time and board coverage. The next scheduled or manual `v2-weekly.yml` run publishing or revising a board normally starts the ledger. Deploy that snapshot to expose it. |
+| `ledger_and_snapshot` | Read retained checkpoint history alongside public coverage. Check Actions separately for final outcomes and failed attempts. |
+| `ledger_degraded` | The ledger could not be read safely. Inspect the restore and reporting warnings. Unavailable metrics have no measured value. |
+
+The static report cannot detect a new outage independently. Check the exact
+UTC publication time if the device clock or JavaScript warning is unreliable.
+For failed runs open Actions → weekly run → Artifacts and download
+`weekly-telemetry-<run_id>-<attempt>`. Inspect the JSON from
+`ops/runs/<run_id>.json` for `reason`, quality checks, retries and timings.
+If reporting failed or 90 days elapsed, use available job logs and the run
+conclusion. Keep artifacts private.
+
+## Scheduler inactivity
+
+GitHub can disable public repository schedules after 60 days without activity.
+At 45 days since the last repository push, the daily monitor warns without
+blocking. Run `keepalive.yml` manually on main to check both workflow states
+and push age. It creates no dummy commits. The monitor shares the Actions
+scheduler, so use an external reminder or manual check after about 45 quiet days.
+
+**One-minute re-enable check**
+
+1. Open Actions and select each of `v2-weekly.yml` and `monitor.yml`.
+   Choose **Enable workflow** for each disabled schedule.
+2. Run the manual keepalive on main and confirm both states are active.
+   Check the next scheduled runs separately. Enabling does not replay missed runs.
+3. For `stale_publication`, investigate the last valid publication older
+   than eight days. For `monitor_error`, verify runner setup, release access,
+   restore integrity and timestamp parsing before drawing freshness conclusions.
+
 ## Failure and recovery
+
+- **Timeout** · Preserve the forced checkpoint. Confirm its snapshot ID and
+  any partial publication status. Resume the same operation from verified
+  state, reusing stored days. Follow [scheduled gap repair](#scheduled-gap-repair)
+  for incomplete weeks. A partial run cannot authorize a deployment.
+- **Corrupt blob** · Stop promotion on digest or length mismatch. Identify
+  the referenced release, including inherited blobs. Preserve evidence and
+  restore a known-good pinned `v2lake-*` into a fresh directory. Verify the
+  manifest, partitions and preview before retrying. Never bypass revision
+  checks to publish an older archive. For immediate rollback use Pages below.
 
 Check the scheduled run and the GitHub issue **V2 scheduled publication failed**.
 The daily monitor still tracks snapshot freshness. Review cancellations and

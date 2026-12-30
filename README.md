@@ -59,7 +59,8 @@ flowchart TD
     D --> F[Verified snapshots on GitHub Releases]
     E --> F
     F --> G[Astro build and audience filtering]
-    G --> H[Cloudflare Pages]
+    G --> L[Public JSON reconciliation and asset budgets]
+    L --> H[Cloudflare Pages]
     H --> I[React dashboard]
     I <-->|Search and article pageviews| J[Wikimedia APIs]
     I <-->|Article cache| K[IndexedDB]
@@ -84,7 +85,34 @@ Each [V2 release](https://github.com/LeonDes7/WikiTrends/releases) has a
 Snapshots can reuse unchanged files from earlier releases. See the
 [recovery guide](docs/runbooks/snapshots.md) before removing older releases.
 
-### How much does an incremental snapshot save?
+### Production measurements
+
+The [offline metrics CLI](docs/benchmarks/v2-offline-metrics.md)
+(`python -m wikitrends.metrics_report`) reads cached manifests and verified blobs.
+The **2026-12-29** measurement covers **one** release transition, from
+`v2lake-20261226T033419Z-30be1b` to `v2lake-20261228T215942Z-b69aa7`.
+Volumes count the child once. The layers describe overlapping observations.
+
+| Measure | Evidence |
+| --- | --- |
+| Bronze and Silver | 381,952 daily Top-list article observations in 382 stored lists, yielding 381,951 Silver rows across 55 weekly partitions |
+| Gold | 54,000 ranking rows across 54 weekly Parquet partitions before audience filtering |
+| Article identity | 16,112 distinct resolved Gold `page_id` values across 54,000 rows, collapsing aliases and excluding 15 null IDs |
+| Daily coverage | 382/385 days (99.2208%), 3 missing across 55 raw calendar weeks. Gold retains 54 weeks. The child recovered 2026-04-26. |
+| Incremental reuse | 39,690,368/41,099,203 child bytes (96.5721%) and 640/659 files reused. 1,408,835 new blob bytes, excluding manifest and transfer overhead. |
+| Wikimedia requests | 758 counted across two operations, comprising 394 Top attempts (including 8 retries) and 364 resolution requests. Browser traffic excluded. |
+
+### V2.1 reliability
+
+The [checkpoint ledger](ARCHITECTURE.md#checkpoint-lifecycle) combines telemetry
+and quality checks. Optional reporting failures leave the deployment handoff
+independent. Cross-client schema checks detect incompatible upstream changes.
+Before upload, the build reconciles public JSON after audience filtering and
+enforces asset budgets. The static `/weekly/health/` page shows publication age,
+coverage and available history. See the [operations guide](docs/runbooks/automatic-publication.md)
+and [nine offline fault scenarios](docs/benchmarks/v2-reliability-benchmarks.md).
+
+### Synthetic storage benchmark
 
 In a [local storage benchmark](docs/benchmarks/README.md), changing 10 of 200 files
 (1 MiB each) reduced the data written by **95%**. The snapshot reused the other 190 files.
@@ -148,14 +176,18 @@ legacy rollback site.
 
 ## Offline verification
 
+The V2.1 offline checkpoint passed **387 Python tests** (1 live test
+deselected) and **139 Vitest tests** across 16 files. Browser checks run
+separately.
+
 From the repository root with dependencies installed:
 
 ```sh
 cd pipeline
-uv run --offline ruff check src tests
-uv run --offline ruff format --check src tests
+uv run --offline ruff check src tests benchmarks
+uv run --offline ruff format --check src tests benchmarks
 uv run --offline mypy
-uv run --offline pytest
+uv run --offline pytest -m "not live" --tb=short
 cd ../web
 corepack pnpm check
 corepack pnpm lint
