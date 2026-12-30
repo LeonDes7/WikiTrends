@@ -69,13 +69,32 @@ jobs:
           OPERATION: ${{ github.event_name == 'schedule' && 'weekly' || inputs.operation || 'verify' }}
         run: .venv/bin/python -m wikitrends.weekly.operations "$OPERATION"
       - name: Record checkpoint and request counts
+        id: summary
         if: always()
+        continue-on-error: true
         run: |
-          for record in "$RUNNER_TEMP"/weekly-v2/ops/runs/*.json; do
-            if test -f "$record"; then
-              python -m json.tool "$record" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
-            fi
-          done
+          .venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          from wikitrends.weekly.telemetry import summary
+          summary(Path(os.environ["RUNNER_TEMP"]) / "weekly-v2", Path(os.environ["GITHUB_STEP_SUMMARY"]))
+          PY
+      - name: Upload weekly telemetry
+        id: telemetry
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: weekly-telemetry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/weekly-v2/ops/runs/*.json
+          retention-days: 90
+          if-no-files-found: error
+      - name: Warn on optional reporting failures
+        id: reporting_warning
+        if: always() && (steps.summary.outcome == 'failure' || steps.telemetry.outcome == 'failure')
+        continue-on-error: true
+        run: |
+          echo "::warning::Optional weekly reporting degraded. Summary ${{ steps.summary.outcome }}, artifact ${{ steps.telemetry.outcome }}."
 
   deploy:
     needs: publish

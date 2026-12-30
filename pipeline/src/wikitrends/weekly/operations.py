@@ -66,7 +66,7 @@ def freshness(store: SnapshotStore, now: datetime) -> tuple[str, bool]:
         index = Index.model_validate_json(lake.read_bytes("export/meta/weeks.json"))
         start = index.latest_week
         if start is None:
-            return f"{tag} has no published week", True
+            raise DataQualityError("No published week")
         entry = next((e for e in index.weeks if e.week_start == start), None)
         if (
             not entry
@@ -89,6 +89,14 @@ def freshness(store: SnapshotStore, now: datetime) -> tuple[str, bool]:
         return f"{tag} week {start} published {stamp.isoformat()}", now - stamp > MAX_AGE
 
 
+def monitor_status(store: SnapshotStore, now: datetime) -> tuple[str, str]:
+    try:
+        detail, stale = freshness(store, now)
+    except Exception:
+        return "monitor_error", "Could not verify publication age"
+    return ("stale_publication" if stale else "fresh"), detail
+
+
 def validate_context(ref: str | None, event: str | None) -> None:
     if ref not in {"refs/heads/v2", "refs/heads/main"} or event not in {
         "workflow_dispatch",
@@ -97,12 +105,20 @@ def validate_context(ref: str | None, event: str | None) -> None:
         raise ConfigError("Expected dispatch or schedule on v2 or main")
 
 
-def handoff(root: Path, published: int, sha: str) -> dict[str, str]:
+def handoff(root: Path, published: int, sha: str, *, legacy: bool = True) -> dict[str, str]:
     """Only export the final checkpoint of this run, never a discovered latest release."""
     if not published:
         return {}
-    (metrics,) = (root / "ops/runs").glob("*.json")
+    directory = root / "ops/handoff"
+    if legacy and not directory.exists():  # Older fixtures stored both payloads together.
+        directory = root / "ops/runs"
+    files = list(directory.glob("*.json"))
+    if len(files) != 1:
+        raise DataQualityError("Expected exactly one weekly handoff")
+    metrics = files[0]
     record = json.loads(metrics.read_bytes())
+    if directory.name == "runs" and "publication_status" in record:
+        raise DataQualityError("Optional telemetry cannot replace the weekly handoff")
     tag = guard(PROFILE.tag_prefix + record["snapshot_id"])
     run_id = record["run_id"]
     if (
@@ -136,10 +152,10 @@ def main() -> int:
     ) as backend:
         store = SnapshotStore(backend, tag_prefix=PROFILE.tag_prefix)
         if mode == "monitor":
-            detail, stale = freshness(store, utcnow())
+            status, detail = monitor_status(store, utcnow())
             print(detail)
             with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf8") as output:
-                print(f"stale={str(stale).lower()}", f"detail={detail}", sep="\n", file=output)
+                print(f"status={status}", f"detail={detail}", sep="\n", file=output)
             return 0
         scheduled = (
             mode == "weekly"
@@ -147,12 +163,10 @@ def main() -> int:
             and os.environ["GITHUB_REF"] == "refs/heads/main"
         )
         counts = run(root, mode, destination=store, scheduled=scheduled)
-        record = json.loads(next((root / "ops/runs").glob("*.json")).read_bytes())
-        print(json.dumps(record, sort_keys=True))
         if counts.reason != "complete":
             return 1
         if scheduled:
-            values = handoff(root, counts.weeks_published, os.environ["GITHUB_SHA"])
+            values = handoff(root, counts.weeks_published, os.environ["GITHUB_SHA"], legacy=False)
             with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf8") as output:
                 for key, value in values.items():
                     print(f"{key}={value}", file=output)

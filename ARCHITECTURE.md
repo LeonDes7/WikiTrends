@@ -15,6 +15,86 @@ during the build. Cloudflare Pages serves the static result. React handles
 interactive tables and live lookup, with paced requests to Wikimedia and
 Wikipedia. The deployed site requires no application server.
 
+### V2.1 data lineage
+
+```text
+Wikimedia APIs
+  → Bronze daily compressed JSON
+  → Silver normalized observations (Parquet + compressed JSON)
+  → Gold weekly rankings (Parquet + JSON metadata and board exports)
+  → quality and integrity gates → immutable GitHub Releases (v2lake-*)
+  → verified restore → Astro audience filtering and public reranking
+  → public_reconcile.py + asset budgets → Cloudflare Pages
+    /weekly/   /article/   /weekly/health/   /data/v2/
+```
+
+### Checkpoint lifecycle
+
+```text
+Weekly run
+  ├─ Board change → stage optional ledger → publish verified checkpoint
+  │                                      → measure reuse against parent
+  ├─ Completed publication → required handoff → scheduled deployment gate
+  └─ Final reporting attempt → optional private Actions artifact
+
+Restored boards + optional ledger → allowlisted health JSON → static health page
+```
+
+- **Critical** · `ops/handoff/<run_id>.json` contains only `run_id`, `git_sha`,
+  `snapshot_id`, `reason` and `weeks_published`. A missing or mismatched
+  handoff blocks automatic deployment. The optional report cannot replace it.
+- **Checkpoint** · The [rolling ledger](pipeline/src/wikitrends/weekly/telemetry.py)
+  at `ops/telemetry_ledger.json` retains up to 52 weeks, 200
+  entries and 256 KiB. Entries track run ID and time, publication status,
+  published, revised and withheld weeks, records, retained-day coverage,
+  missing and recovered dates, requests, retries, checks, warnings and elapsed
+  stages so far. Only board publications or revisions add history. A mandatory
+  timeout checkpoint preserves a run with committed boards as `partial`.
+  Older entries may lack status.
+- **Private** · The [run report](pipeline/src/wikitrends/weekly/backfill.py)
+  at `ops/runs/<run_id>.json` adds per-client counts, HTTP 429/5xx,
+  backoffs, recoveries, day outcomes, committed weeks, bytes, duration, memory
+  and final pipeline status. HTTP counters exist during collection but the
+  ledger omits them. Reuse is measured after publication for the last changed
+  checkpoint with a parent. Data matches exclude the ledger. Actions retains
+  the optional artifact for 90 days and separately records the final job result.
+- **Public** · The [health export](web/src/lib/weeklyHealth.ts)
+  at `/data/v2/meta/health.json` v1 computes coverage over published
+  weeks and counts filtered records. It exposes aggregate checks, warnings,
+  retries, selected timings and at most 52 recent checkpoint rows (UTC time,
+  status and retries). Run IDs,
+  raw warning text and private reports stay out. HTTP status counts, job success
+  and reuse remain null. The [runbook](docs/runbooks/automatic-publication.md#read-pipeline-health)
+  explains `ledger_and_snapshot`, `snapshot_only` and `ledger_degraded`.
+
+### Data quality and contract strategy
+
+| Boundary | Decision |
+| --- | --- |
+| Upstream contracts | Reject incompatible required fields. Extra additive fields are non-blocking across clients. |
+| Restore and staging | Verify manifest identity, blob sizes and hashes. `verify()` rejects invalid schemas, inconsistent ranks and Parquet/JSON mismatches. |
+| Weekly `gate()` | Block inconsistent dates, coverage and volume anomalies. Explicit gaps in permitted 5/7 or 6/7 boards remain visible. Production requires complete new and revised weeks. |
+| Deployment | Block handoff identity mismatches, failed post-build `public_reconcile.py` checks and asset budget violations before upload. |
+| Operations | Reporting and telemetry degradation and the 45-day inactivity warning are non-blocking. |
+
+### Architectural trade-offs
+
+Weekly partitions fit a single runner. Python coordinates collection, DuckDB
+SQL checks rankings, and Parquet supports offline replay. GitHub Actions
+schedules batches and Cloudflare Pages serves static output within a **$0/month
+target**. Actual charges require billing evidence. Kafka would suit streaming,
+Airflow complex dependencies, Spark distributed computation and Snowflake a
+shared warehouse. V2 keeps its small transformation graph in Python and SQL.
+V1 retains dbt for regression and recovery.
+
+Static health reports published history. The browser can flag a publication
+older than eight days, but cannot independently detect an active outage.
+Cross-language mean-rank rounding agreed for all 28 weekly remainder cases.
+The [1.125 counterexample](docs/benchmarks/v2-reliability-benchmarks.md#weekly-rounding)
+requires eight observations, outside the weekly contract.
+
+## Legacy reference
+
 The following numbered reference retains the V1 design for recovery and
 contract history. V2 uses the weekly layout in section 4 and replay rules
 in section 8. The [roadmap](ROADMAP.md) records outstanding work.

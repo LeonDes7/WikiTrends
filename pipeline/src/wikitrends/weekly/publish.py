@@ -1,6 +1,7 @@
 """Stage exports inside a disposable lake. A valid snapshot is the commit point."""
 
 import gzip
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +20,7 @@ from .parquet import write_partition
 from .plan import WEEK, days
 from .rank import History
 from .settings import PROFILE
+from .telemetry import LEDGER, LedgerEntry, Telemetry
 from .verify import verify
 
 
@@ -89,6 +91,9 @@ def checkpoint(
     run_id: str,
     sha: str,
     remove: set[str],
+    telemetry: Telemetry,
+    deadline: bool,
+    entry: Callable[[], LedgerEntry] | None,
 ) -> int:
     if store.tag_prefix != PROFILE.tag_prefix:
         raise ValueError("V2 store required")
@@ -116,17 +121,31 @@ def checkpoint(
     retained = set(lake.iter_keys("")) - remove
     with TemporaryDirectory(dir=root) as tmp:
         staging = LocalLake(Path(tmp))
-        for key in retained:
+        # The store carries the prior ledger forward if reporting fails or is idle.
+        for key in retained - {LEDGER}:
             staging.write_file(key, lake.path(key))
         # Verify the exact retained set before a remote checkpoint becomes visible.
         if not isinstance(store.backend, LocalSnapshotBackend):
-            verify(staging)
-        result = store.publish(
-            staging, run_id=run_id, git_sha=sha, force=True, carry_forward=True, delete_paths=remove
-        )
+            with telemetry.stage("quality", "staging_verify"):
+                verify(staging)
+        if entry is not None:
+            telemetry.stage_ledger(lake, staging, entry)
+        with telemetry.stage("publish", "snapshot_integrity"):
+            result = store.publish(
+                staging,
+                run_id=run_id,
+                git_sha=sha,
+                force=deadline,  # Preserve mandatory final timeout recovery points.
+                carry_forward=True,
+                delete_paths=remove,
+            )
+        if result.created:
+            with telemetry.optional("reuse_unavailable"):
+                telemetry.published(result, staging)
         target = root / "exports" / result.snapshot_id
         target.parent.mkdir(exist_ok=True)
-        (Path(tmp) / "export").rename(target)
+        if result.created or not target.exists():
+            (Path(tmp) / "export").rename(target)
         atomic_write_bytes(root / "latest", result.snapshot_id.encode())
     for key in remove:
         lake.path(key).unlink(missing_ok=True)

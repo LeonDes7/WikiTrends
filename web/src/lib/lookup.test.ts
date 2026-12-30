@@ -2,6 +2,7 @@ import { weeklyHeaders } from "./weeklyFlag";
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { createLookupClient, LookupFailure } from "./lookup";
+import * as cache from "./articleCache";
 
 const request = vi.fn<typeof fetch>();
 function setup() {
@@ -9,6 +10,7 @@ function setup() {
   return createLookupClient();
 }
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
   request.mockReset();
@@ -76,23 +78,50 @@ it("uses one resolved history across aliases without extending its lifetime", as
   expect(request).toHaveBeenCalledTimes(4);
 });
 
-it("does not persist invalid pageviews or retry in the background", async () => {
+const validDay = { timestamp: "2026120100", views: 3 };
+it.each([
+  ["missing items", {}],
+  ["renamed field", { items: [{ timestamp: validDay.timestamp, count: 3 }] }],
+  ["missing timestamp", { items: [{ views: 3 }] }],
+  ["numeric string", { items: [{ ...validDay, views: "3" }] }],
+  ["boolean", { items: [{ ...validDay, views: true }] }],
+  ["negative", { items: [{ ...validDay, views: -3 }] }],
+  ["empty", { items: [] }],
+  ["non-JSON", "not JSON"],
+  ["HTML", "<html>error</html>"],
+  ["out of range", { items: [{ ...validDay, timestamp: "2026113000" }] }],
+  ["invalid date", { items: [{ ...validDay, timestamp: "2026113100" }] }],
+  ["duplicate", { items: [validDay, validDay] }],
+  ["project", { items: [{ ...validDay, project: "de.wikipedia" }] }],
+  ["identity", { items: [{ ...validDay, article: "Wrong" }] }],
+] as const)("rejects %s without caching or retrying", async (name, payload) => {
   vi.useFakeTimers();
+  const store = cache.articleCache();
+  const put = vi.spyOn(store, "put");
+  vi.spyOn(cache, "articleCache").mockReturnValueOnce(store);
   const client = setup();
   request
     .mockResolvedValueOnce(resolved())
-    .mockResolvedValueOnce(Response.json({ items: [{ timestamp: "2026120100", views: -3 }] }));
+    .mockResolvedValueOnce(
+      typeof payload === "string" ? new Response(payload) : Response.json(payload),
+    );
   const get = () => client.article("Former", "7d", "2026-12-07");
-  const first = expect(get()).rejects.toMatchObject({ kind: "invalid" });
+  const first = expect(get()).rejects.toMatchObject({
+    kind: name === "empty" ? "no_views" : "invalid",
+  });
   await vi.advanceTimersByTimeAsync(3000);
   await first;
+  expect(put).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledTimes(2);
   request
     .mockResolvedValueOnce(resolved())
-    .mockResolvedValueOnce(Response.json({ items: [{ timestamp: "2026120100", views: 3 }] }));
+    .mockResolvedValueOnce(
+      Response.json({ items: [{ ...validDay, project: "en.wikipedia", extra: 1 }] }),
+    );
   const second = get();
   await vi.advanceTimersByTimeAsync(1000);
   expect((await second).points[0]?.views).toBe(3);
+  expect(put).toHaveBeenCalledTimes(1);
   expect(request).toHaveBeenCalledTimes(4);
 });
 

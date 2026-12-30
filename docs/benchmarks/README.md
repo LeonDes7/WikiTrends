@@ -2,10 +2,13 @@
 
 [Spec 03 synthetic warehouse and export](spec-03-warehouse.md)
 
-Every number on this page was measured, with the date, machine and command recorded. Estimates
-belong in the Phase 0 report, not here.
+## V2 evidence
 
-## How metrics are collected
+- [Production measurements](../../README.md#production-measurements)
+  and [offline reproduction](v2-offline-metrics.md) from pinned release manifests and blobs
+- [Synthetic reliability and asset checks](v2-reliability-benchmarks.md) with offline reproduction steps
+
+## Legacy V1 metrics collection
 
 - **Pipeline runs:** each recorded command writes one row to `ops/runs/run=<run_id>.parquet`
   (duration, peak memory, exit status, git sha and counters such as bytes uploaded/downloaded,

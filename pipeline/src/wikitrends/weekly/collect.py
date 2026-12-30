@@ -2,7 +2,7 @@
 
 import datetime as dt
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from pydantic import BaseModel
@@ -17,6 +17,7 @@ from .plan import days
 from .settings import PROFILE, PROJECT
 
 SERVER_ERROR = 500
+RATE_LIMIT = 429
 
 
 class Day(BaseModel):
@@ -38,6 +39,15 @@ class Counts:
     top_requests: int = 0
     top_retries: int = 0
     resolution_requests: int = 0
+    resolution_retries: int = 0
+    http_429: int = 0
+    http_5xx: int = 0
+    rate_limit_retries: int = 0
+    rate_limit_backoffs: int = 0
+    retry_recoveries: int = 0
+    recovered_dates: list[str] = field(default_factory=list)
+    weeks_revised: int = 0
+    weeks_withheld: int = 0
     days_stored: int = 0
     days_missing: int = 0
     days_rejected: int = 0
@@ -45,6 +55,25 @@ class Counts:
     records_published: int = 0
     bytes_published: int = 0
     reason: str = "complete"
+
+    def __post_init__(self) -> None:
+        self._pending_limit = False
+
+    def observe_wait(self, delay: float) -> None:
+        """Count at most one observed positive pacing wait after each 429."""
+        if delay > 0 and self._pending_limit:
+            self.rate_limit_backoffs += 1
+            self._pending_limit = False
+
+    def recovered(self, old: Day | None, day: dt.date, attempt: int) -> None:
+        self.retry_recoveries += int(attempt > 1)
+        if old and old.status != "stored":
+            self.recovered_dates.append(day.isoformat())
+
+    def response(self, status: int | None) -> None:
+        self._pending_limit = status == RATE_LIMIT
+        self.http_429 += int(self._pending_limit)
+        self.http_5xx += int(status is not None and SERVER_ERROR <= status < SERVER_ERROR + 100)
 
 
 @dataclass
@@ -78,14 +107,18 @@ def collect(
         ):
             continue
         retries = 0 if mode == "repair" else PROFILE.top_retry_per_week // PROFILE.top_base_per_week
+        limited = False
         for attempt in range(1, 2 + retries):
             source.tick()
             if source.counts.top_requests >= PROFILE.backfill_top_cap:
                 source.counts.reason = "budget_exhausted"
                 return
+            source.counts.rate_limit_retries += int(limited)
             record = top_api.fetch_day(
                 source.client, source.writer, source.ledger, PROJECT, day, refresh=True
             )
+            limited = record.status == RATE_LIMIT
+            source.counts.response(record.status)
             source.counts.top_requests += 1
             source.counts.top_retries += int(attempt > 1)
             if record.outcome in ("stored", "contract_violation") or (
@@ -101,6 +134,8 @@ def collect(
                 if mode != "standard" and rows < PROFILE.min_articles_per_day
                 else "stored"
             )
+            if result == "stored":
+                source.counts.recovered(old, day, attempt)
             source.counts.days_stored += int(result == "stored")
             source.counts.days_rejected += int(result == "rejected")
         elif record.outcome == "contract_violation":

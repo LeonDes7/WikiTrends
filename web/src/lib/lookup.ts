@@ -33,8 +33,10 @@ function daily(items: unknown, start: number, end: number, title: string) {
   if (!items.length) throw new LookupFailure("no_views");
   const values = new Map<number, number>();
   for (const item of items) {
-    const { timestamp, views, article } = object(item);
+    // Minimal daily responses can omit project. A supplied one must match the request.
+    const { timestamp, views, article, project } = object(item);
     if (
+      (project !== undefined && project !== "en.wikipedia") ||
       typeof timestamp !== "string" ||
       !/^\d{8}00$/.test(timestamp) ||
       typeof views !== "number" ||

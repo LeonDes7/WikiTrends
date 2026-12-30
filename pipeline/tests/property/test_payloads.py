@@ -11,7 +11,9 @@ PROJECT = "en.wikipedia"
 
 
 @settings(max_examples=100, deadline=None)
-@given(st.text(min_size=1), st.integers(1, 10**9))
+@given(
+    st.text(min_size=1).filter(lambda t: bool(t.strip()) and "|" not in t), st.integers(1, 10**9)
+)
 def test_property_4_payload_validation(title: str, views: int) -> None:
     item = {
         "project": PROJECT,
@@ -78,3 +80,41 @@ def test_extra_fields_and_aggregate() -> None:
         c.aggregate({"items": [item]}, PROJECT, DAY, "bot")
     with pytest.raises(ValueError):
         c.check_day(date(2015, 1, 1))
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        {"article": "Page", "rank": 1},
+        {"article": "Page", "rank": 1, "count": 3},
+        {"article": "Page", "rank": 1, "views": "3"},
+        {"article": "Page", "rank": 1, "views": True},
+        {"article": "Page", "rank": 1, "views": -1},
+        {"article": " ", "rank": 1, "views": 3},
+        {"article": "A|B", "rank": 1, "views": 3},
+        {"article": 42, "rank": 1, "views": 3},
+    ],
+)
+def test_top_drift(mutation):
+    with pytest.raises(ValueError):
+        c.Ranked.model_validate(mutation)
+        c.TopDay(
+            project=PROJECT,
+            access="all-access",
+            year="2020",
+            month="01",
+            day="01",
+            articles=[mutation],
+        )
+
+
+def test_top_additive_fields(monkeypatch):
+    calls = []
+    monkeypatch.setattr(c, "incr", lambda name, count: calls.append((name, count)))
+    monkeypatch.setattr(
+        c, "log_event", lambda logger, event, **kw: calls.append((event, kw["fields"]))
+    )
+    c.warn_extra.cache_clear()
+    row = c.Ranked.model_validate({"article": "Page", "rank": 1, "views": 3, "future_field": 1})
+    assert row.views == 3
+    assert calls == [("unknown_fields", 1), ("unknown_fields", ["future_field"])]

@@ -20,7 +20,14 @@ from tests.test_weekly import execute
 from wikitrends.errors import ConfigError, DataQualityError
 from wikitrends.snapshots.models import FileEntry, SnapshotManifest
 from wikitrends.snapshots.store import SnapshotStore
-from wikitrends.weekly.operations import WeeklyReleases, freshness, handoff, main, validate_context
+from wikitrends.weekly.operations import (
+    WeeklyReleases,
+    freshness,
+    handoff,
+    main,
+    monitor_status,
+    validate_context,
+)
 from wikitrends.weekly.reconcile import reconcile
 from wikitrends.weekly.restore import verify_source
 from wikitrends.weekly.settings import ROOT, store
@@ -69,6 +76,7 @@ def test_weekly_publishes_to_separate_store_and_monitors_exact_age(tmp_path, mon
     fake = Weekly()
     with pytest.raises(DataQualityError):
         freshness(destination, NOW)
+    assert monitor_status(destination, NOW)[0] == "monitor_error"
     result = execute(tmp_path / "runner", fake, "weekly", destination=destination)
     assert result.top_requests == 7 and result.weeks_published == 1
     record = json.loads(next((tmp_path / "runner/ops/runs").glob("*.json")).read_bytes())
@@ -76,6 +84,8 @@ def test_weekly_publishes_to_separate_store_and_monitors_exact_age(tmp_path, mon
     tag, stale = freshness(destination, NOW + timedelta(days=8))
     assert "v2lake-" + record["snapshot_id"] in tag and not stale
     assert freshness(destination, NOW + timedelta(days=8, seconds=1))[1]
+    assert monitor_status(destination, NOW + timedelta(days=8))[0] == "fresh"
+    assert monitor_status(destination, NOW + timedelta(days=9))[0] == "stale_publication"
     assert not execute(tmp_path / "second", fake, "weekly", destination=destination).top_requests
     with pytest.raises(ConfigError):
         execute(
@@ -108,6 +118,7 @@ def test_remote_checkpoint_is_atomic_and_resumable(monkeypatch, tmp_path):
         assert skipped.top_requests == skipped.weeks_published == 0
         assert handoff(tmp_path / "job2", skipped.weeks_published, "b" * 40) == {}
         latest = remote.latest_valid()
+        assert latest == previous
 
         def reject(lake):
             raise DataQualityError("staging failure")
@@ -115,6 +126,10 @@ def test_remote_checkpoint_is_atomic_and_resumable(monkeypatch, tmp_path):
         monkeypatch.setattr("wikitrends.weekly.publish.verify", reject)
         with pytest.raises(DataQualityError, match="staging failure"):
             execute(tmp_path / "job3", fake, "weekly", destination=remote)
+        evidence = next((tmp_path / "job3/ops/runs").glob("*.json"))
+        quality = json.loads(evidence.read_bytes())["quality"]
+        assert quality["blocking_checks"]["staging_verify"] == "fail"
+        assert not (tmp_path / "job3/ops/handoff").exists()
         assert remote.latest_valid() == latest
         assert not github.auth_leaks
         assert all(tag.startswith("v2lake-") for tag in github.tags)
@@ -182,6 +197,19 @@ def test_manual_gates(monkeypatch):
     monkeypatch.setenv("WIKITRENDS_V2__ENABLED", "0")
     with pytest.raises(ConfigError, match="disabled"):
         main()
+
+
+def test_scheduler_hygiene():
+    workflows = ROOT / ".github/workflows"
+    heartbeat = yaml.safe_load((workflows / "keepalive.yml").read_text(encoding="utf8"))["jobs"][
+        "heartbeat"
+    ]
+    assert heartbeat["if"] == "github.ref == 'refs/heads/main'"
+    script = heartbeat["steps"][0]["run"]
+    assert all(k in script for k in ("v2-weekly.yml", "monitor.yml", "days >= 45"))
+    assert "git commit" not in script and "git push" not in script
+    monitor = (workflows / "monitor.yml").read_text(encoding="utf8")
+    assert all(k in monitor for k in ("stale_publication", "monitor_error", "days >= 45"))
 
 
 def test_workflow_gates():

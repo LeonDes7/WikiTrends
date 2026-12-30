@@ -3,6 +3,7 @@ import { publicRankings } from "./publicRankings.ts";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { parseBoard, parseWeeklyIndex } from "./weeklyData.ts";
+import { buildHealth } from "./weeklyHealth.ts";
 export function readSnapshot(path: string | undefined) {
   if (!path || !/^v2lake-\d{8}T\d{6}Z-[a-f0-9]{6}$/.test(basename(resolve(path))))
     throw Error("Set WIKITRENDS_V2_SNAPSHOT to a restored v2lake- snapshot directory");
@@ -40,7 +41,9 @@ export function readSnapshot(path: string | undefined) {
     return checked;
   });
   const latest = boards.find((b) => b.week.week_start === index.latest_week);
-  return { index, boards, latest, files, audit };
+  const health = buildHealth(root, boards, index.withheld_weeks.length, latest);
+  files.set("meta/health.json", JSON.stringify(health));
+  return { index, boards, latest, files, audit, health };
 }
 let cached: ReturnType<typeof readSnapshot> | undefined;
 export const snapshot = () => (cached ??= readSnapshot(process.env.WIKITRENDS_V2_SNAPSHOT));

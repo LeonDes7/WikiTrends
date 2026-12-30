@@ -33,6 +33,9 @@ gold = f"gold/v2_weeks/{START}"
 def hashes(lake, *, replay=False):
     result = {}
     for key in lake.iter_keys():
+        # Resumed runs have a different operational history. Compare all data layers.
+        if replay and key == "ops/telemetry_ledger.json":
+            continue
         data = lake.read_bytes(key)
         if replay and key.endswith((".json", ".json.gz")):
             obj = json.loads(gzip.decompress(data) if key.endswith(".gz") else data)
