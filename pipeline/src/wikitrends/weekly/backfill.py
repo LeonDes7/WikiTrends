@@ -119,7 +119,10 @@ class Session:
             remove=remove,
             telemetry=self.telemetry,
             deadline=self.counts.reason == "time_limit",
-            entry=self.entry if self.counts.weeks_published > self.telemetry.committed else None,
+            entry=self.entry
+            if self.counts.weeks_published > self.telemetry.committed
+            or (self.telemetry.committed and self.counts.reason == "time_limit")
+            else None,
         )
         self.telemetry.committed = self.counts.weeks_published
         self.snapshot_id = (self.root / "latest").read_text(encoding="ascii")
@@ -305,6 +308,7 @@ class Session:
         expected = {d for start in {monday(d) for d in self.records} for d in days(start)}
         stored = {d for d, r in self.records.items() if r.status == "stored"}
         return LedgerEntry(
+            publication_status="published" if self.counts.reason == "complete" else "partial",
             run_id=self.run_id,
             at=self.now,
             weeks_published=self.counts.weeks_published,

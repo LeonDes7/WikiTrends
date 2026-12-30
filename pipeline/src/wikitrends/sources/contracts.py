@@ -88,6 +88,8 @@ class TopDay(Payload):
     @model_validator(mode="after")
     def ordering(self) -> Self:
         rows = self.articles
+        if any(not r.article.strip() or "|" in r.article for r in rows):
+            raise ValueError("invalid top article identity")
         if len({r.article for r in rows}) != len(rows):
             raise ValueError("duplicate article")
         if any(a.rank > b.rank or a.views < b.views for a, b in pairwise(rows)):

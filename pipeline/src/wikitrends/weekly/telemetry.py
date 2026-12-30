@@ -29,6 +29,8 @@ LOG = logging.getLogger(__name__)
 
 class LedgerEntry(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    # Legacy v1 checkpoints did not record status. Never infer it retrospectively.
+    publication_status: Literal["partial", "published"] | None = None
     run_id: str
     at: datetime
     weeks_published: int

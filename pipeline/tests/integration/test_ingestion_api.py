@@ -76,9 +76,14 @@ def test_bad_and_unavailable(lake: LocalLake) -> None:
         assert fetch_history(client, writer, PROJECT, "y").outcome == "failed"
 
 
-def test_rejected_payload_is_not_reused(lake: LocalLake) -> None:
+@pytest.mark.parametrize("payload", [[], {"items": []}, "not JSON", "<html>error</html>"])
+def test_rejected_payload_is_not_reused(lake: LocalLake, payload) -> None:
     fake = FakeWikimedia()
-    fake.queue.append(httpx.Response(200, json=[]))
+    fake.queue.append(
+        httpx.Response(200, text=payload)
+        if isinstance(payload, str)
+        else httpx.Response(200, json=payload)
+    )
     with downloader(fake.handle) as client:
         writer = BronzeWriter(lake, client.run_id, IngestSettings())
         for outcome in ("contract_violation", "stored", "stored"):
